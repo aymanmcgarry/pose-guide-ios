@@ -2,13 +2,19 @@ import SwiftUI
 
 @main
 struct PoseStencilApp: App {
-    @State private var model = AppModel()
+    @State private var model = Self.firstModel()
+
+    private static func firstModel() -> AppModel {
+        #if DEBUG
+        TestSetup.clearIfAsked()
+        #endif
+        return AppModel()
+    }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .onAppear { model.store.start() }
         }
     }
@@ -36,6 +42,8 @@ struct RootView: View {
                 model.leaveLockedPose()
             }
         }
+        // A refund can arrive while the app is open.
+        .onChange(of: model.store.paid) { _, paid in if !paid { model.leaveLockedPose() } }
         .alert("Something went wrong", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.problem ?? "") }

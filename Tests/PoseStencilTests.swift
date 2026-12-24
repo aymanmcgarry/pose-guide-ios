@@ -44,10 +44,16 @@ final class LayoutTests: XCTestCase {
     let frame = CGSize(width: 390, height: 520)
 
     func testEveryPoseStartsInsideTheFrame() {
-        for pose in PoseCatalog.shared.poses {
-            let move = OutlineLayout.transform(pose: pose.size, in: frame, placement: Placement(), own: false)
-            let box = CGRect(origin: .zero, size: pose.size).applying(move)
-            XCTAssertTrue(CGRect(origin: .zero, size: frame).contains(box), "\(pose.id) \(box)")
+        // From the small iPhone to the largest one and an iPad. The picture is always 3:4.
+        for width in [280.0, 375, 390, 402, 440, 620, 820] {
+            let frame = CGSize(width: width, height: width * 4 / 3)
+            for pose in PoseCatalog.shared.poses {
+                for flipped in [false, true] {
+                    let move = OutlineLayout.transform(pose: pose.size, in: frame, placement: Placement(flipped: flipped), own: false)
+                    let box = CGRect(origin: .zero, size: pose.size).applying(move)
+                    XCTAssertTrue(CGRect(origin: .zero, size: frame).contains(box), "\(pose.id) \(width) \(box)")
+                }
+            }
         }
     }
 
@@ -153,6 +159,7 @@ final class OutlineTests: XCTestCase {
     }
 
     func testBuyingRestoringAndRefunding() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["NO_PURCHASES"] == "1", "Test purchases need iOS 26.2")
         let session = try SKTestSession(configurationFileNamed: "Store")
         session.resetToDefaultState()
         session.disableDialogs = true

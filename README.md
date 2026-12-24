@@ -6,10 +6,10 @@ Shows a pose outline on the camera so the person in the photo can match it.
 
 ## What is here
 
-- `App/`: the iPhone app (SwiftUI, iOS 17 and later, no outside packages)
-- `Tests/`: tests for the poses, the free and paid rules, the purchase and the outline maker
+- `App/`: the iPhone app (SwiftUI, iOS 18 and later, no outside packages)
+- `Tests/` and `UITests/`: tests for the poses, saving, the free and paid rules, every purchase outcome, and tap-throughs of the whole app
 - `project.yml`: makes the Xcode project with XcodeGen
-- `scripts/check.sh`: builds, tests and takes a screenshot of every screen on a Mac. Start it by hand under Actions.
+- `scripts/check.sh`: builds, tests and photographs every screen on iOS 18, 26 and 27, on iPhones and an iPad. Start it by hand under Actions.
 - `design/`: pictures of the five looks, five logos and the 17-step workflow
 - `design/logos/`: logo concepts A to E as SVG
 - `design/pose-source/`: scripts that pose the MakeHuman CC0 body and trace the outlines (`fig.json` holds the traced shapes)

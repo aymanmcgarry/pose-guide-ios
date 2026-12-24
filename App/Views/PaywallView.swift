@@ -42,6 +42,7 @@ struct PaywallView: View {
         .padding(.horizontal, 24)
         .background(Color.burgundy.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .steadyText()
         .task { await model.store.loadProduct() }
         .onChange(of: model.store.paid) { _, now in if now { finish() } }
         .sheet(isPresented: $privacy) { PrivacyView() }
@@ -54,13 +55,17 @@ struct PaywallView: View {
     private func finish() { bought(); dismiss() }
 
     private func buy() {
+        guard !busy else { return }
         busy = true
         note = nil
         Task {
             switch await model.store.buy() {
             case .bought, .cancelled: break
             case .waiting: note = "Waiting for approval. The poses open as soon as it is approved."
-            case .failed: note = "The App Store could not be reached. You have not been charged."
+            case .failed:
+                note = model.store.product == nil
+                    ? "The App Store could not be reached. Check your connection and try again."
+                    : "The purchase did not finish. If Apple shows a charge, tap Restore."
             }
             busy = false
         }

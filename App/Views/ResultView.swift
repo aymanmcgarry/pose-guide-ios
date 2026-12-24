@@ -33,5 +33,6 @@ struct ResultView: View {
         .padding(.horizontal, 24)
         .background(Color.emerald.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .steadyText()
     }
 }

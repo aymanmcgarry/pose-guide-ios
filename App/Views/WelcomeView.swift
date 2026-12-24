@@ -35,6 +35,7 @@ struct WelcomeView: View {
         }
         .background(Color.navy.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .steadyText()
     }
 }
 
@@ -61,6 +62,7 @@ struct RefusedView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .background(Color.gold.ignoresSafeArea())
+        .steadyText()
         .fullScreenCover(isPresented: $browsing) { PoseListView() }
     }
 }

@@ -16,7 +16,7 @@ final class Camera {
 
     func readPermission() {
         #if targetEnvironment(simulator)
-        permission = .allowed
+        permission = UserDefaults.standard.string(forKey: "camera") == "refused" ? .refused : .allowed
         #else
         permission = switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: .allowed

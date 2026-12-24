@@ -1,0 +1,37 @@
+import XCTest
+
+enum Walk {
+    static let folder = URL(fileURLWithPath: "/tmp/pose-walk")
+    static var purchases: Bool { ProcessInfo.processInfo.environment["NO_PURCHASES"] != "1" }
+    static let samples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Tests/Samples").path
+
+    static func picture(_ name: String) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.8)?.write(to: folder.appendingPathComponent(name + ".jpg"))
+    }
+
+    static func write(_ name: String, _ text: String) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? text.write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    }
+
+    @MainActor static func app(fresh: Bool = false, _ more: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = (fresh ? ["-fresh", "YES"] : []) + more
+        app.launchEnvironment["SAMPLES"] = samples
+        return app
+    }
+}
+
+extension XCUIApplication {
+    /// The list builds its cards as they come into view, so a card may need some scrolling.
+    @MainActor func scroll(to name: String) -> XCUIElement {
+        let card = buttons[name].firstMatch
+        for _ in 0..<12 where !(card.exists && card.isHittable) { swipeUp(velocity: .slow) }
+        return card
+    }
+    /// The button that can really be tapped, when a screen behind has one with the same name.
+    @MainActor func top(_ name: String) throws -> XCUIElement {
+        try XCTUnwrap(buttons.matching(identifier: name).allElementsBoundByIndex.last { $0.isHittable }, name)
+    }
+}

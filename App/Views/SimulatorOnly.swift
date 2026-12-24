@@ -25,6 +25,15 @@ struct SampleScene: View {
 #endif
 
 #if DEBUG
+/// `-fresh YES` starts like a new install, so every tap-through begins at the first open.
+enum TestSetup {
+    static func clearIfAsked() {
+        guard UserDefaults.standard.bool(forKey: "fresh"), let id = Bundle.main.bundleIdentifier else { return }
+        UserDefaults.standard.removePersistentDomain(forName: id)
+        try? FileManager.default.removeItem(at: OwnOutlines().file)
+    }
+}
+
 /// Opens one screen straight away for screenshots: `-screen paywall`.
 struct ScreenshotJump: View {
     @Environment(AppModel.self) private var model
@@ -83,10 +92,10 @@ private struct SampleOwn: View {
         }
         .task {
             // Uses the picture a test run placed in the app's folder, if there is one.
-            let folder = URL.documentsDirectory
+            let folder = ProcessInfo.processInfo.environment["SAMPLES"].map { URL(filePath: $0) } ?? .documentsDirectory
             do {
-                let photo = try Data(contentsOf: folder.appending(path: "sample.jpg"))
-                guard let image = OutlineMaker.downsample(photo, to: 1600), let mask = CIImage(contentsOf: folder.appending(path: "mask.png")) else { throw OutlineError.unreadable }
+                let photo = try Data(contentsOf: folder.appending(path: "person.jpg"))
+                guard let image = OutlineMaker.downsample(photo, to: 1600), let mask = CIImage(contentsOf: folder.appending(path: "person-mask.png")) else { throw OutlineError.unreadable }
                 result = .init(photo: image, path: try OutlineMaker.trace(mask, size: image.size))
             } catch { text = "\(error)" }
         }

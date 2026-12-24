@@ -58,6 +58,8 @@ final class Store {
             case .pending: return .waiting
             @unknown default: return .failed
             }
+        } catch StoreKitError.userCancelled {
+            return .cancelled
         } catch { return .failed }
     }
 

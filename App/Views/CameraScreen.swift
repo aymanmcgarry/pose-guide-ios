@@ -27,6 +27,7 @@ struct CameraScreen: View {
         }
         .background(Color.navy.ignoresSafeArea())
         .statusBarHidden(false)
+        .steadyText()
         .preferredColorScheme(.dark)
         .task { await model.camera.start() }
         .onChange(of: phase) { _, now in

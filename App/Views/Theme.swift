@@ -21,6 +21,12 @@ extension Font {
     static func plain(_ size: CGFloat) -> Font { .custom("PSArchivo-Medium", size: size, relativeTo: .body) }
 }
 
+extension View {
+    /// Screens built around one big picture grow their text only this far, so the buttons stay on screen.
+    /// Settings and Privacy scroll, so they follow every text size.
+    func steadyText() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
+}
+
 struct Headline: View {
     let text: String
     let size: CGFloat

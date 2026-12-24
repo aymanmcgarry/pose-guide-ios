@@ -4,30 +4,28 @@ import XCTest
 /// Taps through the app the way a new user would, and takes a picture at each step.
 final class WalkthroughTests: XCTestCase {
     private var step = 0
-    private let folder = URL(fileURLWithPath: "/tmp/pose-walk")
 
     private func picture(_ name: String) {
         step += 1
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = folder.appendingPathComponent(String(format: "%02d-%@.jpg", step, name))
-        try? XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.8)?.write(to: file)
+        Walk.picture(String(format: "%02d-%@", step, name))
     }
 
     @MainActor func testFromFirstOpenToFullSet() throws {
         continueAfterFailure = false
-        let session = try SKTestSession(configurationFileNamed: "Store")
-        session.resetToDefaultState()
-        session.clearTransactions()
-        session.disableDialogs = true
+        let session = Walk.purchases ? try SKTestSession(configurationFileNamed: "Store") : nil
+        session?.resetToDefaultState()
+        session?.clearTransactions()
+        session?.disableDialogs = true
 
-        let app = XCUIApplication()
+        let app = Walk.app(fresh: true)
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app.launch()
         app.buttons["Open the camera"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
 
         // Choose another pose from the row, move it, flip it, set a timer.
-        app.buttons["Arms crossed"].tap()
+        // Short screens have no row of poses, so there Next pose does it.
+        app.buttons[app.buttons["Arms crossed"].exists ? "Arms crossed" : "Next pose"].tap()
         let view = app.descendants(matching: .any)["Camera with the outline: Arms crossed"].firstMatch
         XCTAssertTrue(view.waitForExistence(timeout: 4))
         view.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
@@ -58,7 +56,7 @@ final class WalkthroughTests: XCTestCase {
         app.swipeUp()
         picture("list-scrolled")
         app.buttons["Sitting"].tap()
-        let locked = app.buttons["Elbows on knees, locked"]
+        let locked = app.scroll(to: "Elbows on knees, locked")
         XCTAssertTrue(locked.waitForExistence(timeout: 4))
         picture("list-sitting")
         locked.tap()
@@ -66,12 +64,19 @@ final class WalkthroughTests: XCTestCase {
         app.buttons["Not now"].tap()
         XCTAssertTrue(locked.waitForExistence(timeout: 4))
 
+        guard Walk.purchases else {
+            app.buttons["Settings"].tap()
+            XCTAssertTrue(app.buttons["Restore purchase"].waitForExistence(timeout: 5))
+            picture("settings")
+            return
+        }
+
         // Settings shows the same price.
         app.buttons["Settings"].tap()
         let banner = app.buttons.matching(NSPredicate(format: "label CONTAINS '$14.99, paid once'")).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 10))
         picture("settings")
-        try XCTUnwrap(app.buttons.matching(identifier: "Close").allElementsBoundByIndex.last { $0.isHittable }).tap()
+        try app.top("Close").tap()
         XCTAssertTrue(locked.waitForExistence(timeout: 4))
         locked.tap()
         let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open all 100' AND label CONTAINS '14.99'")).firstMatch
@@ -90,8 +95,8 @@ final class WalkthroughTests: XCTestCase {
         picture("list-moving")
         app.buttons["Sitting"].tap()
         // The row behind the list has the same pose, so tap the one that can be reached.
-        let reachable = app.buttons.matching(identifier: "Elbows on knees").allElementsBoundByIndex.last { $0.isHittable }
-        try XCTUnwrap(reachable).tap()
+        for _ in 0..<6 where (try? app.top("Elbows on knees")) == nil { app.swipeUp(velocity: .slow) }
+        try app.top("Elbows on knees").tap()
         XCTAssertTrue(app.descendants(matching: .any)["Camera with the outline: Elbows on knees"].firstMatch.waitForExistence(timeout: 4))
         picture("camera-paid-pose")
     }

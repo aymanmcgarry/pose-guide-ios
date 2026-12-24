@@ -38,6 +38,7 @@ final class AppModel {
     var countdown: Int?
     var problem: String?
     private(set) var capturing = false
+    private var countdownStart = Date.distantPast
 
     var started: Bool { didSet { defaults.set(started, forKey: "started") } }
     var hintDone: Bool { didSet { defaults.set(hintDone, forKey: "hintDone") } }
@@ -101,13 +102,15 @@ final class AppModel {
 
     func press() async {
         if countdown != nil {
-            countdown = nil
+            // The second half of a double tap must not stop the timer it just started.
+            if Date.now.timeIntervalSince(countdownStart) > 0.5 { countdown = nil }
             return
         }
         guard !capturing else { return }
         capturing = true
         defer { capturing = false }
         if timer > 0 {
+            countdownStart = .now
             for left in stride(from: timer, to: 0, by: -1) {
                 countdown = left
                 UIAccessibility.post(notification: .announcement, argument: "\(left)")

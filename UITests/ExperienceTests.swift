@@ -1,0 +1,191 @@
+import StoreKitTest
+import XCTest
+
+final class ExperienceTests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor func testClosingTheAppKeepsThePlace() throws {
+        let app = Walk.app(fresh: true)
+        app.launch()
+        app.buttons["Open the camera"].tap()
+        XCTAssertTrue(app.buttons["Next pose"].waitForExistence(timeout: 8))
+        app.buttons["Next pose"].tap()
+        app.buttons["Next pose"].tap()
+        app.buttons["Timer, off"].tap()
+        app.buttons["10 seconds"].tap()
+        app.buttons["Use the front camera"].tap()
+        XCTAssertTrue(app.buttons["Use the back camera"].waitForExistence(timeout: 3))
+        app.terminate()
+
+        let again = Walk.app()
+        again.launch()
+        // No welcome screen a second time, and the same pose and timer.
+        XCTAssertTrue(again.buttons["Timer, 10 seconds"].waitForExistence(timeout: 8))
+        XCTAssertFalse(again.buttons["Open the camera"].exists)
+        XCTAssertTrue(again.descendants(matching: .any)["Camera with the outline: Walking"].firstMatch.exists)
+    }
+
+    @MainActor func testDoubleTapTakesOnePhotoAndKeepsTheTimer() throws {
+        let app = Walk.app(fresh: true, ["-timer", "3"])
+        app.launch()
+        app.buttons["Open the camera"].tap()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        app.buttons["Take photo"].doubleTap()
+        XCTAssertTrue(app.buttons["Stop the timer"].waitForExistence(timeout: 2))
+        app.buttons["Stop the timer"].tap()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Again"].exists)
+    }
+
+    @MainActor func testRefusedCameraIsNotADeadEnd() throws {
+        let app = Walk.app(fresh: true, ["-camera", "refused", "-started", "YES"])
+        app.launch()
+        XCTAssertTrue(app.staticTexts["The camera is turned off"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Turn it on in Settings"].exists)
+        app.buttons["Browse poses instead"].tap()
+        XCTAssertTrue(app.buttons["Hand on hip"].waitForExistence(timeout: 5))
+        try app.top("Close").tap()
+        XCTAssertTrue(app.staticTexts["The camera is turned off"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor func testRefusingPhotosStillShowsAndShares() throws {
+        let app = Walk.app(fresh: true)
+        app.resetAuthorizationStatus(for: .photos)
+        app.launch()
+        app.buttons["Open the camera"].tap()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        app.buttons["Take photo"].tap()
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        XCTAssertTrue(ask.waitForExistence(timeout: 12))
+        ask.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["Turn it on in Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Share"].exists)
+        Walk.picture("not-saved")
+        app.buttons["Again"].tap()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
+    }
+
+    /// One free outline from a photo. The next one opens the paid screen, and the first one stays.
+    @MainActor func testFreeOutlineLimitAndDelete() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "own"])
+        app.launch()
+        XCTAssertTrue(app.buttons["Use it"].waitForExistence(timeout: 10))
+        app.buttons["Use it"].doubleTap()
+        app.terminate()
+
+        let again = Walk.app(["-started", "YES"])
+        again.launch()
+        XCTAssertTrue(again.descendants(matching: .any)["Camera with the outline: My outline 1"].firstMatch.waitForExistence(timeout: 8))
+        again.buttons["All poses"].tap()
+        XCTAssertTrue(again.buttons["Copy a pose from my photo"].waitForExistence(timeout: 5))
+        XCTAssertFalse(again.buttons["My outline 2"].exists)
+        Walk.picture("own-in-list")
+        again.buttons["Copy a pose from my photo"].tap()
+        XCTAssertTrue(again.buttons["Not now"].waitForExistence(timeout: 5))
+        again.buttons["Not now"].tap()
+        sleep(1)
+        try again.top("My outline 1").press(forDuration: 1.2)
+        XCTAssertTrue(again.buttons["Delete outline"].waitForExistence(timeout: 5))
+        again.buttons["Delete outline"].tap()
+        XCTAssertTrue(again.buttons["Hand on hip"].waitForExistence(timeout: 5))
+        sleep(1)
+        XCTAssertFalse(again.buttons["My outline 1"].exists)
+    }
+
+    @MainActor func testStoreDownAndNothingToRestore() async throws {
+        try XCTSkipUnless(Walk.purchases)
+        let session = try SKTestSession(configurationFileNamed: "Store")
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "paywall"])
+        app.launch()
+        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open all 100'")).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Try again'")).firstMatch.waitForExistence(timeout: 8))
+        button.tap()
+        XCTAssertTrue(app.staticTexts["The App Store could not be reached. Check your connection and try again."].waitForExistence(timeout: 8))
+        Walk.picture("store-down")
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        app.buttons["Restore"].tap()
+        XCTAssertTrue(app.staticTexts["No earlier purchase was found for this Apple Account."].waitForExistence(timeout: 20))
+    }
+
+    @MainActor func testWaitingForAParent() throws {
+        try XCTSkipUnless(Walk.purchases)
+        let session = try SKTestSession(configurationFileNamed: "Store")
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        session.askToBuyEnabled = true
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "paywall"])
+        app.launch()
+        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS '14.99'")).firstMatch
+        XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        buy.tap()
+        XCTAssertTrue(app.staticTexts["Waiting for approval. The poses open as soon as it is approved."].waitForExistence(timeout: 10))
+        Walk.picture("waiting")
+        let asked = try XCTUnwrap(session.allTransactions().first)
+        try session.approveAskToBuyTransaction(identifier: numericCast(asked.identifier))
+        XCTAssertTrue(app.buttons["Not now"].waitForNonExistence(timeout: 15))
+    }
+
+    /// Settings and Privacy follow the largest text size, and everything can still be reached.
+    @MainActor func testLargestText() throws {
+        for screen in ["settings", "privacy", "paywall", "welcome", "camera", "list"] {
+            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen,
+                                             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+            app.launch()
+            XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
+            sleep(1)
+            Walk.picture("largest-" + screen)
+            if screen == "paywall" { for name in ["Not now", "Restore", "Terms", "Privacy", "Close"] { XCTAssertNotNil(try app.top(name)) } }
+        }
+    }
+
+    /// Apple's own check for weak contrast, small buttons, cut-off text and buttons without a name.
+    @MainActor func testAppleAccessibilityCheck() throws {
+        continueAfterFailure = true
+        var found: [String] = []
+        for screen in ["welcome", "camera", "list", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings"] {
+            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen])
+            app.launch()
+            XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
+            sleep(1)
+            try app.performAccessibilityAudit { issue in
+                found.append("\(screen) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.element?.frame ?? .zero)")
+                return true
+            }
+        }
+        Walk.write("accessibility.txt", found.joined(separator: "\n"))
+        XCTAssertEqual(found, [])
+    }
+
+    /// Random taps, the same ones each run, so a crash can be repeated.
+    @MainActor func testRandomTapping() throws {
+        let seconds = Double(ProcessInfo.processInfo.environment["RANDOM_SECONDS"] ?? "") ?? 0
+        try XCTSkipIf(seconds == 0, "Runs only on the main iPhone")
+        for round in 1...3 {
+            var seed = UInt64(round) &* 0x9E37_79B9_7F4A_7C15
+            func next() -> Double {
+                seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17
+                return Double(seed % 10_000) / 10_000
+            }
+            let app = Walk.app(fresh: true)
+            app.launch()
+            let end = Date().addingTimeInterval(seconds)
+            var taps = 0
+            while Date() < end {
+                let spot = app.coordinate(withNormalizedOffset: CGVector(dx: next(), dy: 0.03 + next() * 0.94))
+                if next() < 0.12 { app.swipeUp(velocity: .fast) } else { spot.tap() }
+                taps += 1
+                XCTAssertNotEqual(app.state, .notRunning, "Crashed in round \(round) after \(taps) taps")
+                if app.state != .runningForeground { app.activate() }
+            }
+            print("RANDOM round \(round): \(taps) taps")
+            Walk.picture("random-\(round)")
+            XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 5), "Stuck in round \(round)")
+        }
+    }
+}

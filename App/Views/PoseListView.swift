@@ -42,6 +42,7 @@ struct PoseListView: View {
         .background(Color.navy.ignoresSafeArea())
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
+        .steadyText()
         .overlay { if making { working } }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .onChange(of: picked) { _, item in if let item { make(item) } }
@@ -219,6 +220,7 @@ struct OwnOutlineView: View {
     let result: OutlineMaker.Result
     let done: (_ again: Bool) -> Void
     @Environment(AppModel.self) private var model
+    @State private var used = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -238,7 +240,12 @@ struct OwnOutlineView: View {
                 Headline("Here is your outline", 40)
                 Text("Made on your iPhone. Your photo is not uploaded.").font(.plain(17))
                 HStack(spacing: 10) {
-                    Button("Use it") { model.keep(result); done(false) }.buttonStyle(BlockButton(fill: .navy, ink: .white))
+                    Button("Use it") {
+                        guard !used else { return }
+                        used = true
+                        model.keep(result)
+                        done(false)
+                    }.buttonStyle(BlockButton(fill: .navy, ink: .white))
                     Button("Pick another") { done(true) }.buttonStyle(BlockButton(fill: .white, ink: .navy))
                 }.padding(.top, 8)
             }
@@ -247,5 +254,6 @@ struct OwnOutlineView: View {
         }
         .foregroundStyle(Color.navy)
         .background(Color.lilac.ignoresSafeArea())
+        .steadyText()
     }
 }
