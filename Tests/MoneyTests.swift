@@ -246,6 +246,27 @@ import XCTest
         XCTAssertFalse(AppModel(defaults: defaults, ownFile: own).shouldAskRating(after: photo(.saved)), "Once")
     }
 
+    func testHeartsAreKeptAndComeFirst() throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let own = OwnOutlines(file: .temporaryDirectory.appending(path: name + ".json"))
+        let first = AppModel(defaults: defaults, ownFile: own)
+        let free = first.poses.filter(\.free), locked = try XCTUnwrap(first.poses.first { !$0.free })
+        first.toggleHeart(free[3])
+        first.toggleHeart(locked)
+        first.toggleHeart(free[1])
+        let next = AppModel(defaults: defaults, ownFile: own)
+        XCTAssertEqual(next.heartPoses, [free[3], locked, free[1]], "Kept after closing the app")
+        XCTAssertEqual(Array(next.row.prefix(2)), [free[3], free[1]], "Open ones come first, a heart opens nothing")
+        XCTAssertEqual(next.row.count, free.count, "Nothing twice and nothing missing")
+        next.toggleHeart(free[3])
+        XCTAssertFalse(next.hasHeart(free[3]))
+        next.removeHearts()
+        defaults.set(["gone"], forKey: "hearts")
+        XCTAssertEqual(AppModel(defaults: defaults, ownFile: own).heartPoses, [], "A pose that no longer exists does no harm")
+    }
+
     func testRefundKeepsOwnOutlines() async throws {
         let name = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

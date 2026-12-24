@@ -16,6 +16,7 @@ FREE
 - 10 poses: standing, sitting, moving and two people
 - Your first outline from a photo of your own
 - Swap places, as often as you like
+- Hearts for the poses you like, kept on your iPhone
 - Short tips for the person in the photo and for you
 - Flash, timer, and every lens your iPhone has
 - Unlimited photos, with no watermark and no account

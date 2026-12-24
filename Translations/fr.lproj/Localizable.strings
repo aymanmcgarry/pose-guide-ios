@@ -322,3 +322,8 @@
 "Crouch down until the phone is level with their chest." = "Accroupissez-vous pour que l’iPhone soit à hauteur de sa poitrine.";
 "Keep the phone still and take several photos." = "Gardez l’iPhone immobile et prenez plusieurs photos.";
 "Step back until both of them fit, feet included." = "Reculez jusqu’à ce que les deux tiennent dans l’image, pieds compris.";
+"Hearts" = "Favoris";
+"Heart for %@" = "Favori : %@";
+"Send the list" = "Envoyer la liste";
+"Remove all hearts" = "Supprimer tous les favoris";
+"Hearts, %lld" = "Favoris, %lld";

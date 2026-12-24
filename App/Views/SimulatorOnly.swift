@@ -5,14 +5,19 @@ import SwiftUI
 struct SampleScene: View {
     let pose: Pose
     let placement: Placement
+    /// Who was photographed before Swap places. Their friend then stands in the same spot, in other clothes.
+    static var before: (pose: Pose, flipped: Bool)?
+
     var body: some View {
         GeometryReader { geo in
-            let s = OutlineLayout.startScale(pose: pose.size, in: geo.size, own: pose.isOwn, whole: pose.isSwap)
+            let before = pose.isSwap ? Self.before : nil
+            let who = before?.pose ?? pose
+            let s = OutlineLayout.startScale(pose: who.size, in: geo.size, own: who.isOwn, whole: who.isSwap)
             ZStack(alignment: .bottom) {
                 LinearGradient(colors: [Color(hex: 0x8FB7D9), Color(hex: 0xF3D9B8)], startPoint: .top, endPoint: .bottom)
                 Rectangle().fill(Color(hex: 0xB98F6A)).frame(height: geo.size.height * 0.2)
-                Figure(pose: pose, outfit: .at(1)).frame(width: pose.w * s, height: pose.h * s)
-                    .scaleEffect(x: placement.flipped ? -1 : 1).padding(.bottom, pose.isSwap ? 0 : geo.size.height * 0.05)
+                Figure(pose: who, outfit: .at(before == nil ? 1 : 2)).frame(width: who.w * s, height: who.h * s)
+                    .scaleEffect(x: placement.flipped != (before?.flipped ?? false) ? -1 : 1).padding(.bottom, who.isSwap ? 0 : geo.size.height * 0.05)
             }
         }
     }
@@ -51,11 +56,21 @@ struct ScreenshotJump: View {
         Color.clear.allowsHitTesting(false)
             .onAppear {
                 guard let screen else { return }
-                if !["welcome", "camera"].contains(screen) { open = true }
+                if !["welcome", "camera", "tips", "swap"].contains(screen) { open = true }
+                #if targetEnvironment(simulator)
+                if screen == "swap" { Task { await swap() } }
+                #endif
                 if screen.hasPrefix("paid") { model.store.setPaidForScreenshots() }
             }
             .fullScreenCover(isPresented: $open) { content }
     }
+
+    #if targetEnvironment(simulator)
+    private func swap() async {
+        guard let data = await SampleScene.photo(pose: model.pose, placement: Placement()), let image = UIImage(data: data) else { return }
+        _ = await model.swapPlaces(after: Shot(image: image, file: nil, outcome: .saved, data: data))
+    }
+    #endif
 
     @ViewBuilder private var content: some View {
         switch screen {
@@ -71,6 +86,7 @@ struct ScreenshotJump: View {
         case "result": SampleResult(outcome: .saved)
         case "asking": SampleResult(outcome: .asking)
         case "own": SampleOwn()
+        case "drawnown": DrawnOwn()
         #endif
         default: EmptyView()
         }
@@ -80,15 +96,28 @@ struct ScreenshotJump: View {
 #if targetEnvironment(simulator)
 private struct SampleResult: View {
     let outcome: PhotoSaver.Outcome
+    @Environment(AppModel.self) private var model
     @State private var shot: Shot?
     var body: some View {
         ZStack { if let shot { ResultView(shot: shot) } }
             .task {
-                let pose = PoseCatalog.shared.poses[2]
-                guard let data = await SampleScene.photo(pose: pose, placement: Placement()), let image = UIImage(data: data) else { return }
+                guard let data = await SampleScene.photo(pose: model.pose, placement: Placement()), let image = UIImage(data: data) else { return }
                 let file = URL.temporaryDirectory.appending(path: "Photo.jpg")
                 try? data.write(to: file)
                 shot = Shot(image: image, file: file, outcome: outcome)
+            }
+    }
+}
+
+/// An outline from a drawn picture, for the App Store. No real person may appear there.
+private struct DrawnOwn: View {
+    @Environment(AppModel.self) private var model
+    @State private var result: OutlineMaker.Result?
+    var body: some View {
+        ZStack { if let result { OwnOutlineView(result: result) { _ in } } }
+            .task {
+                guard let data = await SampleScene.photo(pose: model.pose, placement: Placement()), let image = UIImage(data: data) else { return }
+                result = SampleScene.traced(pose: model.pose, placement: Placement(), photo: image)
             }
     }
 }

@@ -322,3 +322,8 @@
 "Crouch down until the phone is level with their chest." = "iPhone이 상대의 가슴 높이에 올 때까지 앉으세요.";
 "Keep the phone still and take several photos." = "iPhone을 고정하고 여러 장 찍으세요.";
 "Step back until both of them fit, feet included." = "두 사람의 발까지 나오도록 뒤로 물러나세요.";
+"Hearts" = "즐겨찾기";
+"Heart for %@" = "즐겨찾기: %@";
+"Send the list" = "목록 보내기";
+"Remove all hearts" = "즐겨찾기 모두 삭제";
+"Hearts, %lld" = "즐겨찾기, %lld";

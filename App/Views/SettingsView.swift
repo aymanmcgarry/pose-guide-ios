@@ -51,6 +51,13 @@ struct SettingsView: View {
                 if !model.own.isEmpty {
                     Button { outlines = true } label: { row("My outlines") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
                 }
+                if !model.heartPoses.isEmpty {
+                    Menu {
+                        ShareLink("Send the list", item: model.heartPoses.map(\.title.local).joined(separator: "\n"))
+                        Button("Remove all hearts", systemImage: "heart.slash", role: .destructive) { model.removeHearts() }
+                    } label: { row("Hearts") { Text(model.heartPoses.count.formatted()).font(.strong(18)) } }.buttonStyle(.plain)
+                        .accessibilityLabel("Hearts, \(model.heartPoses.count)")
+                }
                 if model.store.paid || model.store.plan != .none {
                     Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
                 }

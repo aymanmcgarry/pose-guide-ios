@@ -1,17 +1,18 @@
 #!/bin/bash
 # Builds the app, tests it, and takes a picture of every screen. Results go to out/.
-# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | release
+# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | store | release
 #   main     iPhone 17 on iOS 26.2: every test and test purchase
 #   small    the smallest iPhone      ios18  iPhone 16 on iOS 18
 #   ios27    iPhone 17 on iOS 27      large, ipad, duo  the other sizes on iOS 27
 #   languages  every screen in the nine languages that are not released yet
+#   store    the screens for the App Store pictures, in every language (then see scripts/store-pictures.mjs)
 #   release  the build customers would get
 # ONLY=<test> runs one test. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
 set -uo pipefail
 MODE=${1:-main}; OUT=$PWD/out; ID=app.posestencil.ios; FAILED=0
 mkdir -p "$OUT"
 which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
-SPEC=project.yml; [ "$MODE" = languages ] && SPEC=project-languages.yml
+SPEC=project.yml; [[ "$MODE" = languages || "$MODE" = store ]] && SPEC=project-languages.yml
 xcodegen generate -q --spec $SPEC || exit 1
 { xcodebuild -version; xcrun simctl list runtimes; } | tee "$OUT/versions.txt"
 
@@ -80,6 +81,29 @@ large) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 18 Pro Max" 27 $WALK ;;
 ipad) export TEST_RUNNER_NO_PURCHASES=1; run "iPad (A16)" 27 $WALK ;;
 duo) device duo "iPhone Duo" 27 && shots duo $ALL ;;
 languages) export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ExperienceTests/testEveryLanguage run "iPhone SE (3rd generation)" 26.2 ;;
+store)
+  # LANGS picks some of them. No real people: every person here is one of our own drawings.
+  device store "iPhone 17 Pro Max" 26.2 || exit 1
+  xcrun simctl status_bar "$DEV" override --time 9:41 --batteryLevel 100 --batteryState discharging --cellularBars 4 --wifiBars 3
+  xcrun simctl install "$DEV" "$APP"
+  for lang in ${LANGS:-en es-MX pt-BR ja de fr es it ko zh-Hant}; do
+    mkdir -p "$OUT/store/$lang"
+    while read -r name screen pose; do
+      unset SIMCTL_CHILD_NEXT_POSES; [ "$screen" = new ] && export SIMCTL_CHILD_NEXT_POSES=$PWD/next-poses
+      xcrun simctl launch --terminate-running-process "$DEV" $ID -started YES -hintDone YES -screen "$screen" -pose "$pose" -AppleLanguages "($lang)" -AppleLocale "${lang/-/_}" >/dev/null </dev/null || FAILED=1
+      sleep 3
+      xcrun simctl io "$DEV" screenshot --type=png "$OUT/store/$lang/$name.png" >/dev/null 2>&1 </dev/null || FAILED=1
+    done <<< "camera camera hair
+result result hair
+tips tips hip
+first result pocket
+swap swap pocket
+own drawnown dance
+list list hip
+new new hip
+paywall paywall hip"
+  done
+  xcrun simctl shutdown "$DEV" ;;
 release)
   # What customers would get: no test shortcuts and no sample data.
   xcodebuild build -scheme PoseStencil -configuration Release -destination "generic/platform=iOS" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > "$OUT/device.txt" 2>&1 || FAILED=1
@@ -87,7 +111,7 @@ release)
   REAL=dd/Build/Products/Release-iphoneos/PoseStencil.app
   du -sh $REAL | tee -a "$OUT/summary.txt"
   [ -f $REAL/PoseStencil ] || FAILED=1
-  if strings -a $REAL/PoseStencil | grep -E "SampleScene|ScreenshotJump|TestSetup|addOutlinesForScreenshots|person-mask|setPaidForScreenshots"; then echo "LEFTOVER TEST CODE" | tee -a "$OUT/summary.txt"; FAILED=1; fi
+  if strings -a $REAL/PoseStencil | grep -E "SampleScene|ScreenshotJump|DrawnOwn|TestSetup|addOutlinesForScreenshots|person-mask|setPaidForScreenshots"; then echo "LEFTOVER TEST CODE" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if ls -d $REAL/{es,pt,ja,de,fr,it,ko,zh}*.lproj 2>/dev/null; then echo "LANGUAGES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if [ -e $REAL/2027-02.json ] || strings -a $REAL/PoseStencil | grep NEXT_POSES; then echo "POSES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if [ ! -e App/Resources/added.json ] && strings -a $REAL/PoseStencil | grep "New each month"; then echo "A LIST NOBODY CAN REACH"; FAILED=1; fi

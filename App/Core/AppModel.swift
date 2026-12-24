@@ -67,6 +67,8 @@ final class AppModel {
     var timer: Int { didSet { defaults.set(timer, forKey: "timer") } }
     var lineColor: LineColor { didSet { defaults.set(lineColor.rawValue, forKey: "lineColor") } }
     var thickLine: Bool { didSet { defaults.set(thickLine, forKey: "thickLine") } }
+    /// Poses with a heart, the first one first. Kept on this iPhone only, and kept when a plan ends.
+    private(set) var hearts: [String] { didSet { defaults.set(hearts, forKey: "hearts") } }
     private(set) var ownMade: Int { didSet { defaults.set(ownMade, forKey: "ownMade") } }
 
     /// Goes up when a saved choice changes its name or meaning, so an update knows what it is reading.
@@ -88,14 +90,25 @@ final class AppModel {
         lineColor = LineColor(rawValue: defaults.string(forKey: "lineColor") ?? "") ?? .orange
         thickLine = defaults.object(forKey: "thickLine") as? Bool ?? true
         ownMade = defaults.integer(forKey: "ownMade")
+        hearts = defaults.stringArray(forKey: "hearts") ?? []
         let last = defaults.string(forKey: "pose")
         pose = (saved + PoseCatalog.shared.poses).first { $0.id == last } ?? PoseCatalog.shared.poses[0]
     }
 
     var access: Access { Access(paid: store.paid, ownOutlinesMade: ownMade) }
 
-    /// The poses in the row under the camera: the user's own first, then every open one.
-    var row: [Pose] { own + poses.filter(access.canUse) }
+    /// The poses in the row under the camera: the user's own first, then the open ones with a heart, then the other open ones.
+    var row: [Pose] {
+        let loved = heartPoses.filter(access.canUse)
+        return own + loved + poses.filter { access.canUse($0) && !loved.contains($0) }
+    }
+
+    var heartPoses: [Pose] { hearts.compactMap { id in poses.first { $0.id == id } } }
+    func hasHeart(_ pose: Pose) -> Bool { hearts.contains(pose.id) }
+    func toggleHeart(_ pose: Pose) {
+        if hasHeart(pose) { hearts.removeAll { $0 == pose.id } } else { hearts.append(pose.id) }
+    }
+    func removeHearts() { hearts = [] }
 
     var poses: [Pose] { catalog.poses }
 
@@ -206,6 +219,7 @@ final class AppModel {
     func swapPlaces(after shot: Shot) async -> Bool {
         #if targetEnvironment(simulator)
         let result = SampleScene.traced(pose: pose, placement: placement, photo: shot.image)
+        if !pose.isSwap { SampleScene.before = (pose, placement.flipped) }
         #else
         let result = try? await OutlineMaker.make(from: shot.data)
         #endif

@@ -7,20 +7,21 @@ Each name starts with words people search for in that country, then the brand. T
 
 ## Screenshot captions
 
-In bold, with the key word larger. Screen 5 is used only from the first monthly update on.
+The words between stars are drawn larger. Picture 6 is used only from the first monthly update on.
+To make the pictures: `scripts/check.sh store` on a Mac, then `node scripts/store-pictures.mjs <its out/store folder> <new folder>`.
 
 | Language | 1 Finished photo | 2 Camera with the outline | 3 Swap places | 4 Outline from a photo | 5 All poses | 6 New each month |
 |---|---|---|---|---|---|---|
-| English | Know exactly how to stand | Match the outline and shoot | Swap places, same photo | Copy a pose you love | 100 poses, 10 of them free | 10 new poses every month (paid plan) |
-| Spanish (Mexico) | Sabrás exactamente cómo posar | Sigue el contorno y dispara | Cambien de lugar, misma foto | Copia una pose que te guste | 100 poses, 10 son gratis | 10 poses nuevas al mes (plan de pago) |
-| Portuguese (Brazil) | Saiba exatamente como posar | Siga o contorno e fotografe | Troquem de lugar, mesma foto | Copie uma pose que você ama | 100 poses, 10 são grátis | 10 poses novas por mês (plano pago) |
-| Japanese | 立ち方に、もう迷わない | 輪郭に合わせて撮るだけ | 入れ替わって、同じ一枚を | 好きなポーズを写し取る | 100ポーズ、うち10は無料 | 毎月10の新ポーズ(有料プラン) |
-| German | Genau wissen, wie du posierst | Umriss treffen und abdrücken | Plätze tauschen, gleiches Foto | Übernimm deine Lieblingspose | 100 Posen, 10 davon kostenlos | 10 neue Posen im Monat (Abo) |
-| French (France and Canada) | Sachez exactement comment poser | Suivez le contour et déclenchez | Échangez vos places, même photo | Copiez une pose que vous aimez | 100 poses, dont 10 gratuites | 10 nouvelles poses par mois (abonnement) |
-| Spanish (Spain) | Sabrás exactamente cómo posar | Sigue el contorno y dispara | Cambiad de sitio, misma foto | Copia una pose que te guste | 100 poses, 10 son gratis | 10 poses nuevas al mes (plan de pago) |
-| Italian | Sai esattamente come posare | Segui la sagoma e scatta | Scambiatevi di posto, stessa foto | Copia una posa che ami | 100 pose, 10 sono gratis | 10 nuove pose al mese (a pagamento) |
-| Korean | 어떻게 설지 정확히 알아요 | 윤곽선에 맞춰 찍으세요 | 자리를 바꿔 똑같이 한 장 | 마음에 드는 포즈 따오기 | 포즈 100개, 10개는 무료 | 매월 새 포즈 10개(유료 구독) |
-| Chinese (Traditional) | 清楚知道怎麼站 | 對準輪廓就拍 | 交換位置，拍同一張 | 複製你喜歡的姿勢 | 100 個姿勢，10 個免費 | 每月 10 個新姿勢（付費方案） |
+| English | Know exactly **how to stand** | **Match the outline** and shoot | **Swap places**, same photo | **Copy a pose** you love | **100 poses**, 10 of them free | **10 new poses** every month (paid plan) |
+| Spanish (Mexico) | Sabrás exactamente **cómo posar** | **Sigue el contorno** y dispara | **Cambien de lugar**, misma foto | **Copia una pose** que te guste | **100 poses**, 10 son gratis | **10 poses nuevas** al mes (plan de pago) |
+| Portuguese (Brazil) | Saiba exatamente **como posar** | **Siga o contorno** e fotografe | **Troquem de lugar**, mesma foto | **Copie uma pose** que você ama | **100 poses**, 10 são grátis | **10 poses novas** por mês (plano pago) |
+| Japanese | 立ち方に、**もう迷わない** | **輪郭に合わせて**撮るだけ | **入れ替わって**、同じ一枚を | **好きなポーズ**を写し取る | **100ポーズ**、うち10は無料 | **毎月10の新ポーズ**(有料プラン) |
+| German | Genau wissen, **wie du posierst** | **Umriss treffen** und abdrücken | **Plätze tauschen**, gleiches Foto | Übernimm **deine Lieblingspose** | **100 Posen**, 10 davon kostenlos | **10 neue Posen** im Monat (Abo) |
+| French (France and Canada) | Sachez exactement **comment poser** | **Suivez le contour** et déclenchez | **Échangez vos places**, même photo | **Copiez une pose** que vous aimez | **100 poses**, dont 10 gratuites | **10 nouvelles poses** par mois (abonnement) |
+| Spanish (Spain) | Sabrás exactamente **cómo posar** | **Sigue el contorno** y dispara | **Cambiad de sitio**, misma foto | **Copia una pose** que te guste | **100 poses**, 10 son gratis | **10 poses nuevas** al mes (plan de pago) |
+| Italian | Sai esattamente **come posare** | **Segui la sagoma** e scatta | **Scambiatevi di posto**, stessa foto | **Copia una posa** che ami | **100 pose**, 10 sono gratis | **10 nuove pose** al mese (a pagamento) |
+| Korean | **어떻게 설지** 정확히 알아요 | **윤곽선에 맞춰** 찍으세요 | **자리를 바꿔** 똑같이 한 장 | **마음에 드는 포즈** 따오기 | **포즈 100개**, 10개는 무료 | 매월 **새 포즈 10개**(유료 구독) |
+| Chinese (Traditional) | 清楚知道**怎麼站** | **對準輪廓**就拍 | **交換位置**，拍同一張 | 複製**你喜歡的姿勢** | **100 個姿勢**，10 個免費 | 每月 **10 個新姿勢**（付費方案） |
 
 ## Spanish (Mexico)
 
@@ -35,6 +36,7 @@ GRATIS
 - 10 poses: de pie, sentadas, en acción y de dos personas
 - Tu primer contorno a partir de una foto tuya
 - Cambien de lugar, todas las veces que quieran
+- Marca tus poses favoritas; se guardan en tu iPhone
 - Fotos ilimitadas, sin marca de agua y sin cuenta
 
 TODAS LAS POSES, PLAN MENSUAL
@@ -64,6 +66,7 @@ GRÁTIS
 - 10 poses: em pé, sentadas, em ação e de duas pessoas
 - Seu primeiro contorno a partir de uma foto sua
 - Troquem de lugar quantas vezes quiserem
+- Marque suas poses favoritas; elas ficam no seu iPhone
 - Fotos ilimitadas, sem marca d'água e sem conta
 
 TODAS AS POSES, PLANO MENSAL
@@ -93,6 +96,7 @@ Privacidade: https://jobcatcherapp.com/privacy/pose-stencil
 - 10ポーズ(立ち、座り、動き、2人)
 - 自分の写真から作る最初の輪郭
 - 入れ替わりは何度でも
+- 好きなポーズをお気に入りに。iPhoneの中だけに保存されます
 - 撮影枚数は無制限。透かしなし、アカウント不要
 
 全ポーズ 月額プラン
@@ -122,6 +126,7 @@ KOSTENLOS
 - 10 Posen: stehend, sitzend, bewegt und zu zweit
 - Dein erster Umriss aus einem eigenen Foto
 - Plätze tauschen, so oft ihr wollt
+- Favoriten für deine liebsten Posen, nur auf deinem iPhone gespeichert
 - Unbegrenzt viele Fotos, ohne Wasserzeichen und ohne Konto
 
 ALLE POSEN, MONATSABO
@@ -151,6 +156,7 @@ GRATUIT
 - 10 poses : debout, assis, en action et à deux
 - Votre premier contour à partir d’une de vos photos
 - Échange de places, autant de fois que vous voulez
+- Vos poses favorites, gardées sur votre iPhone
 - Photos illimitées, sans filigrane et sans compte
 
 TOUTES LES POSES, ABONNEMENT MENSUEL
@@ -180,6 +186,7 @@ GRATIS
 - 10 poses: de pie, sentadas, en acción y de dos personas
 - Tu primer contorno a partir de una foto tuya
 - Cambiad de sitio, todas las veces que queráis
+- Marca tus poses favoritas; se guardan en tu iPhone
 - Fotos ilimitadas, sin marca de agua y sin cuenta
 
 TODAS LAS POSES, PLAN MENSUAL
@@ -209,6 +216,7 @@ GRATIS
 - 10 pose: in piedi, sedute, in movimento e in due
 - La tua prima sagoma da una tua foto
 - Scambio di posto, tutte le volte che volete
+- Le tue pose preferite, salvate solo sul tuo iPhone
 - Foto illimitate, senza filigrana e senza account
 
 TUTTE LE POSE, PIANO MENSILE
@@ -238,6 +246,7 @@ Privacy: https://jobcatcherapp.com/privacy/pose-stencil
 - 포즈 10개: 서기, 앉기, 움직임, 둘이
 - 내 사진으로 만드는 첫 번째 윤곽선
 - 자리 바꾸기, 원하는 만큼
+- 마음에 드는 포즈를 즐겨찾기로. iPhone에만 저장됩니다
 - 사진 무제한, 워터마크 없음, 계정 필요 없음
 
 모든 포즈, 월간 구독
@@ -267,6 +276,7 @@ Privacy: https://jobcatcherapp.com/privacy/pose-stencil
 - 10 個姿勢：站姿、坐姿、動態和雙人
 - 用自己的照片製作第一個輪廓
 - 交換位置，次數不限
+- 收藏喜歡的姿勢，只存在你的 iPhone 裡
 - 拍照張數不限，沒有浮水印，不需要帳號
 
 所有姿勢，月費方案

@@ -7,7 +7,11 @@ struct CameraScreen: View {
     @State private var choosingTimer = false
     @State private var dragStart: CGSize?
     @State private var pinchStart: CGFloat?
+    #if DEBUG
+    @State private var tipsOpen = UserDefaults.standard.string(forKey: "screen") == "tips"
+    #else
     @State private var tipsOpen = false
+    #endif
 
     var body: some View {
         @Bindable var model = model

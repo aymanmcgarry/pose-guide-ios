@@ -4,7 +4,7 @@ import SwiftUI
 struct PoseListView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    enum Tab: Hashable { case all, new, group(PoseGroup) }
+    enum Tab: Hashable { case all, hearts, new, group(PoseGroup) }
     @State private var tab: Tab
     @State private var tapped: Pose?
     @State private var paywall = false
@@ -48,6 +48,7 @@ struct PoseListView: View {
         .preferredColorScheme(.dark)
         .steadyText()
         .overlay { if making { working } }
+        .onChange(of: model.hearts) { if tab == .hearts, model.heartPoses.isEmpty { tab = .all } }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .onChange(of: picked) { _, item in if let item { make(item) } }
         .fullScreenCover(isPresented: $paywall) { PaywallView { justPaid = true } }
@@ -76,6 +77,16 @@ struct PoseListView: View {
             }
             HStack {
                 tabButton("All", .all)
+                if !model.heartPoses.isEmpty {
+                    Spacer(minLength: 0)
+                    Button { tab = .hearts } label: {
+                        Image(systemName: tab == .hearts ? "heart.fill" : "heart").font(.system(size: 19, weight: .semibold))
+                            .frame(minWidth: 36, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Hearts")
+                    .accessibilityAddTraits(tab == .hearts ? .isSelected : [])
+                }
                 // Built in from the first update on, when next-month.py turns it on. Version 1 has no list to show.
                 #if DEBUG || ADDED_POSES
                 if !model.catalog.sets.isEmpty {
@@ -108,6 +119,7 @@ struct PoseListView: View {
     private var rows: [[Item]] {
         switch tab {
         case .all: rows(of: model.poses)
+        case .hearts: rows(of: model.heartPoses)
         case .new: model.catalog.sets.reversed().flatMap { rows(of: $0.poses) }
         case .group(let group): rows(of: model.poses.filter { $0.group == group })
         }
@@ -159,7 +171,7 @@ struct PoseListView: View {
                     }
                 }
                 .overlay(alignment: wide && !left ? .topLeading : .topTrailing) {
-                    if !open { Image(systemName: "lock.fill").font(.system(size: 15)).padding(14) }
+                    if !open { Image(systemName: "lock.fill").font(.system(size: 15)).frame(width: 44).padding(.top, 46) }
                 }
             .foregroundStyle(look.title)
             .frame(maxWidth: .infinity).frame(height: 210)
@@ -169,6 +181,19 @@ struct PoseListView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(open ? item.pose.title.local : String(localized: "\(item.pose.title.local), locked"))
+        .overlay(alignment: wide && !left ? .topLeading : .topTrailing) { heart(item.pose, ink: look.title) }
+    }
+
+    private func heart(_ pose: Pose, ink: Color) -> some View {
+        Button {
+            model.toggleHeart(pose)
+        } label: {
+            Image(systemName: model.hasHeart(pose) ? "heart.fill" : "heart").font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(ink).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Heart for \(pose.title.local)")
+        .accessibilityAddTraits(model.hasHeart(pose) ? .isSelected : [])
     }
 
     /// What the updates brought, the latest first.

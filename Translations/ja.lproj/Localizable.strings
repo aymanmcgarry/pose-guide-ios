@@ -325,3 +325,8 @@
 "Crouch down until the phone is level with their chest." = "iPhoneが相手の胸の高さになるまでしゃがみます。";
 "Keep the phone still and take several photos." = "iPhoneを動かさず、何枚か撮ります。";
 "Step back until both of them fit, feet included." = "2人の足まで入るように下がります。";
+"Hearts" = "お気に入り";
+"Heart for %@" = "お気に入り:%@";
+"Send the list" = "リストを送る";
+"Remove all hearts" = "お気に入りをすべて外す";
+"Hearts, %lld" = "お気に入り、%lld";

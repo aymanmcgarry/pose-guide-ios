@@ -219,6 +219,33 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(again.staticTexts["My outline 2"].exists)
     }
 
+    /// Hearts stay after closing the app, fill their own list, lead the row under the camera, and can be sent or removed.
+    @MainActor func testHearts() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "list"])
+        app.launch()
+        XCTAssertTrue(app.buttons["Heart for Walking"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["Hearts"].exists)
+        app.buttons["Heart for Walking"].tap()
+        XCTAssertTrue(app.buttons["Hearts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Heart for Walking"].isSelected)
+        Walk.picture("heart-in-list")
+        app.terminate()
+
+        let again = Walk.app(["-started", "YES", "-screen", "list"])
+        again.launch()
+        again.buttons["Hearts"].tap()
+        XCTAssertTrue(again.buttons["Walking"].waitForExistence(timeout: 5))
+        XCTAssertFalse(again.buttons["Hand on hip"].isHittable)
+        Walk.picture("hearts")
+        again.buttons["Settings"].tap()
+        XCTAssertTrue(again.buttons["Hearts, 1"].waitForExistence(timeout: 5))
+        again.buttons["Hearts, 1"].tap()
+        XCTAssertTrue(again.buttons["Send the list"].waitForExistence(timeout: 5))
+        Walk.picture("hearts-menu")
+        again.buttons["Remove all hearts"].tap()
+        XCTAssertTrue(again.buttons["Hearts, 1"].waitForNonExistence(timeout: 5))
+    }
+
     /// One free outline from a photo. The next one opens the paid screen, and the first one stays.
     @MainActor func testFreeOutlineLimitAndDelete() throws {
         let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "own"])
