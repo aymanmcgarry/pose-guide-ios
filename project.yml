@@ -27,6 +27,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: { UIColorName: Navy }
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
         UIUserInterfaceStyle: Light
         UIAppFonts: [PSArchivo-Medium.ttf, PSArchivo-Bold.ttf, PSArchivo-ExtraBold.ttf]
         NSCameraUsageDescription: The camera shows the pose outline while you take the photo.

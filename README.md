@@ -2,7 +2,7 @@
 
 Shows a pose outline on the camera so the person in the photo can match it.
 
-**Status: look 2 (Color field) chosen on Dec 24, 2026. Workflow and price ($14.99 once) approved the same day. In progress.**
+**Status: look 2 (Color field) chosen on Dec 24, 2026. Workflow and price ($14.99 once) approved the same day. The app is built and every test passes in the simulator. It has not been tried on a real iPhone yet.**
 
 - [Plan and price](https://claude.ai/artifact/Gs8fc9GoR95V7ASkdcQcGh)
 - [Looks, logos and every step](https://claude.ai/artifact/6GwogCuNBrBBSkwaV54LXn)
