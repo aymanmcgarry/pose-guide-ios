@@ -4,9 +4,6 @@ Shows a pose outline on the camera so the person in the photo can match it.
 
 **Status: look 2 (Color field) chosen on Dec 24, 2026. Workflow and price ($14.99 once) approved the same day. The app is built and every test passes in the simulator. It has not been tried on a real iPhone yet.**
 
-- [Plan and price](https://claude.ai/artifact/Gs8fc9GoR95V7ASkdcQcGh)
-- [Looks, logos and every step](https://claude.ai/artifact/6GwogCuNBrBBSkwaV54LXn)
-
 ## What is here
 
 - `App/`: the iPhone app (SwiftUI, iOS 17 and later, no outside packages)
@@ -20,5 +17,5 @@ Shows a pose outline on the camera so the person in the photo can match it.
 ## Rules
 
 - Everything runs on the phone. No server and no running costs.
-- Mac builds use free minutes only. They are shared with other apps, so run them by hand, never on every push.
+- Start Mac builds by hand, never on every push, because the queue is shared.
 - The mockup pictures contain sample photos under CC BY 2.0. Those are for mockups only and must never ship in the app.

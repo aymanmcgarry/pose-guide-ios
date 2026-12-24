@@ -65,9 +65,18 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["Not now"].waitForExistence(timeout: 4))
         app.buttons["Not now"].tap()
         XCTAssertTrue(locked.waitForExistence(timeout: 4))
+
+        // Settings shows the same price.
+        app.buttons["Settings"].tap()
+        let banner = app.buttons.matching(NSPredicate(format: "label CONTAINS '$14.99, paid once'")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        picture("settings")
+        try XCTUnwrap(app.buttons.matching(identifier: "Close").allElementsBoundByIndex.last { $0.isHittable }).tap()
+        XCTAssertTrue(locked.waitForExistence(timeout: 4))
         locked.tap()
         let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open all 100' AND label CONTAINS '14.99'")).firstMatch
         XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        picture("paywall")
         buy.tap()
 
         // After paying, the same pose is open in the same list.

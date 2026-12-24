@@ -7,8 +7,9 @@ which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
 xcodegen generate -q || exit 1
 xcodebuild -version | tee out/versions.txt
 xcrun simctl list devices available | tee -a out/versions.txt | grep iPhone | head -30
-pick() { xcrun simctl list devices available | grep -E "^ +$1 \(" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
-BIG=$(pick "iPhone 17 Pro"); BIG=${BIG:-$(pick "iPhone 16 Pro")}; BIG=${BIG:-$(pick "iPhone 16")}
+# Pinned: test purchases do not work on the later iOS 26 simulators.
+RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-26-2
+BIG=$(xcrun simctl create big "iPhone 17 Pro" $RUNTIME) || exit 1
 xcrun simctl boot "$BIG"
 xcodebuild build-for-testing -scheme PoseStencil -destination "id=$BIG" -derivedDataPath dd > out/build.txt 2>&1
 STATUS=$?
@@ -37,7 +38,7 @@ shots() {
 }
 shots "$BIG" big welcome camera list paywall settings privacy refused result own paidlist paidsettings
 xcrun simctl shutdown "$BIG"
-SMALL=$(xcrun simctl create small "iPhone SE (3rd generation)" 2>/dev/null) && xcrun simctl boot "$SMALL" && shots "$SMALL" small welcome camera list paywall settings result
+SMALL=$(xcrun simctl create small "iPhone SE (3rd generation)" $RUNTIME 2>/dev/null) && xcrun simctl boot "$SMALL" && shots "$SMALL" small welcome camera list paywall settings result
 # The real iPhone build has the camera code that the simulator leaves out.
 xcodebuild build -scheme PoseStencil -configuration Release -destination "generic/platform=iOS" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > out/device.txt 2>&1
 DEVICE=$?
