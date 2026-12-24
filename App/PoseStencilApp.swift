@@ -37,7 +37,6 @@ struct RootView: View {
         .onChange(of: phase) { _, now in
             guard now == .active else { return }
             model.camera.readPermission()
-            model.readDate()
             Task {
                 await model.store.refresh()
                 model.leaveLockedPose()

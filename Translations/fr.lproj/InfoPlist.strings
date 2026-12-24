@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "L’appareil photo affiche le contour d’une pose sur l’image. Par exemple, l’autre personne se place dans un contour main sur la hanche et vous prenez la photo.";
+"NSPhotoLibraryAddUsageDescription" = "Cela enregistre la photo que vous venez de prendre, par exemple le portrait d’un proche. L’app ne peut pas voir vos autres photos.";

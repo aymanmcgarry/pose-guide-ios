@@ -26,10 +26,7 @@
 "Close" = "閉じる";
 "Always know how to stand" = "もうポーズに迷わない";
 "Try again" = "もう一度試す";
-"Subscribe" = "登録する";
 "Cancel any time in Settings. The 10 gold poses stay free." = "「設定」からいつでも解約できます。金色の10ポーズはずっと無料です。";
-"Opens %lld more poses now, 10 new ones on the 1st of every month, and outlines from as many of your own photos as you like." = "今すぐ%lldポーズを追加。毎月1日に新しい10ポーズが届き、自分の写真からも好きなだけ輪郭を作れます。";
-"Opens %lld more poses, and outlines from as many of your own photos as you like." = "%lldポーズを追加。自分の写真からも好きなだけ輪郭を作れます。";
 "All poses, monthly plan" = "全ポーズ 月額プラン";
 "a month" = "/月";
 "Renews every month until you cancel." = "解約するまで毎月自動更新されます。";
@@ -43,7 +40,6 @@
 "The App Store could not be reached. Check your connection and try again." = "App Storeに接続できませんでした。通信状況を確認して、もう一度お試しください。";
 "The purchase did not finish. If Apple shows a charge, tap Restore." = "購入が完了しませんでした。Appleからの請求がある場合は「復元」をタップしてください。";
 "No running plan was found for this Apple Account." = "このAppleアカウントに有効なプランは見つかりませんでした。";
-"One hundred poses, ten of them free, and the newest ten." = "100のポーズ。うち10は無料。最新の10ポーズも表示。";
 "Poses" = "ポーズ";
 "My photo" = "自分の写真";
 "Copy a pose from my photo" = "自分の写真からポーズを写す";
@@ -53,8 +49,6 @@
 "Two people" = "2人で";
 "New each month" = "毎月の新着";
 "%@, locked" = "%@、ロック中";
-"New in %@" = "%@の新着";
-"Coming %@" = "%@に追加";
 "Every pose is open" = "全ポーズが使えます";
 "Delete outline" = "輪郭を削除";
 "Finding the person" = "人物を探しています";
@@ -285,3 +279,6 @@
 "Send all of them" = "すべて送る";
 "Send outline" = "輪郭を送る";
 "Delete this outline? It cannot be brought back." = "この輪郭を削除しますか? 元には戻せません。";
+"Opens %lld more poses now, 10 new ones in an update every month, and outlines from as many of your own photos as you like." = "今すぐ%lldポーズを追加。毎月のアップデートで新しい10ポーズが届き、自分の写真からも好きなだけ輪郭を作れます。";
+"Subscribe for %@ a month" = "月額%@で登録する";
+"Every pose. Ten of them are free." = "すべてのポーズ。うち10は無料です。";

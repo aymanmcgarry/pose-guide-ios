@@ -1,22 +1,30 @@
-# Store pages in three more languages (drafts)
+# Store pages in nine more languages (drafts)
 
-They go live with the first update, 4 weeks or more after the English release, and only if the English page is getting downloads.
+First group, with the first update 4 weeks or more after the English release, if the English page is getting downloads: Spanish (Mexico), Portuguese (Brazil), Japanese, German.
+Second group, in the update after that: French (France and Canada), Spanish (Spain), Italian, Korean, Chinese (Traditional).
 **Before any of them goes live, a fluent reader checks the payment text** in the description and on the paid screen.
-"Pose Stencil" never changes. Only the words after it do. They come from searches the App Store suggests in that country, checked on December 24, 2026. Check them again 4 weeks before launch.
+Each name starts with words people search for in that country, then the brand. The App Store suggested all of them on December 24, 2026. Check them again when the second tester has finished.
 
 ## Screenshot captions
 
-| Screen | English | Spanish (Mexico) | Portuguese (Brazil) | Japanese |
-|---|---|---|---|---|
-| 1 Finished photo | Know exactly how to stand | Sabrás exactamente cómo posar | Saiba exatamente como posar | 立ち方に、もう迷わない |
-| 2 Camera with the outline | Match the outline and shoot | Sigue el contorno y dispara | Siga o contorno e fotografe | 輪郭に合わせて撮るだけ |
-| 3 Outline from a photo | Copy a pose you love | Copia una pose que te guste | Copie uma pose que você ama | 好きなポーズを写し取る |
-| 4 All poses | 100 poses, 10 of them free | 100 poses, 10 son gratis | 100 poses, 10 são grátis | 100ポーズ、うち10は無料 |
-| 5 New each month | 10 new poses every month (paid plan) | 10 poses nuevas al mes (plan de pago) | 10 poses novas por mês (plano pago) | 毎月10の新ポーズ(有料プラン) |
+In bold, with the key word larger. Screen 5 is used only from the first monthly update on.
+
+| Language | 1 Finished photo | 2 Camera with the outline | 3 Outline from a photo | 4 All poses | 5 New each month |
+|---|---|---|---|---|---|
+| English | Know exactly how to stand | Match the outline and shoot | Copy a pose you love | 100 poses, 10 of them free | 10 new poses every month (paid plan) |
+| Spanish (Mexico) | Sabrás exactamente cómo posar | Sigue el contorno y dispara | Copia una pose que te guste | 100 poses, 10 son gratis | 10 poses nuevas al mes (plan de pago) |
+| Portuguese (Brazil) | Saiba exatamente como posar | Siga o contorno e fotografe | Copie uma pose que você ama | 100 poses, 10 são grátis | 10 poses novas por mês (plano pago) |
+| Japanese | 立ち方に、もう迷わない | 輪郭に合わせて撮るだけ | 好きなポーズを写し取る | 100ポーズ、うち10は無料 | 毎月10の新ポーズ(有料プラン) |
+| German | Genau wissen, wie du posierst | Umriss treffen und abdrücken | Übernimm deine Lieblingspose | 100 Posen, 10 davon kostenlos | 10 neue Posen im Monat (Abo) |
+| French (France and Canada) | Sachez exactement comment poser | Suivez le contour et déclenchez | Copiez une pose que vous aimez | 100 poses, dont 10 gratuites | 10 nouvelles poses par mois (abonnement) |
+| Spanish (Spain) | Sabrás exactamente cómo posar | Sigue el contorno y dispara | Copia una pose que te guste | 100 poses, 10 son gratis | 10 poses nuevas al mes (plan de pago) |
+| Italian | Sai esattamente come posare | Segui la sagoma e scatta | Copia una posa che ami | 100 pose, 10 sono gratis | 10 nuove pose al mese (a pagamento) |
+| Korean | 어떻게 설지 정확히 알아요 | 윤곽선에 맞춰 찍으세요 | 마음에 드는 포즈 따오기 | 포즈 100개, 10개는 무료 | 매월 새 포즈 10개(유료 구독) |
+| Chinese (Traditional) | 清楚知道怎麼站 | 對準輪廓就拍 | 複製你喜歡的姿勢 | 100 個姿勢，10 個免費 | 每月 10 個新姿勢（付費方案） |
 
 ## Spanish (Mexico)
 
-**Title:** Pose Stencil: Poses para fotos
+**Title:** Poses para fotos: Pose Stencil
 **Subtitle:** Cámara con contornos de guía
 
 Pon el contorno de una pose sobre tu cámara, acomoda a tu amigo o amiga dentro de él y toma la foto.
@@ -28,7 +36,7 @@ GRATIS
 
 TODAS LAS POSES, PLAN MENSUAL
 - Las 100 poses, abiertas desde el primer momento
-- 10 poses nuevas el día 1 de cada mes
+- 10 poses nuevas en una actualización cada mes
 - Contornos de todas las fotos tuyas que quieras
 
 Arrastra el contorno al lugar donde debe pararse la otra persona, pellízcalo para cambiar su tamaño, voltéalo y pon un temporizador de 3 o 10 segundos. El contorno nunca aparece en la foto guardada.
@@ -42,7 +50,7 @@ Privacidad: https://jobcatcherapp.com/privacy/pose-stencil
 
 ## Portuguese (Brazil)
 
-**Title:** Pose Stencil: Poses para foto
+**Title:** Poses para foto: Pose Stencil
 **Subtitle:** Câmera com contornos de guia
 
 Coloque o contorno de uma pose sobre a câmera, posicione a outra pessoa dentro dele e tire a foto.
@@ -54,7 +62,7 @@ GRÁTIS
 
 TODAS AS POSES, PLANO MENSAL
 - As 100 poses, abertas desde o início
-- 10 poses novas todo dia 1º do mês
+- 10 poses novas em uma atualização todo mês
 - Contornos de quantas fotos suas você quiser
 
 Arraste o contorno até onde a pessoa deve ficar, pince para mudar o tamanho, inverta e use o timer de 3 ou 10 segundos. O contorno nunca aparece na foto salva.
@@ -68,7 +76,7 @@ Privacidade: https://jobcatcherapp.com/privacy/pose-stencil
 
 ## Japanese
 
-**Title:** Pose Stencil: 他撮りポーズカメラ
+**Title:** 他撮りポーズカメラ: Pose Stencil
 **Subtitle:** 輪郭に合わせて撮る写真の構図ガイド
 
 カメラにポーズの輪郭を重ね、相手に合わせて立ってもらい、撮るだけ。
@@ -80,7 +88,7 @@ Privacidade: https://jobcatcherapp.com/privacy/pose-stencil
 
 全ポーズ 月額プラン
 - 100ポーズすべてがすぐに使えます
-- 毎月1日に新しい10ポーズ
+- 毎月のアップデートで新しい10ポーズ
 - 自分の写真から好きなだけ輪郭を作成
 
 輪郭をドラッグして立ち位置を決め、ピンチで大きさを変え、左右反転もできます。タイマーは3秒と10秒。保存した写真に輪郭は写りません。
@@ -92,6 +100,162 @@ Privacidade: https://jobcatcherapp.com/privacy/pose-stencil
 利用規約: https://jobcatcherapp.com/terms
 プライバシー: https://jobcatcherapp.com/privacy/pose-stencil
 
+## German
+
+**Title:** Foto Posen Guide: Pose Stencil
+**Subtitle:** Kamera mit Umriss als Vorlage
+
+Lege den Umriss einer Pose über deine Kamera, stell die andere Person hinein und mach das Foto.
+
+KOSTENLOS
+- 10 Posen: stehend, sitzend, bewegt und zu zweit
+- Dein erster Umriss aus einem eigenen Foto
+- Unbegrenzt viele Fotos, ohne Wasserzeichen und ohne Konto
+
+ALLE POSEN, MONATSABO
+- Alle 100 Posen, sofort offen
+- 10 neue Posen mit einem Update jeden Monat
+- Umrisse aus beliebig vielen eigenen Fotos
+
+Ziehe den Umriss dorthin, wo die Person stehen soll, zoome mit zwei Fingern, spiegle ihn und stelle einen Timer mit 3 oder 10 Sekunden. Der Umriss erscheint nie auf dem gesicherten Foto.
+
+Alles läuft auf deinem iPhone. Deine Fotos werden nicht hochgeladen, und wir erfassen nichts.
+
+Das Abo verlängert sich jeden Monat, bis du kündigst. Du kannst jederzeit in den Einstellungen kündigen. Danach bleiben die kostenlosen Posen und deine fertigen Umrisse erhalten.
+
+AGB: https://jobcatcherapp.com/terms
+Datenschutz: https://jobcatcherapp.com/privacy/pose-stencil
+
+## French (France and Canada)
+
+**Title:** Pose photo : Pose Stencil
+**Subtitle:** Suivez le contour à l’écran
+
+Placez le contour d’une pose sur l’appareil photo, alignez l’autre personne et prenez la photo.
+
+GRATUIT
+- 10 poses : debout, assis, en action et à deux
+- Votre premier contour à partir d’une de vos photos
+- Photos illimitées, sans filigrane et sans compte
+
+TOUTES LES POSES, ABONNEMENT MENSUEL
+- Les 100 poses, ouvertes tout de suite
+- 10 nouvelles poses dans une mise à jour chaque mois
+- Des contours à partir d’autant de vos photos que vous voulez
+
+Faites glisser le contour là où la personne doit se placer, pincez pour changer sa taille, inversez-le et réglez un minuteur de 3 ou 10 secondes. Le contour n’apparaît jamais sur la photo enregistrée.
+
+Tout se passe sur votre iPhone. Vos photos ne sont pas envoyées et nous ne collectons rien.
+
+L’abonnement se renouvelle chaque mois jusqu’à ce que vous annuliez. Vous pouvez annuler à tout moment dans Réglages. Ensuite, vous gardez les poses gratuites et les contours déjà créés.
+
+Conditions: https://jobcatcherapp.com/terms
+Confidentialité: https://jobcatcherapp.com/privacy/pose-stencil
+
+## Spanish (Spain)
+
+**Title:** Poses para fotos: Pose Stencil
+**Subtitle:** Sigue el contorno en la cámara
+
+Pon el contorno de una pose sobre tu cámara, coloca a la otra persona dentro y haz la foto.
+
+GRATIS
+- 10 poses: de pie, sentadas, en acción y de dos personas
+- Tu primer contorno a partir de una foto tuya
+- Fotos ilimitadas, sin marca de agua y sin cuenta
+
+TODAS LAS POSES, PLAN MENSUAL
+- Las 100 poses, abiertas desde el primer momento
+- 10 poses nuevas en una actualización cada mes
+- Contornos de todas las fotos tuyas que quieras
+
+Arrastra el contorno al sitio donde debe ponerse la otra persona, pellízcalo para cambiar su tamaño, gíralo y pon un temporizador de 3 o 10 segundos. El contorno nunca aparece en la foto guardada.
+
+Todo funciona en tu iPhone. Tus fotos no se suben a ningún sitio y no recopilamos nada.
+
+El plan se renueva cada mes hasta que canceles. Puedes cancelar cuando quieras en Ajustes. Cuando termina, conservas las poses gratis y los contornos que ya has hecho.
+
+Términos: https://jobcatcherapp.com/terms
+Privacidad: https://jobcatcherapp.com/privacy/pose-stencil
+
+## Italian
+
+**Title:** Pose per foto: Pose Stencil
+**Subtitle:** Segui la sagoma e scatta
+
+Metti la sagoma di una posa sopra la fotocamera, fai entrare l’altra persona e scatta la foto.
+
+GRATIS
+- 10 pose: in piedi, sedute, in movimento e in due
+- La tua prima sagoma da una tua foto
+- Foto illimitate, senza filigrana e senza account
+
+TUTTE LE POSE, PIANO MENSILE
+- Tutte le 100 pose, aperte subito
+- 10 nuove pose in un aggiornamento ogni mese
+- Sagome da tutte le tue foto che vuoi
+
+Trascina la sagoma dove deve stare la persona, pizzicala per cambiarne la dimensione, capovolgila e imposta un timer di 3 o 10 secondi. La sagoma non appare mai nella foto salvata.
+
+Tutto funziona sul tuo iPhone. Le tue foto non vengono caricate e non raccogliamo nulla.
+
+Il piano si rinnova ogni mese finché non annulli. Puoi annullare quando vuoi in Impostazioni. Quando finisce, ti restano le pose gratis e le sagome già create.
+
+Termini: https://jobcatcherapp.com/terms
+Privacy: https://jobcatcherapp.com/privacy/pose-stencil
+
+## Korean
+
+**Title:** 사진 포즈 카메라: Pose Stencil
+**Subtitle:** 윤곽선에 맞춰 찍는 구도 가이드
+
+카메라 위에 포즈 윤곽선을 띄우고, 상대방을 윤곽선에 맞춰 세운 다음 찍으세요.
+
+무료
+- 포즈 10개: 서기, 앉기, 움직임, 둘이
+- 내 사진으로 만드는 첫 번째 윤곽선
+- 사진 무제한, 워터마크 없음, 계정 필요 없음
+
+모든 포즈, 월간 구독
+- 포즈 100개를 바로 모두 사용
+- 매월 업데이트로 새 포즈 10개
+- 내 사진으로 원하는 만큼 윤곽선 만들기
+
+윤곽선을 끌어 설 자리를 정하고, 손가락으로 크기를 바꾸고, 좌우로 뒤집고, 3초나 10초 타이머를 맞추세요. 저장된 사진에는 윤곽선이 나오지 않아요.
+
+모든 것이 iPhone 안에서 작동해요. 사진은 업로드되지 않고, 아무것도 수집하지 않아요.
+
+구독은 해지할 때까지 매월 자동 갱신돼요. 설정에서 언제든지 해지할 수 있어요. 구독이 끝나도 무료 포즈와 이미 만든 윤곽선은 그대로 남아요.
+
+이용약관: https://jobcatcherapp.com/terms
+개인정보: https://jobcatcherapp.com/privacy/pose-stencil
+
+## Chinese (Traditional)
+
+**Title:** 拍照姿勢相機: Pose Stencil
+**Subtitle:** 對準輪廓就拍的構圖指南
+
+把姿勢輪廓放在相機畫面上，請對方站進輪廓，然後拍照。
+
+免費
+- 10 個姿勢：站姿、坐姿、動態和雙人
+- 用自己的照片製作第一個輪廓
+- 拍照張數不限，沒有浮水印，不需要帳號
+
+所有姿勢，月費方案
+- 100 個姿勢立即全部開啟
+- 每月更新再新增 10 個姿勢
+- 用自己的照片製作輪廓，數量不限
+
+把輪廓拖到對方該站的位置，用兩指調整大小、左右翻轉，並設定 3 秒或 10 秒計時器。輪廓絕不會出現在儲存的照片裡。
+
+一切都在你的 iPhone 上進行。照片不會上傳，我們也不收集任何資料。
+
+方案每月自動續訂，直到你取消為止。你可以隨時在「設定」取消。方案結束後，免費姿勢和已製作的輪廓都會保留。
+
+條款: https://jobcatcherapp.com/terms
+隱私權: https://jobcatcherapp.com/privacy/pose-stencil
+
 ## The plan in App Store Connect
 
 Apple allows 30 characters for the name and 45 for the description. `scripts/text.sh` checks these.
@@ -102,3 +266,9 @@ Apple allows 30 characters for the name and 45 for the description. `scripts/tex
 | Spanish (Mexico) | Todas las poses | Todas, 10 nuevas al mes y tus contornos |
 | Portuguese (Brazil) | Todas as poses | Todas, 10 novas por mês e seus contornos |
 | Japanese | 全ポーズ | 全ポーズ、毎月10の新ポーズ、輪郭も作り放題 |
+| German | Alle Posen | Alle Posen, 10 neue im Monat, eigene Umrisse |
+| French | Toutes les poses | Toutes, 10 nouvelles par mois, vos contours |
+| Spanish (Spain) | Todas las poses | Todas, 10 nuevas al mes y tus contornos |
+| Italian | Tutte le pose | Tutte, 10 nuove al mese e le tue sagome |
+| Korean | 모든 포즈 | 모든 포즈, 매월 새 포즈 10개, 윤곽선 무제한 |
+| Chinese (Traditional) | 所有姿勢 | 所有姿勢、每月 10 個新姿勢、輪廓不限數量 |

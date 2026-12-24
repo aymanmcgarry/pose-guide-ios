@@ -76,8 +76,10 @@ struct PoseListView: View {
             }
             HStack {
                 tabButton("All", .all)
-                Spacer(minLength: 0)
-                tabButton("New", .new)
+                if !model.catalog.sets.isEmpty {
+                    Spacer(minLength: 0)
+                    tabButton("New", .new)
+                }
                 ForEach(PoseGroup.allCases) { g in
                     Spacer(minLength: 0)
                     tabButton(g.title, .group(g))
@@ -103,7 +105,7 @@ struct PoseListView: View {
     private var rows: [[Item]] {
         switch tab {
         case .all: rows(of: model.poses)
-        case .new: model.released.reversed().flatMap { rows(of: $0.poses) }
+        case .new: model.catalog.sets.reversed().flatMap { rows(of: $0.poses) }
         case .group(let group): rows(of: model.poses.filter { $0.group == group })
         }
     }
@@ -166,40 +168,15 @@ struct PoseListView: View {
         .accessibilityLabel(open ? item.pose.title.local : String(localized: "\(item.pose.title.local), locked"))
     }
 
-    /// What came this month and before, then what is on its way.
-    @ViewBuilder private var newPoses: some View {
-        ForEach(model.released.reversed()) { drop in
-            dropTitle(drop.id == model.released.last?.id ? String(localized: "New in \(drop.monthName)") : drop.monthName, drop.theme)
-            ForEach(rows(of: drop.poses), id: \.first!.pose.id) { row in rowView(row) }
+    /// What the updates brought, the latest first.
+    private var newPoses: some View {
+        ForEach(model.catalog.sets.reversed()) { added in
+            Headline(added.theme, 32)
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.navy)
+            ForEach(rows(of: added.poses), id: \.first!.pose.id) { row in rowView(row) }
         }
-        ForEach(Array(model.coming.enumerated()), id: \.element.id) { i, drop in
-            let look = Outfit.at(i)
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Coming \(drop.firstDay)").font(.strong(16))
-                Headline(drop.theme, 32)
-                HStack(alignment: .bottom, spacing: 5) {
-                    ForEach(drop.poses) { pose in
-                        SVGShape(text: pose.outline, size: pose.size).fill(look.title, style: FillStyle(eoFill: true))
-                            .frame(maxWidth: .infinity).frame(height: 64 * min(1, pose.h / OutlineLayout.standingHeight))
-                    }
-                }.accessibilityHidden(true)
-            }
-            .foregroundStyle(look.title)
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(look.card)
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    private func dropTitle(_ when: String, _ theme: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(when).font(.strong(16))
-            Headline(theme, 32)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.navy)
     }
 
     private var openBanner: some View {

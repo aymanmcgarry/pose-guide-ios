@@ -209,25 +209,21 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No running plan was found for this Apple Account."].waitForExistence(timeout: 20))
     }
 
-    /// The list of new poses: what is on its way now, and what is open in March.
-    @MainActor func testNewEachMonth() throws {
-        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "list", "-today", "2027-01-20"])
+    /// The app as it is now has no list of new poses. After an update it does, with the latest set on top.
+    @MainActor func testNewPosesAfterAnUpdate() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "list"])
         app.launch()
-        app.buttons["New each month"].tap()
-        let coming = { (day: String) in app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Coming " + day)).firstMatch }
-        XCTAssertTrue(coming("February 1").waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Close hug, locked"].exists)
-        Walk.picture("new-before")
+        XCTAssertTrue(app.buttons["Standing"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["New each month"].exists)
         app.terminate()
-        let later = Walk.app(fresh: true, ["-started", "YES", "-screen", "list", "-today", "2027-03-05"])
+        let later = Walk.app(fresh: true, ["-started", "YES", "-screen", "list"], updated: true)
         later.launch()
         later.buttons["New each month"].tap()
-        XCTAssertTrue(later.staticTexts["New in March"].waitForExistence(timeout: 5))
-        XCTAssertTrue(later.buttons["Crossing the street, locked"].exists)
-        Walk.picture("new-march")
-        later.buttons["Crossing the street, locked"].tap()
+        XCTAssertTrue(later.staticTexts["Dance floor"].waitForExistence(timeout: 5))
+        Walk.picture("new-after-updates")
+        later.buttons["Sway, locked"].tap()
         XCTAssertTrue(later.buttons["Not now"].waitForExistence(timeout: 5))
-        Walk.picture("paywall-march")
+        Walk.picture("paywall-after-updates")
     }
 
     /// Cancelling, and then the last day, while the app is open.
@@ -281,7 +277,7 @@ final class ExperienceTests: XCTestCase {
     @MainActor func testLargestText() throws {
         for screen in ["settings", "privacy", "paywall", "welcome", "camera", "list", "new", "outlines"] {
             let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen,
-                                             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+                                             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], updated: screen == "new")
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
             sleep(1)
@@ -292,11 +288,13 @@ final class ExperienceTests: XCTestCase {
 
     /// The waiting languages, on every screen. Only the languages build has them.
     @MainActor func testEveryLanguage() throws {
-        let words = ["es-MX": "Abrir la cámara", "pt-BR": "Abrir a câmera", "ja": "カメラを開く"]
+        let words = ["es-MX": "Abrir la cámara", "pt-BR": "Abrir a câmera", "ja": "カメラを開く", "de": "Kamera öffnen", "fr": "Ouvrir l’appareil photo",
+                     "es": "Abrir la cámara", "it": "Apri la fotocamera", "ko": "카메라 열기", "zh-Hant": "打開相機"]
+        let countries = ["ja": "ja_JP", "de": "de_DE", "fr": "fr_FR", "es": "es_ES", "it": "it_IT", "ko": "ko_KR", "zh-Hant": "zh_TW", "es-MX": "es_MX", "pt-BR": "pt_BR"]
         try XCTSkipUnless(ProcessInfo.processInfo.environment["LANGUAGES"] == "1", "Only in the languages build")
         for (language, open) in words {
             for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings", "outlines"] {
-                let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-AppleLanguages", "(\(language))", "-AppleLocale", language.replacingOccurrences(of: "-", with: "_") + (language == "ja" ? "_JP" : "")])
+                let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-AppleLanguages", "(\(language))", "-AppleLocale", countries[language]!], updated: screen == "new")
                 app.launch()
                 XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
                 if screen == "welcome" { XCTAssertTrue(app.buttons[open].waitForExistence(timeout: 5), language) }
@@ -309,7 +307,7 @@ final class ExperienceTests: XCTestCase {
     /// Every text twice as long, the way Apple suggests testing for other languages. Text that is not doubled cannot be translated.
     @MainActor func testLongerLanguages() throws {
         for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "result", "own", "outlines"] {
-            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-NSDoubleLocalizedStrings", "YES"])
+            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-NSDoubleLocalizedStrings", "YES"], updated: screen == "new")
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
             sleep(1)
@@ -322,7 +320,7 @@ final class ExperienceTests: XCTestCase {
         continueAfterFailure = true
         var found: [String] = []
         for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings", "outlines"] {
-            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen])
+            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen], updated: screen == "new")
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
             sleep(1)

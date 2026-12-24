@@ -1,7 +1,7 @@
 """Every text in the app is translated, and every translation keeps the same blanks for names and numbers."""
 import glob, json, re, sys
 
-HIDDEN = {'poses.json is missing or damaged', 'Photo.jpg', 'Photo.heic', 'Waiting'}
+HIDDEN = {'poses.json is missing or damaged', 'Photo.jpg', 'Photo.heic', 'Waiting', 'zh-Hant'}
 FORMAT = re.compile(r'%(?:lld|@)')
 
 def table(path):
@@ -17,12 +17,13 @@ def shown():
             if line.strip().startswith('//'): continue
             for text in re.findall(r'"((?:[^"\\]|\\\((?:[^()"]|\([^()]*\))*\)|\\.)*)"', line):
                 blank = re.sub(r'\\\((?:[^()]|\([^()]*\))*\)', '%', text)
-                if re.search(r'[A-Z][a-z]+|% [a-z]|^[a-z]+ [a-z]+$', blank) and not re.search(r'https?:|PSArchivo|Hiragino|^[a-z]+[A-Z]|^--|MACH', blank):
+                if re.search(r'[A-Z][a-z]+|% [a-z]|^[a-z]+ [a-z]+$', blank) and not re.search(r'https?:|PSArchivo|Hiragino|SDGothic|PingFang|^[a-z]+[A-Z]|^--|MACH', blank):
                     out.add(blank)
     return out - HIDDEN
 
-poses = json.load(open('App/Resources/poses.json')) + [p for m in json.load(open('App/Resources/monthly.json')) for p in m['poses']]
-need = shown() | {p['title'] for p in poses} | {m['theme'] for m in json.load(open('App/Resources/monthly.json'))}
+SETS = [json.load(open(f)) for f in glob.glob('next-poses/*.json')] + (json.load(open('App/Resources/added.json')) if glob.glob('App/Resources/added.json') else [])
+poses = json.load(open('App/Resources/poses.json')) + [p for m in SETS for p in m['poses']]
+need = shown() | {p['title'] for p in poses} | {m['theme'] for m in SETS}
 wrong = 0
 for path in sorted(glob.glob('Translations/*.lproj/Localizable.strings')):
     words = table(path)

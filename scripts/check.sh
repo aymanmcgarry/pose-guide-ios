@@ -4,7 +4,7 @@
 #   main     iPhone 17 on iOS 26.2: every test and test purchase
 #   small    the smallest iPhone      ios18  iPhone 16 on iOS 18
 #   ios27    iPhone 17 on iOS 27      large, ipad, duo  the other sizes on iOS 27
-#   languages  every screen in Spanish, Portuguese and Japanese, which are not released yet
+#   languages  every screen in the nine languages that are not released yet
 #   release  the build customers would get
 # ONLY=<test> runs one test. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
 set -uo pipefail
@@ -49,13 +49,13 @@ shots() {
   xcrun simctl install "$DEV" "$APP"
   for s in "$@"; do
     local started=YES; [ "$s" = welcome ] && started=NO
-    local screen=$s today=(); [ "$s" = march ] && screen=new today=(-today 2027-03-05)
-    SIMCTL_CHILD_SAMPLES=$PWD/Tests/Samples xcrun simctl launch --terminate-running-process "$DEV" $ID -started $started -screen "$screen" ${today[@]+"${today[@]}"} >/dev/null
+    unset SIMCTL_CHILD_NEXT_POSES; [ "$s" = new ] && export SIMCTL_CHILD_NEXT_POSES=$PWD/next-poses
+    SIMCTL_CHILD_SAMPLES=$PWD/Tests/Samples xcrun simctl launch --terminate-running-process "$DEV" $ID -started $started -screen "$s" >/dev/null
     sleep 3
     xcrun simctl io "$DEV" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
   done
 }
-ALL="welcome camera list new march paywall settings privacy refused result own paidlist paidsettings outlines"
+ALL="welcome camera list new paywall settings privacy refused result own paidlist paidsettings outlines"
 WALK=PoseStencilUITests/WalkthroughTests
 export TEST_RUNNER_RANDOM_SECONDS=${RANDOM_TAPS:-0}
 
@@ -88,7 +88,8 @@ release)
   du -sh $REAL | tee -a "$OUT/summary.txt"
   [ -f $REAL/PoseStencil ] || FAILED=1
   if strings -a $REAL/PoseStencil | grep -E "SampleScene|ScreenshotJump|TestSetup|addOutlinesForScreenshots|person-mask|setPaidForScreenshots"; then echo "LEFTOVER TEST CODE" | tee -a "$OUT/summary.txt"; FAILED=1; fi
-  if ls -d $REAL/{es,pt,ja}*.lproj 2>/dev/null; then echo "LANGUAGES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
+  if ls -d $REAL/{es,pt,ja,de,fr,it,ko,zh}*.lproj 2>/dev/null; then echo "LANGUAGES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
+  if [ -e $REAL/2027-02.json ] || strings -a $REAL/PoseStencil | grep NEXT_POSES; then echo "POSES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if ls $REAL | grep -iE "storekit|person|sample"; then echo "LEFTOVER SAMPLE FILES" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   ;;
 *) echo "Unknown device: $MODE"; exit 2 ;;

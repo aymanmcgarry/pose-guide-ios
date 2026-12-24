@@ -33,8 +33,7 @@ struct PaywallView: View {
         .sheet(isPresented: $privacy) { PrivacyView() }
     }
 
-    /// This month's ten, or the next ten before the first month has come.
-    private var newest: [Pose] { (model.released.last ?? model.coming.first)?.poses ?? [] }
+    private var newest: [Pose] { model.catalog.sets.last?.poses ?? [] }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -43,7 +42,8 @@ struct PaywallView: View {
             price.padding(.top, 4)
             Button(action: buy) {
                 if busy { ProgressView().tint(Color.navy) } else {
-                    Text(model.store.product == nil ? "Try again" : "Subscribe")
+                    Text(model.store.product.map { String(localized: "Subscribe for \($0.displayPrice) a month") } ?? "Try again".local)
+                        .multilineTextAlignment(.leading)
                     Spacer()
                     Image(systemName: model.store.product == nil ? "arrow.clockwise" : "arrow.right")
                 }
@@ -56,9 +56,7 @@ struct PaywallView: View {
 
     private var offer: String {
         let locked = model.poses.filter { !$0.free }.count
-        return model.morePosesComing
-            ? String(localized: "Opens \(locked) more poses now, 10 new ones on the 1st of every month, and outlines from as many of your own photos as you like.")
-            : String(localized: "Opens \(locked) more poses, and outlines from as many of your own photos as you like.")
+        return String(localized: "Opens \(locked) more poses now, 10 new ones in an update every month, and outlines from as many of your own photos as you like.")
     }
 
     /// The price is Apple's own text, in the buyer's currency.
@@ -139,6 +137,6 @@ struct HundredPoses: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("One hundred poses, ten of them free, and the newest ten.")
+        .accessibilityLabel("Every pose. Ten of them are free.")
     }
 }

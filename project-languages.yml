@@ -1,5 +1,6 @@
-# The app with Spanish (Mexico), Portuguese (Brazil) and Japanese. For tests only, until those languages are released.
-# To release them, move the two lines under PoseStencil into project.yml and delete this file.
+# The app with all nine translations. For tests only, until those languages are released.
+# First group, 4 weeks or more after the English release: es-MX, pt-BR, ja, de. The update after that: fr, es, it, ko, zh-Hant.
+# To release a group, list its folders under PoseStencil's sources in project.yml.
 include: [project.yml]
 targets:
   PoseStencil:

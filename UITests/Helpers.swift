@@ -15,10 +15,11 @@ enum Walk {
         try? text.write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
-    @MainActor static func app(fresh: Bool = false, _ more: [String] = []) -> XCUIApplication {
+    @MainActor static func app(fresh: Bool = false, _ more: [String] = [], updated: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = (fresh ? ["-fresh", "YES"] : []) + more
         app.launchEnvironment["SAMPLES"] = samples
+        if updated { app.launchEnvironment["NEXT_POSES"] = URL(fileURLWithPath: samples + "/../../next-poses").standardized.path }
         return app
     }
 }

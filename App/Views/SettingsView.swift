@@ -104,8 +104,11 @@ struct SettingsView: View {
         }.contentShape(Rectangle())
     }
 
+    /// Ordinary months, whichever calendar the iPhone shows, with names in the language of the app.
+    private static let dates = Date.FormatStyle(locale: Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"), calendar: Calendar(identifier: .gregorian))
+
     private var planLine: String {
-        let day = { (date: Date) in date.formatted(MonthlyDrop.style.month(.wide).day()) }
+        let day = { (date: Date) in date.formatted(Self.dates.month(.wide).day()) }
         return switch model.store.plan {
         case .renews(let date): String(localized: "Renews \(day(date))")
         case .ends(let date): String(localized: "Cancelled. Open until \(day(date))")

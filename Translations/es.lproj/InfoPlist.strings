@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "La cámara muestra el contorno de una pose sobre la imagen. Por ejemplo, la otra persona se coloca dentro de un contorno con la mano en la cadera y tú haces la foto.";
+"NSPhotoLibraryAddUsageDescription" = "Esto guarda la foto que acabas de hacer, por ejemplo un retrato de tu amigo o amiga. La app no puede ver tus otras fotos.";

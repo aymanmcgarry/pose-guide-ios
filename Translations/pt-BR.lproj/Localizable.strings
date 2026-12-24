@@ -26,10 +26,7 @@
 "Close" = "Fechar";
 "Always know how to stand" = "Saiba sempre como posar";
 "Try again" = "Tentar de novo";
-"Subscribe" = "Assinar";
 "Cancel any time in Settings. The 10 gold poses stay free." = "Cancele quando quiser em Ajustes. As 10 poses douradas continuam grátis.";
-"Opens %lld more poses now, 10 new ones on the 1st of every month, and outlines from as many of your own photos as you like." = "Abre mais %lld poses agora, 10 novas todo dia 1º do mês e contornos de quantas fotos suas você quiser.";
-"Opens %lld more poses, and outlines from as many of your own photos as you like." = "Abre mais %lld poses e contornos de quantas fotos suas você quiser.";
 "All poses, monthly plan" = "Todas as poses, plano mensal";
 "a month" = "por mês";
 "Renews every month until you cancel." = "Renova todo mês até você cancelar.";
@@ -43,7 +40,6 @@
 "The App Store could not be reached. Check your connection and try again." = "Não foi possível acessar a App Store. Verifique sua conexão e tente de novo.";
 "The purchase did not finish. If Apple shows a charge, tap Restore." = "A compra não foi concluída. Se a Apple mostrar uma cobrança, toque em Restaurar.";
 "No running plan was found for this Apple Account." = "Nenhum plano ativo foi encontrado nesta Conta Apple.";
-"One hundred poses, ten of them free, and the newest ten." = "Cem poses, dez delas grátis, e as dez mais novas.";
 "Poses" = "Poses";
 "My photo" = "Minha foto";
 "Copy a pose from my photo" = "Copiar uma pose da minha foto";
@@ -53,8 +49,6 @@
 "Two people" = "Duas pessoas";
 "New each month" = "Novas todo mês";
 "%@, locked" = "%@, bloqueada";
-"New in %@" = "Novas em %@";
-"Coming %@" = "Chegam em %@";
 "Every pose is open" = "Todas as poses abertas";
 "Delete outline" = "Apagar contorno";
 "Finding the person" = "Procurando a pessoa";
@@ -285,3 +279,6 @@
 "Send all of them" = "Enviar todos";
 "Send outline" = "Enviar contorno";
 "Delete this outline? It cannot be brought back." = "Apagar este contorno? Não dá para recuperar.";
+"Opens %lld more poses now, 10 new ones in an update every month, and outlines from as many of your own photos as you like." = "Abre mais %lld poses agora, 10 novas em uma atualização todo mês e contornos de quantas fotos suas você quiser.";
+"Subscribe for %@ a month" = "Assinar por %@ por mês";
+"Every pose. Ten of them are free." = "Todas as poses. Dez delas são grátis.";

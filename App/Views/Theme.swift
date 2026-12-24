@@ -16,11 +16,21 @@ extension Color {
 }
 
 extension Font {
-    static func title(_ size: CGFloat) -> Font { .custom(japanese ? "HiraginoSans-W7" : "PSArchivo-ExtraBold", size: japanese ? size * 0.84 : size, relativeTo: .largeTitle) }
-    static func strong(_ size: CGFloat) -> Font { .custom(japanese ? "HiraginoSans-W6" : "PSArchivo-Bold", size: japanese ? size * 0.92 : size, relativeTo: .body) }
-    static func plain(_ size: CGFloat) -> Font { .custom(japanese ? "HiraginoSans-W3" : "PSArchivo-Medium", size: japanese ? size * 0.92 : size, relativeTo: .body) }
-    /// Archivo has no Japanese letters, so Japanese uses Apple's own typeface, a little smaller because its letters fill more room.
-    static let japanese = Bundle.main.preferredLocalizations.first == "ja"
+    static func title(_ size: CGFloat) -> Font { face(0, size, 0.84, .largeTitle) }
+    static func strong(_ size: CGFloat) -> Font { face(1, size, 0.92, .body) }
+    static func plain(_ size: CGFloat) -> Font { face(2, size, 0.92, .body) }
+
+    private static func face(_ weight: Int, _ size: CGFloat, _ smaller: CGFloat, _ style: TextStyle) -> Font {
+        guard let asian else { return .custom(["PSArchivo-ExtraBold", "PSArchivo-Bold", "PSArchivo-Medium"][weight], size: size, relativeTo: style) }
+        return .custom(asian[weight], size: size * smaller, relativeTo: style)
+    }
+
+    /// Archivo has no Japanese, Korean or Chinese letters, so those use Apple's own typefaces, a little smaller because the letters fill more room.
+    static let asian: [String]? = [
+        "ja": ["HiraginoSans-W7", "HiraginoSans-W6", "HiraginoSans-W3"],
+        "ko": ["AppleSDGothicNeo-ExtraBold", "AppleSDGothicNeo-Bold", "AppleSDGothicNeo-Medium"],
+        "zh-Hant": ["PingFangTC-Semibold", "PingFangTC-Semibold", "PingFangTC-Regular"],
+    ][Bundle.main.preferredLocalizations.first ?? ""]
 }
 
 /// Every web address in the app. The app itself never goes online except for the App Store.
@@ -44,8 +54,8 @@ struct Headline: View {
     var body: some View {
         Text(text.local)
             .font(.title(size))
-            .tracking(Font.japanese ? 0 : -size * 0.03)
-            .lineSpacing(Font.japanese ? 0 : -size * 0.14)
+            .tracking(Font.asian != nil ? 0 : -size * 0.03)
+            .lineSpacing(Font.asian != nil ? 0 : -size * 0.14)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
