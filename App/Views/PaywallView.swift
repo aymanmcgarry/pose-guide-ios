@@ -27,6 +27,7 @@ struct PaywallView: View {
         .background(Color.burgundy.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .steadyText()
+        .onAppear { model.sawPrice = true }
         .task { await model.store.loadProduct() }
         .onChange(of: model.store.paid) { _, now in if now { finish() } }
         .sheet(isPresented: $privacy) { PrivacyView() }
@@ -37,7 +38,7 @@ struct PaywallView: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Headline(model.morePosesComing ? "Every pose, and 10 new each month" : "Every pose, open", 36)
+            Headline("Always know how to stand", 36)
             Text(offer).font(.plain(17))
             price.padding(.top, 4)
             Button(action: buy) {

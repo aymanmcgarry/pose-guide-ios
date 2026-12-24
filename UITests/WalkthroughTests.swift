@@ -52,6 +52,22 @@ final class WalkthroughTests: XCTestCase {
         picture("result")
         app.buttons["Again"].tap()
 
+        // The paid screen comes by itself once, after the first photo. Closing it goes back to the photo.
+        if Walk.purchases {
+            XCTAssertTrue(app.buttons["Not now"].waitForExistence(timeout: 5))
+            picture("paywall-once")
+            try app.top("Close").tap()
+            XCTAssertTrue(app.buttons["Not now"].waitForNonExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts["Saved to Photos. No watermark."].exists)
+            app.buttons["Again"].tap()
+        }
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
+        app.buttons["Take photo"].tap()
+        XCTAssertTrue(app.buttons["Again"].waitForExistence(timeout: 15))
+        app.buttons["Again"].tap()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Not now"].exists)
+
         // A locked pose opens the sales screen. Not now goes back to the list.
         app.buttons["All poses"].tap()
         XCTAssertTrue(app.buttons["Hand on hip"].waitForExistence(timeout: 4))

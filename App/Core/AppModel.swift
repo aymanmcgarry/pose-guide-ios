@@ -44,6 +44,8 @@ final class AppModel {
 
     var started: Bool { didSet { defaults.set(started, forKey: "started") } }
     var hintDone: Bool { didSet { defaults.set(hintDone, forKey: "hintDone") } }
+    /// The paid screen comes up by itself once ever. Opening it from a locked pose counts too.
+    var sawPrice: Bool { didSet { defaults.set(sawPrice, forKey: "sawPrice") } }
     var timer: Int { didSet { defaults.set(timer, forKey: "timer") } }
     var lineColor: LineColor { didSet { defaults.set(lineColor.rawValue, forKey: "lineColor") } }
     var thickLine: Bool { didSet { defaults.set(thickLine, forKey: "thickLine") } }
@@ -56,6 +58,7 @@ final class AppModel {
         own = saved
         started = defaults.bool(forKey: "started")
         hintDone = defaults.bool(forKey: "hintDone")
+        sawPrice = defaults.bool(forKey: "sawPrice")
         timer = defaults.integer(forKey: "timer")
         lineColor = LineColor(rawValue: defaults.string(forKey: "lineColor") ?? "") ?? .orange
         thickLine = defaults.object(forKey: "thickLine") as? Bool ?? true
@@ -74,6 +77,9 @@ final class AppModel {
     var coming: [MonthlyDrop] { catalog.coming(after: today) }
     /// The paid screen promises new poses only while some are still on their way.
     var morePosesComing: Bool { !coming.isEmpty }
+
+    /// After the first photo that was taken and saved, and only when Apple's price is there to show.
+    func shouldShowPrice(after shot: Shot) -> Bool { shot.saved && !sawPrice && !store.paid && store.product != nil }
 
     func readDate() { today = Self.now() }
 

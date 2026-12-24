@@ -33,7 +33,7 @@ Privacy: https://jobcatcherapp.com/privacy/pose-stencil
 
 - What is new each month: 10 new poses, opened on the first day of the month. All of them are inside this version. Poses > New lists every one, with its date, so nothing is hidden. In this version: February to July 2027.
 - To see a later month, set the iPhone's date forward (Settings > General > Date & Time) and open the app again.
-- The paid screen opens from a locked pose, a second outline from a photo, or Settings.
+- The paid screen opens from a locked pose, a second outline from a photo, or Settings. It also comes up by itself once ever, after the first photo is saved and the person taps Again. Closing it goes back to the photo.
 - The camera, timer and saving are free. The plan covers our own drawn poses and our outline maker.
 - When no new poses remain in the app, the paid screen no longer mentions them.
 - The poses are our own drawings, made from a CC0 body model.

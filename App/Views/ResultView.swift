@@ -2,8 +2,10 @@ import SwiftUI
 
 struct ResultView: View {
     let shot: Shot
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @State private var paywall = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -23,7 +25,7 @@ struct ResultView: View {
                     .font(.strong(17))
                 }
                 HStack(spacing: 10) {
-                    Button("Again") { dismiss() }.buttonStyle(BlockButton(fill: .white, ink: .navy))
+                    Button("Again") { if model.shouldShowPrice(after: shot) { paywall = true } else { dismiss() } }.buttonStyle(BlockButton(fill: .white, ink: .navy))
                     ShareLink(item: shot.file) { Text("Share") }.buttonStyle(BlockButton(fill: .navy, ink: .white)).frame(width: 136)
                 }.padding(.top, 8)
             }
@@ -35,5 +37,6 @@ struct ResultView: View {
         .background(Color.emerald.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .steadyText()
+        .fullScreenCover(isPresented: $paywall) { PaywallView {} }
     }
 }

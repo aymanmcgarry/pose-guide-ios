@@ -206,6 +206,29 @@ import XCTest
         XCTAssertTrue(store.paid)
     }
 
+    /// By itself once ever: after a saved photo, never without a price, never for someone who pays or has seen it.
+    func testPaidScreenComesByItselfOnce() async throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let own = OwnOutlines(file: .temporaryDirectory.appending(path: name + ".json"))
+        let photo = { (saved: Bool) in Shot(image: UIImage(), file: .temporaryDirectory, saved: saved) }
+        let model = AppModel(defaults: defaults, ownFile: own)
+        XCTAssertFalse(model.shouldShowPrice(after: photo(true)), "No price yet")
+        await model.store.loadProduct()
+        XCTAssertFalse(model.shouldShowPrice(after: photo(false)), "The photo was not saved")
+        XCTAssertTrue(model.shouldShowPrice(after: photo(true)))
+        model.sawPrice = true
+        XCTAssertFalse(model.shouldShowPrice(after: photo(true)))
+        let nextLaunch = AppModel(defaults: defaults, ownFile: own)
+        await nextLaunch.store.loadProduct()
+        XCTAssertFalse(nextLaunch.shouldShowPrice(after: photo(true)), "Once ever")
+        nextLaunch.sawPrice = false
+        let bought = await nextLaunch.store.buy()
+        XCTAssertEqual(bought, .bought)
+        XCTAssertFalse(nextLaunch.shouldShowPrice(after: photo(true)), "Already pays")
+    }
+
     func testRefundKeepsOwnOutlines() async throws {
         let name = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
