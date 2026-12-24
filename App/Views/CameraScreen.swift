@@ -171,6 +171,8 @@ struct CameraScreen: View {
             .frame(height: 58)
             .padding(.horizontal, -20)
             .onAppear { proxy.scrollTo(model.pose.id, anchor: .center) }
+            // The purchase is confirmed a moment after opening, and only then do the paid poses join the row.
+            .onChange(of: model.row.count) { proxy.scrollTo(model.pose.id, anchor: .center) }
             .onChange(of: model.pose) { _, now in withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(now.id, anchor: .center) } }
         }
     }

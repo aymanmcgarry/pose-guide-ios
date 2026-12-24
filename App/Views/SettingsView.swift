@@ -17,7 +17,7 @@ struct SettingsView: View {
                     IconButton(icon: "xmark", label: "Close", fill: Color(hex: 0xE9EAF4)) { dismiss() }
                 }.padding(.bottom, 18)
                 if model.store.paid {
-                    banner(.gold, .navy, "You have all 100", "Thank you. Nothing renews.")
+                    banner(.gold, .navy, "All 100 open", "Thank you. Nothing renews.")
                 } else {
                     Button { paywall = true } label: {
                         banner(.burgundy, .white, "Open all 100", model.store.product.map { "\($0.displayPrice), paid once" } ?? "Paid once, yours to keep")

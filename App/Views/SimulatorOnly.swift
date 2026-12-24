@@ -36,7 +36,7 @@ struct ScreenshotJump: View {
             .onAppear {
                 guard let screen else { return }
                 if !["welcome", "camera"].contains(screen) { open = true }
-                if screen == "paidlist" { model.store.setPaidForScreenshots() }
+                if screen.hasPrefix("paid") { model.store.setPaidForScreenshots() }
             }
             .fullScreenCover(isPresented: $open) { content }
     }
@@ -46,7 +46,7 @@ struct ScreenshotJump: View {
         case "list": PoseListView()
         case "paidlist": PoseListView(justPaid: true, tapped: model.catalog.poses[11])
         case "paywall": PaywallView {}
-        case "settings": SettingsView()
+        case "settings", "paidsettings": SettingsView()
         case "refused": RefusedView()
         case "privacy": PrivacyView()
         #if targetEnvironment(simulator)

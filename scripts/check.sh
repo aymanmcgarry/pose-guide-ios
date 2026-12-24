@@ -23,6 +23,7 @@ shots() {
   local dev=$1 dir=out/$2; shift 2; mkdir -p "$dir"
   xcrun simctl bootstatus "$dev" -b >/dev/null
   xcrun simctl status_bar "$dev" override --time 9:41 --batteryLevel 100 --batteryState charged --cellularBars 4
+  xcrun simctl uninstall "$dev" app.posestencil.ios 2>/dev/null
   xcrun simctl install "$dev" "$APP"
   local docs; docs=$(xcrun simctl get_app_container "$dev" $ID data)/Documents; mkdir -p "$docs"
   [ -f Tests/Samples/person.jpg ] && cp Tests/Samples/person.jpg "$docs/sample.jpg"
@@ -34,7 +35,7 @@ shots() {
     xcrun simctl io "$dev" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
   done
 }
-shots "$BIG" big welcome camera list paidlist paywall settings privacy refused result own
+shots "$BIG" big welcome camera list paywall settings privacy refused result own paidlist paidsettings
 xcrun simctl shutdown "$BIG"
 SMALL=$(xcrun simctl create small "iPhone SE (3rd generation)" 2>/dev/null) && xcrun simctl boot "$SMALL" && shots "$SMALL" small welcome camera list paywall settings result
 # The real iPhone build has the camera code that the simulator leaves out.
