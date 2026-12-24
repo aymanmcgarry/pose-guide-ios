@@ -37,4 +37,10 @@ shots() {
 shots "$BIG" big welcome camera list paidlist paywall settings privacy refused result own
 xcrun simctl shutdown "$BIG"
 SMALL=$(xcrun simctl create small "iPhone SE (3rd generation)" 2>/dev/null) && xcrun simctl boot "$SMALL" && shots "$SMALL" small welcome camera list paywall settings result
+# The real iPhone build has the camera code that the simulator leaves out.
+xcodebuild build -scheme PoseStencil -configuration Release -destination "generic/platform=iOS" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > out/device.txt 2>&1
+DEVICE=$?
+grep -E "(error|warning):" out/device.txt | sort -u; grep "BUILD" out/device.txt
+du -sh dd/Build/Products/Release-iphoneos/PoseStencil.app | tee -a out/device.txt
+[ $STATUS -eq 0 ] && exit $DEVICE
 exit $STATUS

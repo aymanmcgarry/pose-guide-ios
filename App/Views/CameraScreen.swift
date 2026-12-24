@@ -155,10 +155,10 @@ struct CameraScreen: View {
                 LazyHStack(spacing: 6) {
                     ForEach(Array(model.row.enumerated()), id: \.element.id) { i, pose in
                         Button { model.select(pose) } label: {
-                            Figure(pose: pose, outfit: .at(i == 6 ? 0 : i))
+                            Figure(pose: pose, outfit: .at(i % 6))
                                 .padding(5)
                                 .frame(width: 52, height: 58)
-                                .background(Outfit.at(i == 6 ? 0 : i).card)
+                                .background(Outfit.at(i % 6).card)
                                 .overlay { if pose == model.pose { Rectangle().strokeBorder(Color.navy, lineWidth: 4) } }
                         }
                         .buttonStyle(.plain)

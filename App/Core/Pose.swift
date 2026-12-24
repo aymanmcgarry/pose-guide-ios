@@ -65,16 +65,20 @@ final class PathCache {
     func line(_ text: String) -> Path {
         let key = "line" + text
         if let hit = store[key] { return hit }
+        let loops = text.split(separator: "M").map { SVGPath.parse("M" + $0) }
+            .sorted { Self.reach($0) > Self.reach($1) }
         var made = Path()
-        for part in text.split(separator: "M") {
-            let loop = SVGPath.parse("M" + part)
-            let box = loop.boundingRect
-            if max(box.width, box.height) > Self.smallestGap { made.addPath(loop) }
+        for (i, loop) in loops.enumerated() {
+            // A small loop inside a bigger one is a gap. A small loop on its own is a foot or a hand, so it stays.
+            let edge = loop.cgPath.currentPoint
+            let isGap = loops[..<i].contains { $0.contains(edge) }
+            if !isGap || Self.reach(loop) > Self.smallestGap { made.addPath(loop) }
         }
         store[key] = made
         return made
     }
     static let smallestGap: CGFloat = 130
+    private static func reach(_ path: Path) -> CGFloat { max(path.boundingRect.width, path.boundingRect.height) }
 
     func path(_ text: String) -> Path {
         if let hit = store[text] { return hit }
