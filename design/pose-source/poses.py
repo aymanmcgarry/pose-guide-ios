@@ -1,0 +1,62 @@
+def m(**k): return {a:({'d':b} if len(b)==3 and not isinstance(b[0],tuple) else {'d':b[0],'t':b[1]} if isinstance(b[0],tuple) and len(b)==2 and not isinstance(b[1],tuple) else {'r':b}) for a,b in k.items()}
+# x = subject left (image right), y up, z to camera
+P={}
+P['hip']=m(pelvis=[('z',-7),('y',-12)],spine_01=[('z',8)],spine_03=[('z',5)],head=[('z',-7),('y',22)],
+ upperarm_l=(.72,-.62,-.28),lowerarm_l=(-.72,-.55,.42),hand_l=(-.55,-.8,.2),
+ upperarm_r=(-.18,-.97,.05),lowerarm_r=(-.1,-.96,.25),
+ thigh_l=(.17,-.97,.22),calf_l=(.02,-.98,-.2),thigh_r=(-.02,-1,0),calf_r=(-.03,-1,-.05))
+P['walk']=m(pelvis=[('y',10)],spine_03=[('y',-14)],head=[('y',34),('x',-3)],
+ upperarm_l=(.28,-.9,-.36),lowerarm_l=(.1,-.97,-.1),upperarm_r=(-.27,-.92,.25),lowerarm_r=(.05,-.75,.66),
+ thigh_r=(.03,-.93,-.36),calf_r=(.02,-.86,-.52),foot_r=(0,-.93,.3),thigh_l=(-.04,-.93,.4),calf_l=(-.02,-.99,.05),foot_l=(.05,-.25,.97))
+P['hair']=m(pelvis=[('z',6),('y',14)],spine_01=[('z',-7)],spine_03=[('z',-5)],head=[('z',9),('y',-18),('x',-6)],
+ clavicle_l=[('z',14)],upperarm_l=(.72,.66,.1),lowerarm_l=(-.72,.62,-.1),hand_l=(-.85,-.1,-.3),
+ upperarm_r=(-.3,-.95,-.05),lowerarm_r=(.12,-.97,.2),
+ thigh_r=(-.2,-.96,.2),calf_r=(.12,-.98,-.12),thigh_l=(-.02,-1,0),calf_l=(-.02,-1,-.04))
+P['back']=m(pelvis=[('y',160)],spine_02=[('y',14)],spine_03=[('y',14)],neck_01=[('y',26)],head=[('y',42),('z',-4)],
+ upperarm_l=(-.3,-.95,0),lowerarm_l=(-.12,-.98,.1),upperarm_r=(.36,-.93,-.05),lowerarm_r=(.05,-.98,.1),
+ thigh_l=(-.05,-.99,.1),calf_l=(-.02,-.98,-.18),thigh_r=(.1,-.99,-.08),calf_r=(.02,-.99,.1))
+P['lean']=m(pelvis=[('y',-38),('z',7)],spine_01=[('z',2)],head=[('y',34),('z',-5)],
+ upperarm_l=(.35,-.9,.1),lowerarm_l=(-.45,-.72,.52),upperarm_r=(-.32,-.93,.12),lowerarm_r=(.3,-.8,.52),
+ thigh_r=(-.12,-.98,.12),calf_r=(-.1,-.99,-.05),thigh_l=(-.18,-.72,.68),calf_l=(.28,-.8,-.52),foot_l=(-.4,-.6,.65))
+P['sit']=m(pelvis=[('y',24),('x',-4)],spine_01=[('x',14)],spine_02=[('x',12)],spine_03=[('y',-8)],head=[('y',-20),('x',-16),('z',4)],
+ upperarm_l=(.2,-.66,.72),lowerarm_l=(-.55,-.2,.8),upperarm_r=(-.25,-.75,.6),lowerarm_r=(.35,-.45,.82),
+ thigh_l=(.42,.12,.9),calf_l=(.02,-.99,.1),foot_l=(.35,-.3,.9),thigh_r=(-.18,-.12,.97),calf_r=(-.12,-.95,.3),foot_r=(-.12,-.3,.95))
+P['up']=m(pelvis=[('z',-4)],spine_02=[('x',-6)],head=[('x',-14),('z',5)],clavicle_l=[('z',18)],clavicle_r=[('z',-18)],
+ upperarm_l=(.55,.83,.05),lowerarm_l=(.25,.96,.1),upperarm_r=(-.62,.78,.05),lowerarm_r=(-.3,.94,.1),
+ thigh_l=(.1,-.99,.12),calf_l=(-.05,-.97,-.24),thigh_r=(-.06,-1,0),calf_r=(-.02,-1,0))
+P['cross']=m(pelvis=[('y',-10)],head=[('y',16),('z',4)],
+ upperarm_l=(.33,-.92,.2),lowerarm_l=(-.86,.06,.5),hand_l=(-.95,.1,.2),upperarm_r=(-.33,-.92,.22),lowerarm_r=(.84,.2,.5),hand_r=(.8,.35,-.4),
+ thigh_l=(-.1,-.98,.14),calf_l=(-.2,-.97,-.05),thigh_r=(.02,-1,-.02),calf_r=(.03,-1,-.03))
+P['pocket']=m(pelvis=[('y',10),('z',4)],spine_03=[('z',-4)],head=[('y',-28)],
+ upperarm_l=(.42,-.88,-.22),lowerarm_l=(-.24,-.9,.36),hand_l=(-.2,-.97,.1),upperarm_r=(-.45,-.87,-.2),lowerarm_r=(.24,-.9,.36),hand_r=(.2,-.97,.1),
+ thigh_l=(.03,-1,0),calf_l=(.02,-1,-.04),thigh_r=(-.2,-.96,.18),calf_r=(-.08,-.99,-.1))
+P['floor']=m(pelvis=[('y',-30),('x',-12)],spine_01=[('x',4)],spine_03=[('x',4)],head=[('y',26),('x',4)],
+ upperarm_r=(-.45,-.85,-.35),lowerarm_r=(-.2,-.96,-.15),hand_r=(-.6,-.5,.3),upperarm_l=(.2,-.5,.84),lowerarm_l=(-.4,.0,.9),
+ thigh_l=(-.12,.62,.78),calf_l=(-.1,-.92,.4),foot_l=(-.3,-.2,.9),thigh_r=(-.65,-.02,.76),calf_r=(.88,-.12,.42),foot_r=(.8,-.2,.6))
+P['mirror']=m(pelvis=[('z',5),('y',10)],spine_01=[('z',-6)],head=[('y',-10),('x',10),('z',4)],
+ upperarm_r=(-.25,-.88,.4),lowerarm_r=(.32,.72,.62),hand_r=(.2,.9,.3),upperarm_l=(.4,-.9,-.1),lowerarm_l=(-.1,-.97,.2),
+ thigh_r=(-.18,-.96,.2),calf_r=(.1,-.98,-.16),thigh_l=(-.03,-1,0),calf_l=(-.02,-1,-.04))
+P['chin']=m(pelvis=[('y',-22),('z',-5)],spine_01=[('z',5)],head=[('y',30),('z',6)],
+ upperarm_l=(.12,-.86,.5),lowerarm_l=(-.4,.86,.32),hand_l=(-.5,.8,0),upperarm_r=(-.1,-.93,.35),lowerarm_r=(.88,-.05,.45),hand_r=(.9,.1,.2),
+ thigh_l=(.1,-.98,.15),calf_l=(-.08,-.98,-.15),thigh_r=(-.03,-1,0),calf_r=(0,-1,-.03))
+
+P['step']=m(pelvis=[('y',-16),('x',-6)],spine_01=[('x',12)],spine_02=[('x',10)],head=[('y',24),('x',-12),('z',-4)],
+ upperarm_l=(.3,-.72,.62),lowerarm_l=(-.62,-.38,.68),upperarm_r=(-.25,-.85,.45),lowerarm_r=(.5,.62,.6),hand_r=(.4,.85,.1),
+ thigh_l=(.3,.22,.93),calf_l=(-.04,-.98,-.2),foot_l=(.2,-.3,.93),thigh_r=(-.38,-.05,.92),calf_r=(-.02,-.99,.12),foot_r=(-.2,-.3,.93))
+P['cpA']=m(pelvis=[('y',-32)],spine_03=[('y',-6)],head=[('y',-12),('z',-6),('x',-4)],
+ upperarm_l=(.62,-.72,.3),lowerarm_l=(.72,.2,.66),hand_l=(.8,.3,.4),upperarm_r=(-.25,-.95,.1),lowerarm_r=(.2,-.9,.4),
+ thigh_l=(.05,-1,.05),calf_l=(0,-1,-.03),thigh_r=(-.1,-.96,.24),calf_r=(-.05,-.93,-.36),foot_r=(0,-.8,.6))
+P['cpB']=m(pelvis=[('y',34)],spine_03=[('y',6)],head=[('y',14),('z',6),('x',8)],
+ upperarm_r=(-.45,-.86,.3),lowerarm_r=(-.86,-.34,.3),upperarm_l=(.3,-.95,.05),lowerarm_l=(-.1,-.95,.3),
+ thigh_r=(-.06,-1,.05),calf_r=(0,-1,-.03),thigh_l=(.1,-.99,.0),calf_l=(.02,-1,-.05))
+
+P['step']=m(pelvis=[('y',-20),('x',-6)],spine_01=[('x',10)],spine_02=[('x',8)],head=[('y',26),('x',-10),('z',-4)],
+ upperarm_l=(.32,-.8,.5),lowerarm_l=(-.5,-.3,.8),upperarm_r=(-.22,-.88,.42),lowerarm_r=(.42,.7,.56),hand_r=(.35,.9,.1),
+ thigh_l=(.02,.16,.98),calf_l=(.16,-.97,-.1),foot_l=(.15,-.3,.93),thigh_r=(-.3,-.02,.95),calf_r=(.05,-.99,.12),foot_r=(-.1,-.3,.93))
+P['cpA'].update(m(upperarm_l=(.45,-.88,.12),lowerarm_l=(.3,-.92,.25),upperarm_r=(-.42,-.9,0),lowerarm_r=(-.12,-.98,.1)))
+P['cpB'].update(m(upperarm_r=(-.34,-.93,.12),lowerarm_r=(-.22,-.94,.25)))
+
+P['wall']=m(pelvis=[('z',-6),('y',-10)],spine_01=[('z',7)],spine_03=[('z',4)],head=[('z',4),('y',26)],
+ clavicle_r=[('z',-10)],upperarm_r=(-.96,.12,.12),lowerarm_r=(-.34,.93,.1),hand_r=(-.1,.99,0),
+ upperarm_l=(.72,-.62,-.28),lowerarm_l=(-.72,-.55,.42),hand_l=(-.55,-.8,.2),
+ thigh_l=(.05,-.99,.12),calf_l=(-.08,-.98,-.12),thigh_r=(.03,-1,0),calf_r=(.02,-1,-.04))

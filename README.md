@@ -1,0 +1,20 @@
+# Photo pose guide (iPhone app)
+
+Shows a pose outline on the camera so the person in the photo can match it.
+
+**Status: look 2 (Color field) chosen on Dec 24, 2026. Workflow and price awaiting approval. No app code yet.**
+
+- [Plan and price](https://claude.ai/artifact/Gs8fc9GoR95V7ASkdcQcGh)
+- [Looks, logos and every step](https://claude.ai/artifact/6GwogCuNBrBBSkwaV54LXn)
+
+## What is here
+
+- `design/`: pictures of the five looks, five logos and the 17-step workflow
+- `design/logos/`: logo concepts A to E as SVG
+- `design/pose-source/`: scripts that pose the MakeHuman CC0 body and trace the outlines (`fig.json` holds the traced shapes)
+
+## Rules
+
+- Everything runs on the phone. No server and no running costs.
+- Mac builds use free minutes only. They are shared with other apps, so run them by hand, never on every push.
+- The mockup pictures contain sample photos under CC BY 2.0. Those are for mockups only and must never ship in the app.
