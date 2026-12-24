@@ -90,6 +90,7 @@ release)
   if strings -a $REAL/PoseStencil | grep -E "SampleScene|ScreenshotJump|TestSetup|addOutlinesForScreenshots|person-mask|setPaidForScreenshots"; then echo "LEFTOVER TEST CODE" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if ls -d $REAL/{es,pt,ja,de,fr,it,ko,zh}*.lproj 2>/dev/null; then echo "LANGUAGES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if [ -e $REAL/2027-02.json ] || strings -a $REAL/PoseStencil | grep NEXT_POSES; then echo "POSES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
+  if [ ! -e App/Resources/added.json ] && strings -a $REAL/PoseStencil | grep "New each month"; then echo "A LIST NOBODY CAN REACH"; FAILED=1; fi
   if ls $REAL | grep -iE "storekit|person|sample"; then echo "LEFTOVER SAMPLE FILES" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   ;;
 *) echo "Unknown device: $MODE"; exit 2 ;;

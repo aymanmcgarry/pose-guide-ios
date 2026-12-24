@@ -76,10 +76,13 @@ struct PoseListView: View {
             }
             HStack {
                 tabButton("All", .all)
+                // Built in from the first update on, when next-month.py turns it on. Version 1 has no list to show.
+                #if DEBUG || ADDED_POSES
                 if !model.catalog.sets.isEmpty {
                     Spacer(minLength: 0)
-                    tabButton("New", .new)
+                    tabButton("New", .new, spoken: "New each month")
                 }
+                #endif
                 ForEach(PoseGroup.allCases) { g in
                     Spacer(minLength: 0)
                     tabButton(g.title, .group(g))
@@ -89,14 +92,14 @@ struct PoseListView: View {
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
     }
 
-    private func tabButton(_ title: String, _ value: Tab) -> some View {
+    private func tabButton(_ title: String, _ value: Tab, spoken: String? = nil) -> some View {
         Button { tab = value } label: {
             Text(title.local).font(tab == value ? .strong(17) : .plain(17)).opacity(tab == value ? 1 : 0.78)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(value == .group(.two) ? "Two people".local : value == .new ? "New each month".local : title.local)
+        .accessibilityLabel((spoken ?? (value == .group(.two) ? "Two people" : title)).local)
         .accessibilityAddTraits(tab == value ? .isSelected : [])
     }
 
