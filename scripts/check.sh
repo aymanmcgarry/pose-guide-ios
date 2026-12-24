@@ -1,16 +1,18 @@
 #!/bin/bash
 # Builds the app, tests it, and takes a picture of every screen. Results go to out/.
-# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | release
+# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | release
 #   main     iPhone 17 on iOS 26.2: every test and test purchase
 #   small    the smallest iPhone      ios18  iPhone 16 on iOS 18
 #   ios27    iPhone 17 on iOS 27      large, ipad, duo  the other sizes on iOS 27
+#   languages  every screen in Spanish, Portuguese and Japanese, which are not released yet
 #   release  the build customers would get
 # ONLY=<test> runs one test. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
 set -uo pipefail
 MODE=${1:-main}; OUT=$PWD/out; ID=app.posestencil.ios; FAILED=0
 mkdir -p "$OUT"
 which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
-xcodegen generate -q || exit 1
+SPEC=project.yml; [ "$MODE" = languages ] && SPEC=project-languages.yml
+xcodegen generate -q --spec $SPEC || exit 1
 { xcodebuild -version; xcrun simctl list runtimes; } | tee "$OUT/versions.txt"
 
 [ "$MODE" = release ] || xcodebuild build-for-testing -scheme PoseStencil -destination "generic/platform=iOS Simulator" -derivedDataPath dd ARCHS=arm64 > "$OUT/build.txt" 2>&1 \
@@ -77,6 +79,7 @@ ios27) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 17" 27 ;;
 large) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 18 Pro Max" 27 $WALK ;;
 ipad) export TEST_RUNNER_NO_PURCHASES=1; run "iPad (A16)" 27 $WALK ;;
 duo) device duo "iPhone Duo" 27 && shots duo $ALL ;;
+languages) export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ExperienceTests/testEveryLanguage run "iPhone SE (3rd generation)" 26.2 ;;
 release)
   # What customers would get: no test shortcuts and no sample data.
   xcodebuild build -scheme PoseStencil -configuration Release -destination "generic/platform=iOS" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > "$OUT/device.txt" 2>&1 || FAILED=1
@@ -85,6 +88,7 @@ release)
   du -sh $REAL | tee -a "$OUT/summary.txt"
   [ -f $REAL/PoseStencil ] || FAILED=1
   if strings -a $REAL/PoseStencil | grep -E "SampleScene|ScreenshotJump|TestSetup|person-mask|setPaidForScreenshots"; then echo "LEFTOVER TEST CODE" | tee -a "$OUT/summary.txt"; FAILED=1; fi
+  if ls -d $REAL/{es,pt,ja}*.lproj 2>/dev/null; then echo "LANGUAGES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if ls $REAL | grep -iE "storekit|person|sample"; then echo "LEFTOVER SAMPLE FILES" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   ;;
 *) echo "Unknown device: $MODE"; exit 2 ;;

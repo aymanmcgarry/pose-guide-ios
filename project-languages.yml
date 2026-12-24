@@ -1,0 +1,6 @@
+# The app with Spanish (Mexico), Portuguese (Brazil) and Japanese. For tests only, until those languages are released.
+# To release them, move the two lines under PoseStencil into project.yml and delete this file.
+include: [project.yml]
+targets:
+  PoseStencil:
+    sources: [{ path: Translations }]

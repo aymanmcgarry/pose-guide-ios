@@ -192,6 +192,22 @@ final class ExperienceTests: XCTestCase {
         }
     }
 
+    /// The waiting languages, on every screen. Only the languages build has them.
+    @MainActor func testEveryLanguage() throws {
+        let words = ["es-MX": "Abrir la cámara", "pt-BR": "Abrir a câmera", "ja": "カメラを開く"]
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["LANGUAGES"] == "1", "Only in the languages build")
+        for (language, open) in words {
+            for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings"] {
+                let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-AppleLanguages", "(\(language))", "-AppleLocale", language.replacingOccurrences(of: "-", with: "_") + (language == "ja" ? "_JP" : "")])
+                app.launch()
+                XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
+                if screen == "welcome" { XCTAssertTrue(app.buttons[open].waitForExistence(timeout: 5), language) }
+                sleep(1)
+                Walk.picture("\(language)-\(screen)")
+            }
+        }
+    }
+
     /// Every text twice as long, the way Apple suggests testing for other languages. Text that is not doubled cannot be translated.
     @MainActor func testLongerLanguages() throws {
         for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "result", "own"] {

@@ -16,9 +16,11 @@ extension Color {
 }
 
 extension Font {
-    static func title(_ size: CGFloat) -> Font { .custom("PSArchivo-ExtraBold", size: size, relativeTo: .largeTitle) }
-    static func strong(_ size: CGFloat) -> Font { .custom("PSArchivo-Bold", size: size, relativeTo: .body) }
-    static func plain(_ size: CGFloat) -> Font { .custom("PSArchivo-Medium", size: size, relativeTo: .body) }
+    static func title(_ size: CGFloat) -> Font { .custom(japanese ? "HiraginoSans-W7" : "PSArchivo-ExtraBold", size: japanese ? size * 0.84 : size, relativeTo: .largeTitle) }
+    static func strong(_ size: CGFloat) -> Font { .custom(japanese ? "HiraginoSans-W6" : "PSArchivo-Bold", size: japanese ? size * 0.92 : size, relativeTo: .body) }
+    static func plain(_ size: CGFloat) -> Font { .custom(japanese ? "HiraginoSans-W3" : "PSArchivo-Medium", size: japanese ? size * 0.92 : size, relativeTo: .body) }
+    /// Archivo has no Japanese letters, so Japanese uses Apple's own typeface, a little smaller because its letters fill more room.
+    static let japanese = Bundle.main.preferredLocalizations.first == "ja"
 }
 
 /// Every web address in the app. The app itself never goes online except for the App Store.
@@ -41,8 +43,8 @@ struct Headline: View {
     var body: some View {
         Text(text.local)
             .font(.title(size))
-            .tracking(-size * 0.03)
-            .lineSpacing(-size * 0.14)
+            .tracking(Font.japanese ? 0 : -size * 0.03)
+            .lineSpacing(Font.japanese ? 0 : -size * 0.14)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }

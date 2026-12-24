@@ -26,4 +26,5 @@ left = [d['month'] for d in drops if d['month'] > today]
 print(f'monthly poses: {len(drops)} months, {len(left)} still to come')
 assert len(left) >= 2, 'ADD MORE MONTHLY POSES before the promise runs out'
 P
+python3 scripts/words.py || FAILED=1
 exit $FAILED

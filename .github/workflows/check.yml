@@ -6,7 +6,7 @@ on:
       mode:
         description: "Which devices (see scripts/check.sh)"
         type: choice
-        options: [main, small, ios18, ios27, large, ipad, duo, release]
+        options: [main, small, ios18, ios27, large, ipad, duo, languages, release]
         default: main
       only:
         description: "One test, for example PoseStencilUITests/ExperienceTests. Empty runs them all."
