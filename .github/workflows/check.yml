@@ -38,6 +38,8 @@ jobs:
       - uses: actions/checkout@v4
       - if: runner.os == 'macOS' && !contains(fromJSON('["ios27","large","ipad","duo"]'), inputs.mode)
         run: sudo xcode-select -s /Applications/Xcode_26.2.app
+      - if: contains(fromJSON('["ios27","large","ipad","duo"]'), inputs.mode)
+        run: "[ ! -d /Applications/Xcode_27.2.app ] || sudo xcode-select -s /Applications/Xcode_27.2.app"
       - run: bash scripts/check.sh ${{ inputs.mode }}
       - uses: actions/upload-artifact@v4
         if: always()

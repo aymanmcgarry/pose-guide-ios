@@ -21,15 +21,17 @@ xcodegen generate -q --spec $SPEC || exit 1
 [ "$MODE" = release ] || grep -E "warning:" "$OUT/build.txt" | grep "/App/" | sort -u | head -40
 APP=dd/Build/Products/Debug-iphonesimulator/PoseStencil.app
 
-# The newest installed simulator software that starts with this number.
+# runtime <iOS> <iPhone>: the newest installed simulator software that starts with this number and runs on this iPhone.
+# Some software is made for one iPhone only, so the general one wins when both fit.
 runtime() { xcrun simctl list runtimes -j | python3 -c "
 import json,sys
-r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS' and (x['version']+'.').startswith('$1.')]
-print(max(r,key=lambda x:[int(n) for n in x['version'].split('.')])['identifier'] if r else '')"; }
+r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS' and (x['version']+'.').startswith('$1.')
+   and any(d['name']=='$2' for d in x.get('supportedDeviceTypes',[]))]
+print(max(r,key=lambda x:([int(n) for n in x['version'].split('.')],-len(x['identifier'])))['identifier'] if r else '')"; }
 
 # device <folder> <iPhone> <iOS>: makes and starts a simulator, and puts its id in DEV
 device() {
-  local rt; rt=$(runtime "$3")
+  local rt; rt=$(runtime "$3" "$2")
   DEV=$(xcrun simctl create "$1" "$2" "$rt") || { echo "NOT TESTED: $2 on iOS $3" | tee -a "$OUT/summary.txt"; FAILED=1; DEV=; return 1; }
   xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null
   echo "== $1: $2, $rt" | tee -a "$OUT/summary.txt"
