@@ -36,9 +36,34 @@ struct Pose: Codable, Identifiable, Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-/// The 100 built-in poses, in the order they are shown.
+/// Ten poses that open on the first day of a month.
+struct MonthlyDrop: Decodable, Identifiable {
+    let month: String
+    let theme: String
+    let poses: [Pose]
+    var id: String { month }
+
+    /// The first day of the month, by the calendar on this iPhone.
+    var opens: Date {
+        let parts = month.split(separator: "-").compactMap { Int($0) }
+        return Self.calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: 1)) ?? .distantFuture
+    }
+    var monthName: String { opens.formatted(Self.style.month(.wide)) }
+    var firstDay: String { opens.formatted(Self.style.month(.wide).day()) }
+
+    /// Months are always the ordinary ones, whichever calendar the iPhone shows.
+    static let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = .current
+        return c
+    }()
+    static let style = Date.FormatStyle(locale: Locale(identifier: "en_US"), calendar: calendar)
+}
+
+/// The 100 poses everyone starts with, in the order they are shown, and the ones that arrive month by month.
 struct PoseCatalog {
     let poses: [Pose]
+    let drops: [MonthlyDrop]
     static let freeCount = 10
 
     static let shared: PoseCatalog = {
@@ -46,13 +71,15 @@ struct PoseCatalog {
               let data = try? Data(contentsOf: url),
               let poses = try? JSONDecoder().decode([Pose].self, from: data)
         else { fatalError("poses.json is missing or damaged") }
-        return PoseCatalog(poses: poses)
+        let monthly = Bundle.main.url(forResource: "monthly", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
+        let drops = monthly.flatMap { try? JSONDecoder().decode([MonthlyDrop].self, from: $0) } ?? []
+        return PoseCatalog(poses: poses, drops: drops.sorted { $0.month < $1.month })
     }()
 
-    func poses(in group: PoseGroup?) -> [Pose] {
-        guard let group else { return poses }
-        return poses.filter { $0.group == group }
-    }
+    func released(on day: Date) -> [MonthlyDrop] { drops.filter { $0.opens <= day } }
+    func coming(after day: Date) -> [MonthlyDrop] { drops.filter { $0.opens > day } }
+    /// Everything that is out on this day.
+    func poses(on day: Date) -> [Pose] { poses + released(on: day).flatMap(\.poses) }
 }
 
 /// Parsed paths are kept, so scrolling the list stays smooth.

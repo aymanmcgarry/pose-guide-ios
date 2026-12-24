@@ -54,6 +54,7 @@ struct ScreenshotJump: View {
         switch screen {
         case "list": PoseListView()
         case "paidlist": PoseListView(justPaid: true, tapped: model.catalog.poses[11])
+        case "new": PoseListView(tab: .new)
         case "paywall": PaywallView {}
         case "settings", "paidsettings": SettingsView()
         case "refused": RefusedView()

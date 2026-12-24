@@ -1,30 +1,47 @@
 import StoreKit
 import Observation
 
-/// The single purchase, straight through Apple. Nothing else is involved.
+/// The one monthly plan, straight through Apple. Nothing else is involved.
 @MainActor
 @Observable
 final class Store {
-    static let productID = "app.posestencil.ios.full"
+    static let productID = "app.posestencil.ios.monthly"
 
     enum Outcome { case bought, cancelled, waiting, failed }
+    enum Plan: Equatable {
+        case none
+        case renews(Date)
+        /// Cancelled, but already paid for until this day.
+        case ends(Date)
+        /// Apple could not take the payment. It keeps trying for a while.
+        case paymentProblem
+        case ended
+    }
 
     private(set) var product: Product?
     private(set) var paid = false
+    private(set) var plan = Plan.none
     private(set) var loading = false
-    private var updates: Task<Void, Never>?
+    private var updates: [Task<Void, Never>] = []
+    private var atExpiry: Task<Void, Never>?
 
     func start() {
-        guard updates == nil else { return }
-        updates = Task { [weak self] in
-            for await update in StoreKit.Transaction.updates {
-                if case .verified(let transaction) = update { await transaction.finish() }
-                await self?.refresh()
-            }
-        }
+        guard updates.isEmpty else { return }
+        updates = [
+            Task { [weak self] in
+                for await update in StoreKit.Transaction.updates {
+                    if case .verified(let transaction) = update { await transaction.finish() }
+                    await self?.refresh()
+                }
+            },
+            // Cancelling, or a payment that failed, changes the plan without a new transaction.
+            Task { [weak self] in
+                for await _ in Product.SubscriptionInfo.Status.updates { await self?.refresh() }
+            },
+        ]
         Task {
-            await refresh()
             await loadProduct()
+            await refresh()
         }
     }
 
@@ -35,17 +52,47 @@ final class Store {
         loading = false
     }
 
-    /// Works offline too: Apple keeps a signed copy on the phone. A refund closes the paid poses again.
+    /// Works offline too: Apple keeps a signed copy on the phone. Apple's list already leaves out plans that
+    /// ended or were refunded, and keeps ones in the extra days Apple gives after a failed payment.
     func refresh() async {
-        var owned = false
+        var owned = false, until: Date?
         for await entitlement in StoreKit.Transaction.currentEntitlements {
-            if case .verified(let t) = entitlement, t.productID == Self.productID, t.revocationDate == nil { owned = true }
+            if case .verified(let t) = entitlement, t.productID == Self.productID, t.revocationDate == nil {
+                owned = true
+                until = t.expirationDate
+            }
         }
         #if DEBUG
         paid = owned || pretendPaid
         #else
         paid = owned
         #endif
+        lookAgain(at: until)
+        await readPlan()
+    }
+
+    private func readPlan() async {
+        guard let statuses = try? await product?.subscription?.status, let status = statuses.first,
+              case .verified(let renewal) = status.renewalInfo, case .verified(let last) = status.transaction else {
+            if !paid { plan = .none }
+            return
+        }
+        let day = last.expirationDate ?? .now
+        plan = switch status.state {
+        case .subscribed: renewal.willAutoRenew ? .renews(day) : .ends(day)
+        case .inGracePeriod, .inBillingRetryPeriod: .paymentProblem
+        default: .ended
+        }
+    }
+
+    /// The end of a plan arrives without any message from Apple, so look once at that moment.
+    private func lookAgain(at end: Date?) {
+        atExpiry?.cancel()
+        guard let end, end > .now else { return }
+        atExpiry = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow + 2))
+            if !Task.isCancelled { await self?.refresh() }
+        }
     }
 
     func buy() async -> Outcome {
@@ -67,7 +114,7 @@ final class Store {
         } catch { return .failed }
     }
 
-    /// True if an earlier purchase was found.
+    /// True if a plan that is still running was found.
     func restore() async -> Bool {
         try? await AppStore.sync()
         await refresh()

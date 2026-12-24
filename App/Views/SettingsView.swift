@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -5,6 +6,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var paywall = false
+    @State private var managing = false
     @State private var privacy = false
     @State private var note: String?
 
@@ -18,11 +20,15 @@ struct SettingsView: View {
                     IconButton(icon: "xmark", label: "Close", fill: Color(hex: 0xE9EAF4)) { dismiss() }
                 }.padding(.bottom, 18)
                 if model.store.paid {
-                    banner(.gold, .navy, "All 100 open", "Thank you. Nothing renews.")
+                    banner(.gold, .navy, "Every pose is open", planLine)
                 } else {
                     Button { paywall = true } label: {
-                        banner(.burgundy, .white, "Open all 100", model.store.product.map { "\($0.displayPrice), paid once" } ?? "Paid once, nothing renews")
+                        banner(.burgundy, .white, "Open every pose", model.store.product.map { "\($0.displayPrice) a month" } ?? "A monthly plan")
                     }.buttonStyle(.plain)
+                }
+                if !model.store.paid, model.store.plan == .paymentProblem {
+                    Text("Your last payment did not go through, so the paid poses are closed. You can fix it under Manage subscription.")
+                        .font(.strong(16)).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
                 }
                 row("Outline color") {
                     HStack(spacing: 4) {
@@ -41,6 +47,9 @@ struct SettingsView: View {
                     }
                 }.padding(.top, 10)
                 row("Thick outline") { Toggle("Thick outline", isOn: $model.thickLine).labelsHidden().tint(.cobalt) }
+                if model.store.paid || model.store.plan != .none {
+                    Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
+                }
                 Button { restore() } label: { row("Restore purchase") { Image(systemName: "arrow.clockwise") } }.buttonStyle(.plain)
                 Button { privacy = true } label: { row("Privacy") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
                 Link(destination: Web.help) { row("Help") { Image(systemName: "arrow.up.right") } }
@@ -54,6 +63,7 @@ struct SettingsView: View {
         .background(Color.white.ignoresSafeArea())
         .preferredColorScheme(.light)
         .fullScreenCover(isPresented: $paywall) { PaywallView {} }
+        .manageSubscriptionsSheet(isPresented: $managing)
         .sheet(isPresented: $privacy) { PrivacyView() }
     }
 
@@ -88,8 +98,18 @@ struct SettingsView: View {
         }.contentShape(Rectangle())
     }
 
+    private var planLine: String {
+        let day = { (date: Date) in date.formatted(.dateTime.month(.wide).day()) }
+        return switch model.store.plan {
+        case .renews(let date): "Renews \(day(date))"
+        case .ends(let date): "Cancelled. Open until \(day(date))"
+        case .paymentProblem: "The last payment failed. Check it under Manage subscription."
+        case .none, .ended: "Thank you"
+        }
+    }
+
     private func restore() {
-        Task { note = await model.store.restore() ? "Your purchase is back. All 100 poses are open." : "No earlier purchase was found for this Apple Account." }
+        Task { note = await model.store.restore() ? "Your plan is back. Every pose is open." : "No running plan was found for this Apple Account." }
     }
 }
 

@@ -47,12 +47,13 @@ shots() {
   xcrun simctl install "$DEV" "$APP"
   for s in "$@"; do
     local started=YES; [ "$s" = welcome ] && started=NO
-    SIMCTL_CHILD_SAMPLES=$PWD/Tests/Samples xcrun simctl launch --terminate-running-process "$DEV" $ID -started $started -screen "$s" >/dev/null
+    local screen=$s today=(); [ "$s" = march ] && screen=new today=(-today 2027-03-05)
+    SIMCTL_CHILD_SAMPLES=$PWD/Tests/Samples xcrun simctl launch --terminate-running-process "$DEV" $ID -started $started -screen "$screen" ${today[@]+"${today[@]}"} >/dev/null
     sleep 3
     xcrun simctl io "$DEV" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
   done
 }
-ALL="welcome camera list paywall settings privacy refused result own paidlist paidsettings"
+ALL="welcome camera list new march paywall settings privacy refused result own paidlist paidsettings"
 WALK=PoseStencilUITests/WalkthroughTests
 export TEST_RUNNER_RANDOM_SECONDS=${RANDOM_TAPS:-0}
 

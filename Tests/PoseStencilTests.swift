@@ -187,7 +187,7 @@ final class OutlineTests: XCTestCase {
         await store.refresh()
         XCTAssertFalse(store.paid)
         await store.loadProduct()
-        XCTAssertEqual(store.product?.displayPrice, "$14.99")
+        XCTAssertEqual(store.product?.displayPrice, "$4.99")
         let outcome = await store.buy()
         XCTAssertEqual(outcome, .bought)
         XCTAssertTrue(store.paid)

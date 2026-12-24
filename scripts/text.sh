@@ -15,5 +15,15 @@ assert [count(g) for g in ('standing', 'sitting', 'moving', 'two')] == [46, 22, 
 assert [count(g, True) for g in ('standing', 'sitting', 'moving', 'two')] == [5, 2, 2, 1]
 assert all(re.fullmatch(r'[MCLZ0-9 .\-]+', p['outline']) for p in poses)
 print('poses: 100, 10 of them free')
+drops = json.load(open('App/Resources/monthly.json'))
+assert all(len(d['poses']) == 10 and not any(p['free'] for p in d['poses']) for d in drops)
+every = poses + [p for d in drops for p in d['poses']]
+assert all(len({p[k] for p in every}) == len(every) for k in ('id', 'title', 'outline'))
+assert all(re.fullmatch(r'[MCLZ0-9 .\-]+', p['outline']) for p in every)
+import datetime
+today = datetime.date.today().strftime('%Y-%m')
+left = [d['month'] for d in drops if d['month'] > today]
+print(f'monthly poses: {len(drops)} months, {len(left)} still to come')
+assert len(left) >= 2, 'ADD MORE MONTHLY POSES before the promise runs out'
 P
 exit $FAILED

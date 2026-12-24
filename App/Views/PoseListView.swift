@@ -4,7 +4,8 @@ import SwiftUI
 struct PoseListView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var group: PoseGroup?
+    enum Tab: Hashable { case all, new, group(PoseGroup) }
+    @State private var tab: Tab
     @State private var tapped: Pose?
     @State private var paywall = false
     @State private var settings = false
@@ -14,7 +15,8 @@ struct PoseListView: View {
     @State private var making = false
     @State private var made: MadeOutline?
 
-    init(justPaid: Bool = false, tapped: Pose? = nil) {
+    init(justPaid: Bool = false, tapped: Pose? = nil, tab: Tab = .all) {
+        _tab = State(initialValue: tab)
         _justPaid = State(initialValue: justPaid)
         _tapped = State(initialValue: tapped)
     }
@@ -28,15 +30,17 @@ struct PoseListView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        if group == nil, !model.own.isEmpty { ownRows }
-                        ForEach(rows, id: \.first!.pose.id) { row in rowView(row) }
+                        if tab == .new { newPoses } else {
+                            if tab == .all, !model.own.isEmpty { ownRows }
+                            ForEach(rows, id: \.first!.pose.id) { row in rowView(row) }
+                        }
                     }
                 }
                 .onChange(of: justPaid) { _, now in
                     guard now, let tapped, let row = rows.first(where: { $0.contains { $0.pose == tapped } }) else { return }
                     withAnimation { proxy.scrollTo(row.first!.pose.id, anchor: .center) }
                 }
-                .onChange(of: group) { if let first = rows.first?.first { proxy.scrollTo(first.pose.id, anchor: .top) } }
+                .onChange(of: tab) { if let first = rows.first?.first { proxy.scrollTo(first.pose.id, anchor: .top) } }
             }
         }
         .background(Color.navy.ignoresSafeArea())
@@ -71,30 +75,41 @@ struct PoseListView: View {
                 IconButton(icon: "xmark", label: "Close", fill: .navyLight, ink: .white) { dismiss() }
             }
             HStack {
-                tab("All", nil)
+                tabButton("All", .all)
+                Spacer(minLength: 0)
+                tabButton("New", .new)
                 ForEach(PoseGroup.allCases) { g in
                     Spacer(minLength: 0)
-                    tab(g.title, g)
+                    tabButton(g.title, .group(g))
                 }
             }
         }
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
     }
 
-    private func tab(_ title: String, _ value: PoseGroup?) -> some View {
-        Button { group = value } label: {
-            Text(title).font(group == value ? .strong(17) : .plain(17)).opacity(group == value ? 1 : 0.78)
+    private func tabButton(_ title: String, _ value: Tab) -> some View {
+        Button { tab = value } label: {
+            Text(title).font(tab == value ? .strong(17) : .plain(17)).opacity(tab == value ? 1 : 0.78)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(value == .two ? "Two people" : title)
-        .accessibilityAddTraits(group == value ? .isSelected : [])
+        .accessibilityLabel(value == .group(.two) ? "Two people" : value == .new ? "New each month" : title)
+        .accessibilityAddTraits(tab == value ? .isSelected : [])
     }
 
     // One wide card, then two rows of two, over and over.
     struct Item { let pose: Pose; let index: Int }
     private var rows: [[Item]] {
-        let items = model.catalog.poses(in: group).enumerated().map { Item(pose: $1, index: $0) }
+        switch tab {
+        case .all: rows(of: model.poses)
+        case .new: model.released.reversed().flatMap { rows(of: $0.poses) }
+        case .group(let group): rows(of: model.poses.filter { $0.group == group })
+        }
+    }
+
+    private func rows(of poses: [Pose]) -> [[Item]] {
+        let items = poses.enumerated().map { Item(pose: $1, index: $0) }
         var out: [[Item]] = [], i = 0
         while i < items.count {
             let take = i % 5 == 0 ? 1 : 2
@@ -151,10 +166,46 @@ struct PoseListView: View {
         .accessibilityLabel(item.pose.title + (open ? "" : ", locked"))
     }
 
+    /// What came this month and before, then what is on its way.
+    @ViewBuilder private var newPoses: some View {
+        ForEach(model.released.reversed()) { drop in
+            dropTitle(drop.id == model.released.last?.id ? "New in \(drop.monthName)" : drop.monthName, drop.theme)
+            ForEach(rows(of: drop.poses), id: \.first!.pose.id) { row in rowView(row) }
+        }
+        ForEach(Array(model.coming.enumerated()), id: \.element.id) { i, drop in
+            let look = Outfit.at(i)
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Coming \(drop.firstDay)").font(.strong(16))
+                Headline(drop.theme, 32)
+                HStack(alignment: .bottom, spacing: 5) {
+                    ForEach(drop.poses) { pose in
+                        SVGShape(text: pose.outline, size: pose.size).fill(look.title, style: FillStyle(eoFill: true))
+                            .frame(maxWidth: .infinity).frame(height: 64 * min(1, pose.h / OutlineLayout.standingHeight))
+                    }
+                }.accessibilityHidden(true)
+            }
+            .foregroundStyle(look.title)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(look.card)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func dropTitle(_ when: String, _ theme: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(when).font(.strong(16))
+            Headline(theme, 32)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.navy)
+    }
+
     private var openBanner: some View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark").font(.system(size: 20, weight: .bold))
-            Text("All 100 poses are open").font(.strong(18))
+            Text("Every pose is open").font(.strong(18))
             Spacer()
         }.foregroundStyle(Color.navy).padding(.horizontal, 20).frame(height: 60).background(Color.gold)
     }

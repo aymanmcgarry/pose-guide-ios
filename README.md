@@ -2,7 +2,7 @@
 
 Shows a pose outline on the camera so the person in the photo can match it.
 
-**Status: look 2 (Color field) chosen on Dec 24, 2026. Workflow and price ($14.99 once) approved the same day. The app is built and every test passes in the simulator. It has not been tried on a real iPhone yet.**
+**Status: look 2 (Color field) chosen on Dec 24, 2026. Workflow approved the same day. The paid part is a monthly plan ($4.99) with 10 new poses each month; the first six months are inside the app and listed under New. It has not been tried on a real iPhone yet.**
 
 ## What is here
 
@@ -11,6 +11,7 @@ Shows a pose outline on the camera so the person in the photo can match it.
 - `project.yml`: makes the Xcode project with XcodeGen
 - `scripts/check.sh`: builds, tests and photographs every screen on iOS 18, 26 and 27, on iPhones and an iPad. Start it by hand under Actions.
 - `design/`: pictures of the five looks, five logos and the 17-step workflow
+- `design/monthly-poses.png`: the 60 poses for February to July 2027
 - `design/logos/`: logo concepts A to E as SVG
 - `design/pose-source/`: scripts that pose the MakeHuman CC0 body and trace the outlines (`fig.json` holds the traced shapes)
 

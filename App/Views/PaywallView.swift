@@ -10,32 +10,17 @@ struct PaywallView: View {
     @State private var privacy = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack { Spacer(); IconButton(icon: "xmark", label: "Close", fill: .white.opacity(0.16), ink: .white, round: true) { dismiss() } }
-            HundredPoses().frame(maxWidth: .infinity, maxHeight: .infinity)
-            VStack(alignment: .leading, spacing: 12) {
-                Headline("10 are yours. 90 to go.", 42)
-                Text("Open every pose, and make outlines from as many of your own photos as you like.").font(.plain(17))
-                Button(action: buy) {
-                    if busy { ProgressView().tint(Color.navy) } else {
-                        Text("Open all 100")
-                        Spacer()
-                        Text(model.store.product.map { "\($0.displayPrice) once" } ?? (model.store.loading ? "" : "Try again"))
-                    }
+            // On a small screen with large text the drawing gives way, and the words scroll if they must.
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: 14) {
+                    HundredPoses(newest: newest).frame(maxWidth: .infinity, minHeight: 110, maxHeight: .infinity)
+                    words
                 }
-                .buttonStyle(BlockButton(fill: .gold, ink: .navy)).disabled(busy)
-                Text(note ?? "One payment, nothing renews. You get a license to use the poses, under the Terms below. The gold ones stay free.")
-                    .font(note == nil ? .plain(14) : .strong(15))
-                HStack {
-                    link("Not now") { dismiss() }
-                    Spacer()
-                    link("Restore") { restore() }
-                    Spacer()
-                    link("Terms") { openURL(Web.terms) }
-                    Spacer()
-                    link("Privacy") { privacy = true }
-                }
-            }.fixedSize(horizontal: false, vertical: true)
+                ScrollView { words }
+            }
+            links
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 24)
@@ -45,6 +30,62 @@ struct PaywallView: View {
         .task { await model.store.loadProduct() }
         .onChange(of: model.store.paid) { _, now in if now { finish() } }
         .sheet(isPresented: $privacy) { PrivacyView() }
+    }
+
+    /// This month's ten, or the next ten before the first month has come.
+    private var newest: [Pose] { (model.released.last ?? model.coming.first)?.poses ?? [] }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Headline(model.morePosesComing ? "Every pose, and 10 new each month" : "Every pose, open", 36)
+            Text(offer).font(.plain(17))
+            price.padding(.top, 4)
+            Button(action: buy) {
+                if busy { ProgressView().tint(Color.navy) } else {
+                    Text(model.store.product == nil ? "Try again" : "Subscribe")
+                    Spacer()
+                    Image(systemName: model.store.product == nil ? "arrow.clockwise" : "arrow.right")
+                }
+            }
+            .buttonStyle(BlockButton(fill: .gold, ink: .navy)).disabled(busy)
+            Text(note ?? "Cancel any time in Settings. The 10 gold poses stay free.")
+                .font(note == nil ? .plain(14) : .strong(15))
+        }.fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var offer: String {
+        let locked = model.poses.filter { !$0.free }.count
+        return model.morePosesComing
+            ? "Opens \(locked) more poses now, 10 new ones on the 1st of every month, and outlines from as many of your own photos as you like."
+            : "Opens \(locked) more poses, and outlines from as many of your own photos as you like."
+    }
+
+    /// The price is Apple's own text, in the buyer's currency.
+    private var price: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let product = model.store.product {
+                Text("All poses, monthly plan").font(.strong(16))
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(product.displayPrice).font(.title(40)).tracking(-1)
+                    Text("a month").font(.strong(20))
+                }
+                Text("Renews every month until you cancel.").font(.plain(15))
+            } else {
+                Text(model.store.loading ? "Getting the price" : "The price did not load").font(.strong(20))
+            }
+        }.accessibilityElement(children: .combine)
+    }
+
+    private var links: some View {
+        HStack {
+            link("Not now") { dismiss() }
+            Spacer()
+            link("Restore") { restore() }
+            Spacer()
+            link("Terms") { openURL(Web.terms) }
+            Spacer()
+            link("Privacy") { privacy = true }
+        }
     }
 
     private func link(_ title: String, _ action: @escaping () -> Void) -> some View {
@@ -74,27 +115,29 @@ struct PaywallView: View {
     private func restore() {
         busy = true
         Task {
-            if await !model.store.restore() { note = "No earlier purchase was found for this Apple Account." }
+            if await !model.store.restore() { note = "No running plan was found for this Apple Account." }
             busy = false
         }
     }
 }
 
-/// Every pose in the app, very small. Gold ones are free.
+/// The first hundred poses, very small. Gold ones are free. The white row is the newest ten.
 struct HundredPoses: View {
+    var newest: [Pose] = []
     var body: some View {
         Canvas { context, size in
-            let cell = CGSize(width: size.width / 10, height: size.height / 10)
-            for (i, pose) in PoseCatalog.shared.poses.enumerated() {
+            let all = PoseCatalog.shared.poses + newest
+            let cell = CGSize(width: size.width / 10, height: size.height / CGFloat((all.count + 9) / 10))
+            for (i, pose) in all.enumerated() {
                 let k = min(cell.width * 0.82 / pose.w, cell.height * 0.84 / max(pose.h, OutlineLayout.standingHeight))
                 let x = CGFloat(i % 10) * cell.width + (cell.width - pose.w * k) / 2
                 let y = CGFloat(i / 10 + 1) * cell.height - cell.height * 0.08 - pose.h * k
                 let move = CGAffineTransform(translationX: x, y: y).scaledBy(x: k, y: k)
                 context.fill(PathCache.shared.path(pose.outline).applying(move),
-                             with: .color(pose.free ? .gold : Color(hex: 0xD9547F)), style: FillStyle(eoFill: true))
+                             with: .color(i >= 100 ? .white : pose.free ? .gold : Color(hex: 0xD9547F)), style: FillStyle(eoFill: true))
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("One hundred poses. Ten are free.")
+        .accessibilityLabel("One hundred poses, ten of them free, and the newest ten.")
     }
 }

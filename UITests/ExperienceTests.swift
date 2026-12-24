@@ -101,15 +101,63 @@ final class ExperienceTests: XCTestCase {
         try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
         let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "paywall"])
         app.launch()
-        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open all 100'")).firstMatch
+        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Try again'")).firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Try again'")).firstMatch.waitForExistence(timeout: 8))
         button.tap()
         XCTAssertTrue(app.staticTexts["The App Store could not be reached. Check your connection and try again."].waitForExistence(timeout: 8))
         Walk.picture("store-down")
         try await session.setSimulatedError(nil, forAPI: .loadProducts)
         app.buttons["Restore"].tap()
-        XCTAssertTrue(app.staticTexts["No earlier purchase was found for this Apple Account."].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["No running plan was found for this Apple Account."].waitForExistence(timeout: 20))
+    }
+
+    /// The list of new poses: what is on its way now, and what is open in March.
+    @MainActor func testNewEachMonth() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "list", "-today", "2027-01-20"])
+        app.launch()
+        app.buttons["New each month"].tap()
+        let coming = { (day: String) in app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Coming " + day)).firstMatch }
+        XCTAssertTrue(coming("February 1").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Close hug, locked"].exists)
+        Walk.picture("new-before")
+        app.terminate()
+        let later = Walk.app(fresh: true, ["-started", "YES", "-screen", "list", "-today", "2027-03-05"])
+        later.launch()
+        later.buttons["New each month"].tap()
+        XCTAssertTrue(later.staticTexts["New in March"].waitForExistence(timeout: 5))
+        XCTAssertTrue(later.buttons["Crossing the street, locked"].exists)
+        Walk.picture("new-march")
+        later.buttons["Crossing the street, locked"].tap()
+        XCTAssertTrue(later.buttons["Not now"].waitForExistence(timeout: 5))
+        Walk.picture("paywall-march")
+    }
+
+    /// Cancelling, and then the last day, while the app is open.
+    @MainActor func testPlanEndsWhileTheAppIsOpen() throws {
+        try XCTSkipUnless(Walk.purchases)
+        let session = try SKTestSession(configurationFileNamed: "Store")
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "paywall"])
+        app.launch()
+        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Subscribe'")).firstMatch
+        XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        buy.tap()
+        XCTAssertTrue(app.buttons["All poses"].waitForExistence(timeout: 15))
+        app.buttons["All poses"].tap()
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Renews '")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Manage subscription"].exists)
+        Walk.picture("plan-renews")
+        try session.disableAutoRenewForTransaction(identifier: numericCast(XCTUnwrap(session.allTransactions().first).identifier))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Cancelled. Open until '")).firstMatch.waitForExistence(timeout: 15))
+        Walk.picture("plan-cancelled")
+        try session.expireSubscription(productIdentifier: "app.posestencil.ios.monthly")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open every pose'")).firstMatch.waitForExistence(timeout: 15))
+        Walk.picture("plan-ended")
     }
 
     @MainActor func testWaitingForAParent() throws {
@@ -121,7 +169,7 @@ final class ExperienceTests: XCTestCase {
         session.askToBuyEnabled = true
         let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "paywall"])
         app.launch()
-        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS '14.99'")).firstMatch
+        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Subscribe'")).firstMatch
         XCTAssertTrue(buy.waitForExistence(timeout: 10))
         buy.tap()
         XCTAssertTrue(app.staticTexts["Waiting for approval. The poses open as soon as it is approved."].waitForExistence(timeout: 10))
@@ -133,7 +181,7 @@ final class ExperienceTests: XCTestCase {
 
     /// Settings and Privacy follow the largest text size, and everything can still be reached.
     @MainActor func testLargestText() throws {
-        for screen in ["settings", "privacy", "paywall", "welcome", "camera", "list"] {
+        for screen in ["settings", "privacy", "paywall", "welcome", "camera", "list", "new"] {
             let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen,
                                              "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             app.launch()
@@ -148,7 +196,7 @@ final class ExperienceTests: XCTestCase {
     @MainActor func testAppleAccessibilityCheck() throws {
         continueAfterFailure = true
         var found: [String] = []
-        for screen in ["welcome", "camera", "list", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings"] {
+        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings"] {
             let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen])
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
@@ -157,7 +205,7 @@ final class ExperienceTests: XCTestCase {
                 // Two written exceptions. Screens built around one big picture grow their text only so far (see steadyText).
                 // And Apple measures a pose card or the camera as one picture, so ContrastTests measures their words instead.
                 if issue.auditType == .dynamicType, !["settings", "privacy", "paidsettings"].contains(screen) { return true }
-                if issue.auditType == .contrast, ["camera", "list", "paidlist"].contains(screen), (issue.element?.frame.height ?? 0) > 200 { return true }
+                if issue.auditType == .contrast, ["camera", "list", "new", "paidlist"].contains(screen), (issue.element?.frame.height ?? 0) > 200 { return true }
                 found.append("\(screen) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.element?.frame ?? .zero)")
                 return true
             }

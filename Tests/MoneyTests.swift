@@ -4,7 +4,7 @@ import StoreKitTest
 import XCTest
 @testable import PoseStencil
 
-/// Everything that can happen between tapping the price and owning the poses.
+/// Everything that can happen to the monthly plan, from tapping Subscribe to its last day.
 @MainActor final class MoneyTests: XCTestCase {
     private var session: SKTestSession!
 
@@ -117,8 +117,93 @@ import XCTest
         session.locale = Locale(identifier: "de_DE")
         session.storefront = "DEU"
         let store = await readyStore()
-        XCTAssertNotEqual(store.product?.displayPrice, "$14.99")
-        XCTAssertEqual(store.product?.price, 14.99)
+        XCTAssertNotEqual(store.product?.displayPrice, "$4.99")
+        XCTAssertEqual(store.product?.price, 4.99)
+    }
+
+    private func waitFor(_ store: Store, _ what: String, _ done: (Store.Plan) -> Bool) async {
+        for _ in 0..<60 where !done(store.plan) {
+            try? await Task.sleep(for: .milliseconds(200))
+            await store.refresh()
+        }
+        XCTAssertTrue(done(store.plan), "\(what): the plan is \(store.plan)")
+    }
+    private func subscribe() async -> Store {
+        let store = await readyStore()
+        let outcome = await store.buy()
+        XCTAssertEqual(outcome, .bought)
+        return store
+    }
+
+    func testOneMonthlyPlanWithNoTrial() async throws {
+        let store = await readyStore()
+        let plan = try XCTUnwrap(store.product?.subscription)
+        XCTAssertEqual(store.product?.type, .autoRenewable)
+        XCTAssertEqual(plan.subscriptionPeriod.unit, .month)
+        XCTAssertEqual(plan.subscriptionPeriod.value, 1)
+        XCTAssertNil(plan.introductoryOffer)
+        XCTAssertEqual(store.plan, .none)
+    }
+
+    func testRenewingKeepsThePosesOpen() async throws {
+        let store = await subscribe()
+        await waitFor(store, "Subscribed") { if case .renews(let day) = $0 { day > .now } else { false } }
+        try session.forceRenewalOfSubscription(productIdentifier: Store.productID)
+        try await Task.sleep(for: .seconds(1))
+        await store.refresh()
+        XCTAssertTrue(store.paid)
+        await waitFor(store, "Renewed") { if case .renews = $0 { true } else { false } }
+    }
+
+    /// Someone who cancels keeps what they paid for until the last day.
+    func testCancelledIsStillOpenUntilItEnds() async throws {
+        let store = await subscribe()
+        let bought = try XCTUnwrap(session.allTransactions().first)
+        try session.disableAutoRenewForTransaction(identifier: numericCast(bought.identifier))
+        await waitFor(store, "Cancelled") { if case .ends(let day) = $0 { day > .now } else { false } }
+        XCTAssertTrue(store.paid)
+        try session.expireSubscription(productIdentifier: Store.productID)
+        await waitFor(store, "Ended") { $0 == .ended }
+        XCTAssertFalse(store.paid)
+    }
+
+    func testComingBackAfterThePlanEnded() async throws {
+        let store = await subscribe()
+        try session.expireSubscription(productIdentifier: Store.productID)
+        await waitFor(store, "Ended") { $0 == .ended }
+        XCTAssertFalse(store.paid)
+        let restored = await store.restore()
+        XCTAssertFalse(restored)
+        let again = await store.buy()
+        XCTAssertEqual(again, .bought)
+        XCTAssertTrue(store.paid)
+    }
+
+    /// Apple gives some extra days after a failed payment. The poses stay open during them.
+    func testExtraDaysAfterAFailedPayment() async throws {
+        session.billingGracePeriodIsEnabled = true
+        session.shouldEnterBillingRetryOnRenewal = true
+        let store = await subscribe()
+        try session.forceRenewalOfSubscription(productIdentifier: Store.productID)
+        await waitFor(store, "Payment failed") { $0 == .paymentProblem }
+        XCTAssertTrue(store.paid)
+    }
+
+    func testFailedPaymentClosesThenOpensWhenPaid() async throws {
+        session.billingGracePeriodIsEnabled = false
+        session.shouldEnterBillingRetryOnRenewal = true
+        let store = await subscribe()
+        try session.forceRenewalOfSubscription(productIdentifier: Store.productID)
+        await waitFor(store, "Payment failed") { $0 == .paymentProblem }
+        XCTAssertFalse(store.paid)
+        session.shouldEnterBillingRetryOnRenewal = false
+        let failed = try XCTUnwrap(session.allTransactions().first { $0.hasPurchaseIssue })
+        try session.resolveIssueForTransaction(identifier: numericCast(failed.identifier))
+        for _ in 0..<60 where !store.paid {
+            try await Task.sleep(for: .milliseconds(200))
+            await store.refresh()
+        }
+        XCTAssertTrue(store.paid)
     }
 
     func testRefundKeepsOwnOutlines() async throws {

@@ -38,6 +38,8 @@ final class AppModel {
     var countdown: Int?
     var problem: String?
     private(set) var capturing = false
+    /// Read again each time the app comes forward, so a new month opens without a restart.
+    private(set) var today = AppModel.now()
     private var countdownStart = Date.distantPast
 
     var started: Bool { didSet { defaults.set(started, forKey: "started") } }
@@ -59,13 +61,28 @@ final class AppModel {
         thickLine = defaults.object(forKey: "thickLine") as? Bool ?? true
         ownMade = defaults.integer(forKey: "ownMade")
         let last = defaults.string(forKey: "pose")
-        pose = (saved + PoseCatalog.shared.poses).first { $0.id == last } ?? PoseCatalog.shared.poses[0]
+        pose = (saved + PoseCatalog.shared.poses(on: Self.now())).first { $0.id == last } ?? PoseCatalog.shared.poses[0]
     }
 
     var access: Access { Access(paid: store.paid, ownOutlinesMade: ownMade) }
 
     /// The poses in the row under the camera: the user's own first, then every open one.
-    var row: [Pose] { own + catalog.poses.filter(access.canUse) }
+    var row: [Pose] { own + poses.filter(access.canUse) }
+
+    var poses: [Pose] { catalog.poses(on: today) }
+    var released: [MonthlyDrop] { catalog.released(on: today) }
+    var coming: [MonthlyDrop] { catalog.coming(after: today) }
+    /// The paid screen promises new poses only while some are still on their way.
+    var morePosesComing: Bool { !coming.isEmpty }
+
+    func readDate() { today = Self.now() }
+
+    static func now() -> Date {
+        #if DEBUG
+        if let text = UserDefaults.standard.string(forKey: "today"), let day = try? Date(text + "T12:00:00Z", strategy: .iso8601) { return day }
+        #endif
+        return .now
+    }
 
     func select(_ next: Pose) {
         pose = next

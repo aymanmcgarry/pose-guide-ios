@@ -75,21 +75,22 @@ final class WalkthroughTests: XCTestCase {
 
         // Settings shows the same price.
         app.buttons["Settings"].tap()
-        let banner = app.buttons.matching(NSPredicate(format: "label CONTAINS '$14.99, paid once'")).firstMatch
+        let banner = app.buttons.matching(NSPredicate(format: "label CONTAINS '$4.99 a month'")).firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 10))
         picture("settings")
         try app.top("Close").tap()
         XCTAssertTrue(locked.waitForExistence(timeout: 4))
         locked.tap()
-        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open all 100' AND label CONTAINS '14.99'")).firstMatch
+        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Subscribe'")).firstMatch
         XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '$4.99' AND label CONTAINS 'a month' AND label CONTAINS 'Renews every month until you cancel.'")).firstMatch.exists)
         picture("paywall")
         buy.tap()
 
         // After paying, the same pose is open in the same list.
         let open = app.buttons["Elbows on knees"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["All 100 poses are open"].exists)
+        XCTAssertTrue(app.staticTexts["Every pose is open"].exists)
         picture("paid")
         app.buttons["Two people"].tap()
         picture("list-two")

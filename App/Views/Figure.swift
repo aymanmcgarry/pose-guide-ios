@@ -58,3 +58,13 @@ struct OutlineView: View {
         .accessibilityHidden(true)
     }
 }
+
+/// One flat shape, as large as its frame allows, standing on the bottom edge.
+struct SVGShape: Shape {
+    let text: String
+    let size: CGSize
+    func path(in rect: CGRect) -> Path {
+        let k = min(rect.width / size.width, rect.height / size.height)
+        return SVGPath.parse(text).applying(CGAffineTransform(translationX: rect.midX - size.width * k / 2, y: rect.maxY - size.height * k).scaledBy(x: k, y: k))
+    }
+}
