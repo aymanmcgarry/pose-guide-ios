@@ -83,8 +83,12 @@ private struct SampleOwn: View {
         }
         .task {
             // Uses the picture a test run placed in the app's folder, if there is one.
-            let file = URL.documentsDirectory.appending(path: "sample.jpg")
-            do { result = try await OutlineMaker.make(from: Data(contentsOf: file)) } catch { text = "\(error)" }
+            let folder = URL.documentsDirectory
+            do {
+                let photo = try Data(contentsOf: folder.appending(path: "sample.jpg"))
+                guard let image = OutlineMaker.downsample(photo, to: 1600), let mask = CIImage(contentsOf: folder.appending(path: "mask.png")) else { throw OutlineError.unreadable }
+                result = .init(photo: image, path: try OutlineMaker.trace(mask, size: image.size))
+            } catch { text = "\(error)" }
         }
     }
 }

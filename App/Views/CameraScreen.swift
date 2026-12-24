@@ -12,7 +12,7 @@ struct CameraScreen: View {
         @Bindable var model = model
         GeometryReader { geo in
             // The picture keeps the camera's own 3:4 shape, so what you line up is what you get.
-            let controls: CGFloat = geo.size.height < 700 ? 156 : 218
+            let controls: CGFloat = geo.size.height < 700 ? 156 : 226
             let height = min(geo.size.width * 4 / 3, geo.size.height - controls)
             VStack(spacing: 0) {
                 viewfinder
@@ -51,10 +51,10 @@ struct CameraScreen: View {
                         .contentTransition(.numericText(countsDown: true))
                 } else if !model.hintDone {
                     VStack {
+                        Spacer()
                         Text("Drag or pinch the outline").font(.strong(16)).foregroundStyle(Color.navy)
                             .padding(.horizontal, 16).padding(.vertical, 12).background(.white)
-                        Spacer()
-                    }.padding(.top, 16)
+                    }.padding(.bottom, 14)
                 }
             }
             .contentShape(Rectangle())
@@ -90,7 +90,7 @@ struct CameraScreen: View {
     }
 
     private func panel(compact: Bool) -> some View {
-        VStack(spacing: compact ? 6 : 10) {
+        VStack(spacing: compact ? 6 : 14) {
             HStack(spacing: 2) {
                 if choosingTimer {
                     timerChoice

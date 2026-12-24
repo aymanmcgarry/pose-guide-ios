@@ -3,6 +3,8 @@
 set -uo pipefail
 mkdir -p out
 which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
+xcrun swift scripts/mask.swift Tests/Samples/person.jpg Tests/Samples/person-mask.png | tee out/mask.txt
+cp Tests/Samples/person-mask.png out/ 2>/dev/null
 xcodegen generate -q || exit 1
 xcodebuild -version | tee out/versions.txt
 xcrun simctl list devices available | tee -a out/versions.txt | grep iPhone | head -30
@@ -24,10 +26,11 @@ shots() {
   xcrun simctl install "$dev" "$APP"
   local docs; docs=$(xcrun simctl get_app_container "$dev" $ID data)/Documents; mkdir -p "$docs"
   [ -f Tests/Samples/person.jpg ] && cp Tests/Samples/person.jpg "$docs/sample.jpg"
+  [ -f Tests/Samples/person-mask.png ] && cp Tests/Samples/person-mask.png "$docs/mask.png"
   for s in "$@"; do
     local started=YES; [ "$s" = welcome ] && started=NO
     xcrun simctl launch --terminate-running-process "$dev" $ID -started $started -screen "$s" >/dev/null
-    sleep $([ "$s" = own ] && echo 9 || echo 3)
+    sleep 3
     xcrun simctl io "$dev" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
   done
 }

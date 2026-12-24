@@ -35,7 +35,7 @@ targets:
   PoseStencilTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [{ path: Tests, excludes: [Samples] }, { path: App/Store.storekit, buildPhase: resources }]
+    sources: [{ path: Tests, excludes: [Samples/person.jpg, Samples/CREDITS.md] }, { path: App/Store.storekit, buildPhase: resources }]
     dependencies: [{ target: PoseStencil }]
     settings:
       base: { GENERATE_INFOPLIST_FILE: YES }

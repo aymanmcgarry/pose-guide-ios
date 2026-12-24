@@ -96,6 +96,16 @@ final class OutlineTests: XCTestCase {
         }
     }
 
+    /// Uses a mask made by Apple's person finder on a Mac, because the simulator cannot run it.
+    func testRealPersonMask() throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "person-mask", withExtension: "png"), "Run scripts/mask.swift first")
+        let mask = try XCTUnwrap(CIImage(contentsOf: url))
+        let size = CGSize(width: 1000, height: 1000 * mask.extent.height / mask.extent.width)
+        let box = try OutlineMaker.trace(mask, size: size).boundingRect
+        XCTAssertGreaterThan(box.height, size.height * 0.4)
+        XCTAssertLessThan(box.width, size.width * 0.95)
+    }
+
     func testEmptyPhotoIsRefused() {
         let black = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: 400, height: 400))
         XCTAssertThrowsError(try OutlineMaker.trace(black, size: CGSize(width: 400, height: 400)))

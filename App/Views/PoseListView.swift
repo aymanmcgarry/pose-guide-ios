@@ -58,10 +58,10 @@ struct PoseListView: View {
     private var header: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                Headline("Poses", 34)
-                Spacer()
+                Headline("Poses", 32).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
                 Button(action: startPicking) {
-                    Label("My photo", systemImage: "photo").font(.strong(16)).foregroundStyle(Color.navy)
+                    HStack(spacing: 6) { Image(systemName: "photo"); Text("My photo").lineLimit(1).fixedSize() }.font(.strong(16)).foregroundStyle(Color.navy)
                         .padding(.horizontal, 12).frame(height: 44).background(.white)
                 }
                 .buttonStyle(.plain)
@@ -115,31 +115,31 @@ struct PoseListView: View {
         let look = Outfit.at(item.index), open = model.access.canUse(item.pose), standing = item.pose.h > item.pose.w * 1.7
         let left = item.index % 2 == 1
         return Button { choose(item.pose) } label: {
-            ZStack(alignment: .topLeading) {
-                look.card
-                if wide {
-                    Figure(pose: item.pose, outfit: look)
-                        .frame(width: 190, height: standing ? 320 : 180, alignment: .top)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: standing ? (left ? .topLeading : .topTrailing) : (left ? .bottomLeading : .bottomTrailing))
-                        .padding(.top, 14).padding(.horizontal, 12)
-                        .padding(.bottom, standing ? 0 : 12)
-                    Headline(item.pose.title, 32).multilineTextAlignment(left ? .trailing : .leading)
-                        .frame(width: 170, alignment: left ? .trailing : .leading)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: left ? .bottomTrailing : .bottomLeading)
-                        .padding(18)
-                } else {
-                    Figure(pose: item.pose, outfit: look)
-                        .frame(height: standing ? 236 : nil)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: standing ? .top : .bottom)
-                        .padding(.top, 46).padding(.horizontal, 14).padding(.bottom, standing ? 0 : 14)
-                    Text(item.pose.title).font(.strong(16)).multilineTextAlignment(.leading).lineLimit(2)
-                        .padding(.leading, 14).padding(.trailing, 40).padding(.top, 12)
+            look.card
+                .overlay(alignment: standing ? .top : .bottom) {
+                    if wide {
+                        Figure(pose: item.pose, outfit: look)
+                            .frame(width: 180, height: standing ? 320 : 180)
+                            .frame(maxWidth: .infinity, alignment: left ? .leading : .trailing)
+                            .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, standing ? 0 : 14)
+                    } else {
+                        Figure(pose: item.pose, outfit: look)
+                            .frame(height: standing ? 260 : 144)
+                            .padding(.horizontal, 14).padding(.top, 46).padding(.bottom, standing ? 0 : 14)
+                    }
                 }
-                if !open {
-                    Image(systemName: "lock.fill").font(.system(size: 15))
-                        .frame(maxWidth: .infinity, alignment: wide && left ? .leading : .trailing).padding(14)
+                .overlay(alignment: wide ? (left ? .bottomTrailing : .bottomLeading) : .topLeading) {
+                    if wide {
+                        Headline(item.pose.title, 32).multilineTextAlignment(left ? .trailing : .leading)
+                            .frame(width: 180, alignment: left ? .trailing : .leading).padding(18)
+                    } else {
+                        Text(item.pose.title).font(.strong(16)).multilineTextAlignment(.leading).lineLimit(2)
+                            .padding(.leading, 14).padding(.trailing, 40).padding(.top, 12)
+                    }
                 }
-            }
+                .overlay(alignment: wide && !left ? .topLeading : .topTrailing) {
+                    if !open { Image(systemName: "lock.fill").font(.system(size: 15)).padding(14) }
+                }
             .foregroundStyle(look.title)
             .frame(maxWidth: .infinity).frame(height: 210)
             .clipped()

@@ -46,47 +46,39 @@ enum OutlineMaker {
         let request = VNGeneratePersonSegmentationRequest()
         request.qualityLevel = .accurate
         request.outputPixelFormat = kCVPixelFormatType_OneComponent8
-        #if targetEnvironment(simulator)
-        request.usesCPUOnly = true
-        #endif
         try VNImageRequestHandler(cgImage: image).perform([request])
         guard let buffer = request.results?.first?.pixelBuffer else { throw OutlineError.nobody }
         return CIImage(cvPixelBuffer: buffer)
     }
 
-    /// Follows the edge of a white-on-black mask.
-    static func trace(_ mask: CIImage, size: CGSize) throws -> Path {
-        let blurred = mask.clampedToExtent().applyingGaussianBlur(sigma: 3).cropped(to: mask.extent)
-        let request = VNDetectContoursRequest()
-        request.detectsDarkOnLight = false
-        request.contrastAdjustment = 1
-        request.maximumImageDimension = 1024
-        try VNImageRequestHandler(ciImage: blurred).perform([request])
-        guard let found = request.results?.first else { throw OutlineError.nobody }
-
-        func area(_ c: VNContour) -> Double {
-            var value = 0.0
-            try? VNGeometryUtils.calculateArea(&value, for: c, orientedArea: false)
-            return value
-        }
-        let people = found.topLevelContours.map { ($0, area($0)) }.sorted { $0.1 > $1.1 }
-        guard let largest = people.first, largest.1 > 0.015 else { throw OutlineError.nobody }
-
-        var path = Path()
-        for (contour, size_) in people where size_ > max(0.01, largest.1 * 0.25) {
-            add(contour, to: &path, size: size)
-            // The gap between an arm and the body helps people match the pose.
-            for hole in contour.childContours where area(hole) > 0.002 { add(hole, to: &path, size: size) }
-        }
-        return path
+    /// Reads a white-on-black mask as gray pixels, at most `side` long, softened a little.
+    static func gray(_ mask: CIImage, side: CGFloat = 640) -> ContourTracer {
+        let k = min(1, side / max(mask.extent.width, mask.extent.height))
+        let small = mask.transformed(by: CGAffineTransform(translationX: -mask.extent.minX, y: -mask.extent.minY))
+            .transformed(by: CGAffineTransform(scaleX: k, y: k))
+        let w = max(1, Int(mask.extent.width * k)), h = max(1, Int(mask.extent.height * k))
+        let box = CGRect(x: 0, y: 0, width: w, height: h)
+        let soft = small.clampedToExtent().applyingGaussianBlur(sigma: 1.5).cropped(to: box)
+        var pixels = [UInt8](repeating: 0, count: w * h)
+        CIContext(options: [.workingColorSpace: NSNull()])
+            .render(soft, toBitmap: &pixels, rowBytes: w, bounds: box, format: .R8, colorSpace: nil)
+        return ContourTracer(pixels: pixels, width: w, height: h)
     }
 
-    private static func add(_ contour: VNContour, to path: inout Path, size: CGSize) {
-        let simple = (try? contour.polygonApproximation(epsilon: 0.0025)) ?? contour
-        let points = simple.normalizedPoints.map {
-            CGPoint(x: CGFloat($0.x) * size.width, y: (1 - CGFloat($0.y)) * size.height)
+    /// Follows the edge of a white-on-black mask.
+    static func trace(_ mask: CIImage, size: CGSize) throws -> Path {
+        let tracer = gray(mask)
+        let loops = tracer.loops()
+        let whole = CGFloat(tracer.width * tracer.height)
+        guard let largest = loops.first, largest.area > whole * 0.015 else { throw OutlineError.nobody }
+        let scale = CGAffineTransform(scaleX: size.width / CGFloat(tracer.width), y: size.height / CGFloat(tracer.height))
+            .translatedBy(x: 0.5, y: 0.5)
+        var path = Path()
+        // Everyone who is big enough, plus the gaps between arms and bodies, which help people match the pose.
+        for loop in loops where loop.area > max(whole * 0.01, largest.area * 0.25) || loop.area < -whole * 0.0012 {
+            path.addPath(smooth(ContourTracer.calm(loop.points, step: 4)).applying(scale))
         }
-        path.addPath(smooth(points))
+        return path
     }
 
     /// A closed curve through every point.
