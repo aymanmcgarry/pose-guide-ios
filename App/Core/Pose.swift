@@ -61,6 +61,21 @@ final class PathCache {
     static let shared = PathCache()
     private var store: [String: Path] = [:]
 
+    /// The line to draw over the camera. Gaps too small to be useful are left out, so the line stays clean.
+    func line(_ text: String) -> Path {
+        let key = "line" + text
+        if let hit = store[key] { return hit }
+        var made = Path()
+        for part in text.split(separator: "M") {
+            let loop = SVGPath.parse("M" + part)
+            let box = loop.boundingRect
+            if max(box.width, box.height) > Self.smallestGap { made.addPath(loop) }
+        }
+        store[key] = made
+        return made
+    }
+    static let smallestGap: CGFloat = 130
+
     func path(_ text: String) -> Path {
         if let hit = store[text] { return hit }
         let made = SVGPath.parse(text)

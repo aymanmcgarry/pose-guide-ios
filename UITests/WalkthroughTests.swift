@@ -71,7 +71,7 @@ final class WalkthroughTests: XCTestCase {
         buy.tap()
 
         // After paying, the same pose is open in the same list.
-        let open = app.buttons["Elbows on knees"]
+        let open = app.buttons["Elbows on knees"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["All 100 poses are open"].exists)
         picture("paid")
@@ -80,7 +80,9 @@ final class WalkthroughTests: XCTestCase {
         app.buttons["Moving"].tap()
         picture("list-moving")
         app.buttons["Sitting"].tap()
-        open.tap()
+        // The row behind the list has the same pose, so tap the one that can be reached.
+        let reachable = app.buttons.matching(identifier: "Elbows on knees").allElementsBoundByIndex.last { $0.isHittable }
+        try XCTUnwrap(reachable).tap()
         XCTAssertTrue(app.descendants(matching: .any)["Camera with the outline: Elbows on knees"].firstMatch.waitForExistence(timeout: 4))
         picture("camera-paid-pose")
     }

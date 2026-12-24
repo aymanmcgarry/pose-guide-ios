@@ -26,6 +26,14 @@ final class CatalogTests: XCTestCase {
         }
     }
 
+    @MainActor func testEveryPoseKeepsItsLine() {
+        for pose in PoseCatalog.shared.poses {
+            let box = PathCache.shared.line(pose.outline).boundingRect
+            XCTAssertEqual(box.width, pose.w, accuracy: 25, pose.id)
+            XCTAssertEqual(box.height, pose.h, accuracy: 25, pose.id)
+        }
+    }
+
     func testPathSurvivesSaving() {
         let text = "M10 20C30 -40 50 60 70 80L5 6Z"
         XCTAssertEqual(SVGPath.write(SVGPath.parse(text)), text)

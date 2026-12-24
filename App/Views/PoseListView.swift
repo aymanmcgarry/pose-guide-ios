@@ -24,10 +24,10 @@ struct PoseListView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if justPaid { openBanner }
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        if justPaid { openBanner }
                         if group == nil, !model.own.isEmpty { ownRows }
                         ForEach(rows, id: \.first!.pose.id) { row in rowView(row) }
                     }

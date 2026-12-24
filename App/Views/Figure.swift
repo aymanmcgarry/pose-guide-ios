@@ -49,7 +49,7 @@ struct OutlineView: View {
     var body: some View {
         Canvas { context, size in
             let move = OutlineLayout.transform(pose: pose.size, in: size, placement: placement, own: pose.isOwn)
-            let path = PathCache.shared.path(pose.outline).applying(move)
+            let path = PathCache.shared.line(pose.outline).applying(move)
             let width: CGFloat = thick ? 6.5 : 3.5
             context.stroke(path, with: .color(color.edge), style: StrokeStyle(lineWidth: width + 5, lineCap: .round, lineJoin: .round))
             context.stroke(path, with: .color(color.color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
