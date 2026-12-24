@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var paywall = false
     @State private var privacy = false
     @State private var note: String?
@@ -57,19 +58,32 @@ struct SettingsView: View {
     }
 
     private func banner(_ fill: Color, _ ink: Color, _ title: String, _ sub: String) -> some View {
-        ZStack(alignment: .trailing) {
-            fill
-            Figure(pose: model.catalog.poses[1], outfit: .at(0)).frame(height: 236).frame(height: 130, alignment: .top).padding(.trailing, 24).padding(.top, 14)
-            VStack(alignment: .leading, spacing: 8) {
-                Headline(title, 28)
-                Text(sub).font(.strong(16))
-            }.foregroundStyle(ink).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 18)
-        }.frame(height: 130).clipped()
+        VStack(alignment: .leading, spacing: 8) {
+            Headline(title, 28)
+            Text(sub).font(.strong(16)).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(ink)
+        .multilineTextAlignment(.leading)
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: 130, alignment: .leading)
+        .background(alignment: .topTrailing) {
+            // With very large text the words need the room.
+            if !textSize.isAccessibilitySize {
+                Figure(pose: model.catalog.poses[1], outfit: .at(0)).frame(height: 236).padding(.trailing, 24).padding(.top, 14)
+            }
+        }
+        .background(fill)
+        .clipped()
     }
 
     private func row(_ title: String, @ViewBuilder _ end: () -> some View) -> some View {
         VStack(spacing: 0) {
-            HStack { Text(title).font(.strong(18)); Spacer(); end() }.frame(minHeight: 60)
+            // Side by side when it fits, one above the other when the text is very large.
+            ViewThatFits(in: .horizontal) {
+                HStack { Text(title).font(.strong(18)).lineLimit(1).fixedSize(); Spacer(); end() }
+                VStack(alignment: .leading, spacing: 10) { Text(title).font(.strong(18)); end() }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+            }.frame(minHeight: 60)
             Rectangle().fill(Color.navy.opacity(0.14)).frame(height: 1)
         }.contentShape(Rectangle())
     }

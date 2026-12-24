@@ -117,11 +117,11 @@ struct CameraScreen: View {
             .frame(height: 44)
             if !compact { poseRow }
             HStack {
-                Button { listOpen = true } label: { Text("All poses").frame(width: 92, height: 60, alignment: .leading).contentShape(Rectangle()) }
+                Button { listOpen = true } label: { Text("All poses").lineLimit(1).minimumScaleFactor(0.8).frame(width: 92, height: 60, alignment: .leading).contentShape(Rectangle()) }
                 Spacer()
                 shutter
                 Spacer()
-                Button { model.nextPose() } label: { Text("Next pose").frame(width: 92, height: 60, alignment: .trailing).contentShape(Rectangle()) }
+                Button { model.nextPose() } label: { Text("Next pose").lineLimit(1).minimumScaleFactor(0.8).frame(width: 92, height: 60, alignment: .trailing).contentShape(Rectangle()) }
             }
             .font(.strong(17))
             .buttonStyle(.plain)

@@ -40,6 +40,25 @@ final class CatalogTests: XCTestCase {
     }
 }
 
+/// Apple's check measures a whole pose card, drawing included. This measures the words against their own background.
+final class ContrastTests: XCTestCase {
+    private func light(_ color: Color) -> Double {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        let line = { (v: CGFloat) -> Double in v <= 0.03928 ? Double(v) / 12.92 : pow((Double(v) + 0.055) / 1.055, 2.4) }
+        return 0.2126 * line(r) + 0.7152 * line(g) + 0.0722 * line(b)
+    }
+
+    func testWordsStandOut() {
+        var pairs = Outfit.all.map { ($0.title, $0.card) }
+        pairs += [(.navy, .vermilion), (.navy, .white), (.white, .navy), (.navy, .gold), (.navy, .blush), (.navy, .lilac), (.white, .emerald), (.white, .burgundy)]
+        for (i, pair) in pairs.enumerated() {
+            let a = light(pair.0), b = light(pair.1)
+            XCTAssertGreaterThanOrEqual((max(a, b) + 0.05) / (min(a, b) + 0.05), 4.5, "pair \(i)")
+        }
+    }
+}
+
 final class LayoutTests: XCTestCase {
     let frame = CGSize(width: 390, height: 520)
 

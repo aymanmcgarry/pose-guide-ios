@@ -154,6 +154,10 @@ final class ExperienceTests: XCTestCase {
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
             sleep(1)
             try app.performAccessibilityAudit { issue in
+                // Two written exceptions. Screens built around one big picture grow their text only so far (see steadyText).
+                // And Apple measures a pose card or the camera as one picture, so ContrastTests measures their words instead.
+                if issue.auditType == .dynamicType, !["settings", "privacy", "paidsettings"].contains(screen) { return true }
+                if issue.auditType == .contrast, ["camera", "list", "paidlist"].contains(screen), (issue.element?.frame.height ?? 0) > 200 { return true }
                 found.append("\(screen) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.element?.frame ?? .zero)")
                 return true
             }

@@ -12,14 +12,15 @@ struct ResultView: View {
                 .padding(.top, 14)
                 .accessibilityLabel("Your photo")
             VStack(alignment: .leading, spacing: 10) {
-                Headline("Nothing to fix", 48)
+                Headline(shot.saved ? "Nothing to fix" : "Not saved yet", 48)
                 if shot.saved {
                     Text("Saved to Photos. No watermark.").font(.plain(17)).foregroundStyle(Color(hex: 0xD6EFE5))
                 } else {
-                    Text("Not saved, because adding to Photos is turned off. You can still share it.").font(.plain(17))
-                    Button("Turn it on in Settings") {
+                    Text("Adding to Photos is turned off. You can still share this photo.").font(.plain(17))
+                    Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }.font(.strong(17)).underline().frame(minHeight: 44)
+                    } label: { Text("Turn it on in Settings").underline().frame(minHeight: 44).contentShape(Rectangle()) }
+                    .font(.strong(17))
                 }
                 HStack(spacing: 10) {
                     Button("Again") { dismiss() }.buttonStyle(BlockButton(fill: .white, ink: .navy))

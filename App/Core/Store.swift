@@ -41,7 +41,11 @@ final class Store {
         for await entitlement in StoreKit.Transaction.currentEntitlements {
             if case .verified(let t) = entitlement, t.productID == Self.productID, t.revocationDate == nil { owned = true }
         }
+        #if DEBUG
+        paid = owned || pretendPaid
+        #else
         paid = owned
+        #endif
     }
 
     func buy() async -> Outcome {
@@ -71,6 +75,10 @@ final class Store {
     }
 
     #if DEBUG
-    func setPaidForScreenshots() { paid = true }
+    private var pretendPaid = false
+    func setPaidForScreenshots() {
+        pretendPaid = true
+        paid = true
+    }
     #endif
 }

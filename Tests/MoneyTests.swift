@@ -81,7 +81,17 @@ import XCTest
         let failed = await store.buy()
         XCTAssertEqual(failed, .failed)
         XCTAssertFalse(store.paid)
+    }
+
+    /// Starts Apple's test shop again between the tries, because it keeps cancelling after a pretend cancel.
+    func testSecondTryWorksAfterAFailure() async throws {
+        let store = await readyStore()
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .purchase)
+        let failed = await store.buy()
+        XCTAssertEqual(failed, .failed)
         try await session.setSimulatedError(nil, forAPI: .purchase)
+        session.resetToDefaultState()
+        session.disableDialogs = true
         let bought = await store.buy()
         XCTAssertEqual(bought, .bought)
     }

@@ -19,6 +19,7 @@ final class WalkthroughTests: XCTestCase {
 
         let app = Walk.app(fresh: true)
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        app.resetAuthorizationStatus(for: .photos)
         app.launch()
         app.buttons["Open the camera"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
@@ -47,6 +48,7 @@ final class WalkthroughTests: XCTestCase {
             allow.buttons.element(boundBy: allow.buttons.count - 1).tap()
         }
         XCTAssertTrue(app.buttons["Again"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Saved to Photos. No watermark."].exists)
         picture("result")
         app.buttons["Again"].tap()
 

@@ -48,7 +48,8 @@ struct PaywallView: View {
     }
 
     private func link(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(title, action: action).font(.strong(15)).buttonStyle(.plain).frame(minHeight: 44)
+        Button(action: action) { Text(title).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+            .font(.strong(15)).buttonStyle(.plain)
     }
 
     private func finish() { bought(); dismiss() }
