@@ -1,0 +1,79 @@
+import SwiftUI
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(.sRGB, red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
+    }
+    static let cobalt = Color(hex: 0x1B3BFF)
+    static let vermilion = Color(hex: 0xFF4A1C)
+    static let emerald = Color(hex: 0x00704F)
+    static let burgundy = Color(hex: 0x6D0F33)
+    static let lilac = Color(hex: 0xCDBBFF)
+    static let blush = Color(hex: 0xFFC4BB)
+    static let gold = Color(hex: 0xFFB21A)
+    static let navy = Color(hex: 0x0B0F2E)
+    static let navyLight = Color(hex: 0x23284F)
+}
+
+extension Font {
+    static func title(_ size: CGFloat) -> Font { .custom("PSArchivo-ExtraBold", size: size, relativeTo: .largeTitle) }
+    static func strong(_ size: CGFloat) -> Font { .custom("PSArchivo-Bold", size: size, relativeTo: .body) }
+    static func plain(_ size: CGFloat) -> Font { .custom("PSArchivo-Medium", size: size, relativeTo: .body) }
+}
+
+struct Headline: View {
+    let text: String
+    let size: CGFloat
+    init(_ text: String, _ size: CGFloat) { self.text = text; self.size = size }
+    var body: some View {
+        Text(text)
+            .font(.title(size))
+            .tracking(-size * 0.03)
+            .lineSpacing(-size * 0.14)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The square-edged block button used across the app.
+struct BlockButton: ButtonStyle {
+    var fill: Color
+    var ink: Color
+    var spread = false
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack { configuration.label }
+            .font(.strong(18))
+            .foregroundStyle(ink)
+            .padding(.horizontal, 20)
+            .frame(maxWidth: .infinity, minHeight: 62)
+            .background(fill)
+            .opacity(enabled ? (configuration.isPressed ? 0.82 : 1) : 0.55)
+            .scaleEffect(configuration.isPressed && !still ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+            .contentShape(Rectangle())
+    }
+}
+
+struct IconButton: View {
+    let icon: String
+    let label: String
+    var fill: Color = .clear
+    var ink: Color = .navy
+    var round = false
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(ink)
+                .frame(width: 44, height: 44)
+                .background(fill, in: RoundedRectangle(cornerRadius: round ? 22 : 0))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}

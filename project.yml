@@ -1,0 +1,46 @@
+name: PoseStencil
+options:
+  bundleIdPrefix: app.posestencil
+  deploymentTarget: { iOS: "17.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  PoseStencil:
+    type: application
+    platform: iOS
+    sources: [{ path: App, excludes: [Store.storekit] }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.posestencil.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Pose Stencil
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: Navy }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Light
+        UIAppFonts: [PSArchivo-Medium.ttf, PSArchivo-Bold.ttf, PSArchivo-ExtraBold.ttf]
+        NSCameraUsageDescription: The camera shows the pose outline while you take the photo.
+        NSPhotoLibraryAddUsageDescription: This saves the photo you just took. The app cannot see your other photos.
+        ITSAppUsesNonExemptEncryption: false
+  PoseStencilTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [{ path: Tests, excludes: [Samples] }, { path: App/Store.storekit, buildPhase: resources }]
+    dependencies: [{ target: PoseStencil }]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES }
+schemes:
+  PoseStencil:
+    build: { targets: { PoseStencil: all, PoseStencilTests: [test] } }
+    run: { config: Debug, storeKitConfiguration: App/Store.storekit }
+    test: { config: Debug, targets: [PoseStencilTests] }

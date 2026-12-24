@@ -1,0 +1,194 @@
+import SwiftUI
+
+struct CameraScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
+    @State private var listOpen = false
+    @State private var choosingTimer = false
+    @State private var dragStart: CGSize?
+    @State private var pinchStart: CGFloat?
+
+    var body: some View {
+        @Bindable var model = model
+        GeometryReader { geo in
+            // The picture keeps the camera's own 3:4 shape, so what you line up is what you get.
+            let controls: CGFloat = geo.size.height < 700 ? 156 : 218
+            let height = min(geo.size.width * 4 / 3, geo.size.height - controls)
+            VStack(spacing: 0) {
+                viewfinder
+                    .frame(width: height * 3 / 4, height: height)
+                    .clipped()
+                    .frame(maxWidth: .infinity)
+                    .background(Color.navy)
+                panel(compact: controls < 200)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.vermilion.ignoresSafeArea(edges: .bottom))
+            }
+        }
+        .background(Color.navy.ignoresSafeArea())
+        .statusBarHidden(false)
+        .preferredColorScheme(.dark)
+        .task { await model.camera.start() }
+        .onChange(of: phase) { _, now in
+            if now == .active { Task { await model.camera.start() } } else if now == .background { model.camera.stop() }
+        }
+        .fullScreenCover(isPresented: $listOpen) { PoseListView() }
+        .fullScreenCover(item: $model.shot) { ResultView(shot: $0) }
+    }
+
+    private var viewfinder: some View {
+        GeometryReader { geo in
+            ZStack {
+                #if targetEnvironment(simulator)
+                SampleScene(pose: model.pose, placement: model.placement)
+                #else
+                CameraPreview(engine: model.camera.engine)
+                #endif
+                OutlineView(pose: model.pose, placement: model.placement, color: model.lineColor, thick: model.thickLine)
+                if let left = model.countdown {
+                    Text("\(left)").font(.title(150)).foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.35), radius: 10)
+                        .contentTransition(.numericText(countsDown: true))
+                } else if !model.hintDone {
+                    VStack {
+                        Text("Drag or pinch the outline").font(.strong(16)).foregroundStyle(Color.navy)
+                            .padding(.horizontal, 16).padding(.vertical, 12).background(.white)
+                        Spacer()
+                    }.padding(.top, 16)
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(drag(in: geo.size).simultaneously(with: pinch))
+            .onTapGesture(count: 2) { withAnimation(.easeOut(duration: 0.2)) { model.placement = Placement(flipped: model.placement.flipped) } }
+            .accessibilityElement()
+            .accessibilityLabel("Camera with the outline: \(model.pose.title)")
+            .accessibilityAdjustableAction { direction in
+                model.placement.setScale(model.placement.scale * (direction == .increment ? 1.1 : 0.9))
+            }
+        }
+    }
+
+    private func drag(in size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 4)
+            .onChanged { value in
+                let start = dragStart ?? model.placement.offset
+                dragStart = start
+                model.placement.offset = OutlineLayout.clamp(
+                    CGSize(width: start.width + value.translation.width, height: start.height + value.translation.height), in: size)
+            }
+            .onEnded { _ in dragStart = nil; model.hintDone = true }
+    }
+
+    private var pinch: some Gesture {
+        MagnifyGesture()
+            .onChanged { value in
+                let start = pinchStart ?? model.placement.scale
+                pinchStart = start
+                model.placement.setScale(start * value.magnification)
+            }
+            .onEnded { _ in pinchStart = nil; model.hintDone = true }
+    }
+
+    private func panel(compact: Bool) -> some View {
+        VStack(spacing: compact ? 6 : 10) {
+            HStack(spacing: 2) {
+                if choosingTimer {
+                    timerChoice
+                } else {
+                    Headline(model.pose.title, compact ? 22 : 26).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
+                    Spacer(minLength: 4)
+                    Button { withAnimation(.easeOut(duration: 0.15)) { choosingTimer = true } } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "timer").font(.system(size: 21, weight: .semibold))
+                            if model.timer > 0 { Text("\(model.timer)").font(.strong(16)) }
+                        }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(model.timer > 0 ? "Timer, \(model.timer) seconds" : "Timer, off")
+                    IconButton(icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", label: "Flip the outline") {
+                        model.placement.flipped.toggle()
+                    }
+                    IconButton(icon: "arrow.triangle.2.circlepath.camera", label: model.camera.front ? "Use the back camera" : "Use the front camera") {
+                        Task { await model.camera.swap() }
+                    }
+                }
+            }
+            .frame(height: 44)
+            if !compact { poseRow }
+            HStack {
+                Button { listOpen = true } label: { Text("All poses").frame(width: 92, height: 60, alignment: .leading).contentShape(Rectangle()) }
+                Spacer()
+                shutter
+                Spacer()
+                Button { model.nextPose() } label: { Text("Next pose").frame(width: 92, height: 60, alignment: .trailing).contentShape(Rectangle()) }
+            }
+            .font(.strong(17))
+            .buttonStyle(.plain)
+        }
+        .foregroundStyle(Color.navy)
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
+    }
+
+    private var timerChoice: some View {
+        HStack(spacing: 8) {
+            ForEach([0, 3, 10], id: \.self) { seconds in
+                Button {
+                    model.timer = seconds
+                    withAnimation(.easeOut(duration: 0.15)) { choosingTimer = false }
+                } label: {
+                    Text(seconds == 0 ? "No timer" : "\(seconds) seconds")
+                        .font(.strong(16))
+                        .foregroundStyle(model.timer == seconds ? Color.white : Color.navy)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(model.timer == seconds ? Color.navy : Color.white)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(model.timer == seconds ? .isSelected : [])
+            }
+        }
+    }
+
+    private var poseRow: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 6) {
+                    ForEach(Array(model.row.enumerated()), id: \.element.id) { i, pose in
+                        Button { model.select(pose) } label: {
+                            Figure(pose: pose, outfit: .at(i == 6 ? 0 : i))
+                                .padding(5)
+                                .frame(width: 52, height: 58)
+                                .background(Outfit.at(i == 6 ? 0 : i).card)
+                                .overlay { if pose == model.pose { Rectangle().strokeBorder(Color.navy, lineWidth: 4) } }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(pose.title)
+                        .accessibilityAddTraits(pose == model.pose ? .isSelected : [])
+                        .id(pose.id)
+                    }
+                }.padding(.horizontal, 20)
+            }
+            .frame(height: 58)
+            .padding(.horizontal, -20)
+            .onAppear { proxy.scrollTo(model.pose.id, anchor: .center) }
+            .onChange(of: model.pose) { _, now in withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(now.id, anchor: .center) } }
+        }
+    }
+
+    private var shutter: some View {
+        Button { Task { await model.press() } } label: {
+            ZStack {
+                Circle().fill(Color.navy)
+                Circle().fill(Color.vermilion).padding(5)
+                if model.countdown != nil {
+                    RoundedRectangle(cornerRadius: 4).fill(.white).frame(width: 28, height: 28)
+                } else {
+                    Circle().fill(.white).padding(8).opacity(model.capturing ? 0.5 : 1)
+                }
+            }.frame(width: 76, height: 76)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.impact, trigger: model.capturing) { _, now in now }
+        .accessibilityLabel(model.countdown == nil ? "Take photo" : "Stop the timer")
+    }
+}

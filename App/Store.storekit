@@ -1,0 +1,18 @@
+{
+  "identifier" : "5C1B7A10",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "14.99",
+      "familyShareable" : false,
+      "internalID" : "6A2F0C11",
+      "localizations" : [ { "description" : "All 100 poses and unlimited outlines from your photos", "displayName" : "All 100 poses", "locale" : "en_US" } ],
+      "productID" : "app.posestencil.ios.full",
+      "referenceName" : "Full set",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : { "_locale" : "en_US", "_storefront" : "USA" },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

@@ -1,0 +1,92 @@
+import SwiftUI
+
+#if targetEnvironment(simulator)
+/// The simulator has no camera, so it shows a drawn scene. This code is not part of the iPhone build.
+struct SampleScene: View {
+    let pose: Pose
+    let placement: Placement
+    var body: some View {
+        GeometryReader { geo in
+            let s = OutlineLayout.startScale(pose: pose.size, in: geo.size, own: pose.isOwn)
+            ZStack(alignment: .bottom) {
+                LinearGradient(colors: [Color(hex: 0x8FB7D9), Color(hex: 0xF3D9B8)], startPoint: .top, endPoint: .bottom)
+                Rectangle().fill(Color(hex: 0xB98F6A)).frame(height: geo.size.height * 0.2)
+                Figure(pose: pose, outfit: .at(1)).frame(width: pose.w * s, height: pose.h * s)
+                    .scaleEffect(x: placement.flipped ? -1 : 1).padding(.bottom, geo.size.height * 0.05)
+            }
+        }
+    }
+
+    @MainActor static func photo(pose: Pose, placement: Placement) async -> Data? {
+        let view = SampleScene(pose: pose, placement: Placement(flipped: placement.flipped)).frame(width: 900, height: 1200)
+        return ImageRenderer(content: view).uiImage?.jpegData(compressionQuality: 0.95)
+    }
+}
+#endif
+
+#if DEBUG
+/// Opens one screen straight away for screenshots: `-screen paywall`.
+struct ScreenshotJump: View {
+    @Environment(AppModel.self) private var model
+    private let screen = UserDefaults.standard.string(forKey: "screen")
+    @State private var open = false
+
+    var body: some View {
+        Color.clear.allowsHitTesting(false)
+            .onAppear {
+                guard let screen else { return }
+                if !["welcome", "camera"].contains(screen) { open = true }
+                if screen == "paidlist" { model.store.setPaidForScreenshots() }
+            }
+            .fullScreenCover(isPresented: $open) { content }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch screen {
+        case "list": PoseListView()
+        case "paidlist": PoseListView(justPaid: true, tapped: model.catalog.poses[11])
+        case "paywall": PaywallView {}
+        case "settings": SettingsView()
+        case "refused": RefusedView()
+        case "privacy": PrivacyView()
+        #if targetEnvironment(simulator)
+        case "result": SampleResult()
+        case "own": SampleOwn()
+        #endif
+        default: EmptyView()
+        }
+    }
+}
+
+#if targetEnvironment(simulator)
+private struct SampleResult: View {
+    @State private var shot: Shot?
+    var body: some View {
+        ZStack { if let shot { ResultView(shot: shot) } }
+            .task {
+                let pose = PoseCatalog.shared.poses[2]
+                guard let data = await SampleScene.photo(pose: pose, placement: Placement()), let image = UIImage(data: data) else { return }
+                let file = URL.temporaryDirectory.appending(path: "Photo.jpg")
+                try? data.write(to: file)
+                shot = Shot(image: image, file: file, saved: true)
+            }
+    }
+}
+
+private struct SampleOwn: View {
+    @State private var result: OutlineMaker.Result?
+    @State private var text = ""
+    var body: some View {
+        ZStack {
+            Text(text)
+            if let result { OwnOutlineView(result: result) { _ in } }
+        }
+        .task {
+            // Uses the picture a test run placed in the app's folder, if there is one.
+            let file = URL.documentsDirectory.appending(path: "sample.jpg")
+            do { result = try await OutlineMaker.make(from: Data(contentsOf: file)) } catch { text = "\(error)" }
+        }
+    }
+}
+#endif
+#endif

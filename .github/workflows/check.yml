@@ -1,0 +1,16 @@
+name: Build, test and take screenshots
+# Mac minutes are limited and shared, so this runs only when someone starts it.
+on:
+  workflow_dispatch:
+concurrency: { group: check, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results, path: out, retention-days: 7 }

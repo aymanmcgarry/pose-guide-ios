@@ -1,0 +1,152 @@
+import StoreKitTest
+import SwiftUI
+import XCTest
+@testable import PoseStencil
+
+final class CatalogTests: XCTestCase {
+    func testCountsMatchWhatWeSell() {
+        let poses = PoseCatalog.shared.poses
+        XCTAssertEqual(poses.count, 100)
+        XCTAssertEqual(Set(poses.map(\.id)).count, 100)
+        XCTAssertEqual(Set(poses.map(\.title)).count, 100)
+        XCTAssertEqual(poses.prefix(10).filter(\.free).count, 10)
+        XCTAssertEqual(poses.filter(\.free).count, 10)
+        let count = { (g: PoseGroup) in poses.filter { $0.group == g }.count }
+        XCTAssertEqual([count(.standing), count(.sitting), count(.moving), count(.two)], [46, 22, 20, 12])
+        let free = { (g: PoseGroup) in poses.filter { $0.group == g && $0.free }.count }
+        XCTAssertEqual([free(.standing), free(.sitting), free(.moving), free(.two)], [5, 2, 2, 1])
+    }
+
+    func testEveryPoseDraws() {
+        for pose in PoseCatalog.shared.poses {
+            let box = SVGPath.parse(pose.outline).boundingRect
+            XCTAssertEqual(box.width, pose.w, accuracy: 25, pose.id)
+            XCTAssertEqual(box.height, pose.h, accuracy: 25, pose.id)
+            for part in [pose.top, pose.bottom, pose.shoes, pose.hair] { XCTAssertNotNil(part, pose.id) }
+        }
+    }
+
+    func testPathSurvivesSaving() {
+        let text = "M10 20C30 -40 50 60 70 80L5 6Z"
+        XCTAssertEqual(SVGPath.write(SVGPath.parse(text)), text)
+    }
+}
+
+final class LayoutTests: XCTestCase {
+    let frame = CGSize(width: 390, height: 520)
+
+    func testEveryPoseStartsInsideTheFrame() {
+        for pose in PoseCatalog.shared.poses {
+            let move = OutlineLayout.transform(pose: pose.size, in: frame, placement: Placement(), own: false)
+            let box = CGRect(origin: .zero, size: pose.size).applying(move)
+            XCTAssertTrue(CGRect(origin: .zero, size: frame).contains(box), "\(pose.id) \(box)")
+        }
+    }
+
+    func testFlipKeepsThePlace() {
+        let size = CGSize(width: 400, height: 1100)
+        let a = CGRect(origin: .zero, size: size).applying(OutlineLayout.transform(pose: size, in: frame, placement: Placement(), own: false))
+        let b = CGRect(origin: .zero, size: size).applying(OutlineLayout.transform(pose: size, in: frame, placement: Placement(flipped: true), own: false))
+        XCTAssertEqual(a.midX, b.midX, accuracy: 0.01)
+        XCTAssertEqual(a.midY, b.midY, accuracy: 0.01)
+    }
+
+    func testPinchHasLimits() {
+        var p = Placement()
+        p.setScale(99); XCTAssertEqual(p.scale, Placement.scaleRange.upperBound)
+        p.setScale(0); XCTAssertEqual(p.scale, Placement.scaleRange.lowerBound)
+    }
+}
+
+final class AccessTests: XCTestCase {
+    func testFreeAndPaid() {
+        let poses = PoseCatalog.shared.poses
+        let free = Access(paid: false, ownOutlinesMade: 0)
+        XCTAssertEqual(poses.filter(free.canUse).count, 10)
+        XCTAssertTrue(free.canMakeOwnOutline)
+        XCTAssertFalse(Access(paid: false, ownOutlinesMade: 1).canMakeOwnOutline)
+        let paid = Access(paid: true, ownOutlinesMade: 50)
+        XCTAssertEqual(poses.filter(paid.canUse).count, 100)
+        XCTAssertTrue(paid.canMakeOwnOutline)
+    }
+}
+
+final class OutlineTests: XCTestCase {
+    /// Draws a known pose as a white shape, traces it, and checks the trace covers the same area.
+    @MainActor func testTraceFollowsAShape() throws {
+        for id in ["hip", "star", "couple"] {
+            let pose = try XCTUnwrap(PoseCatalog.shared.poses.first { $0.id == id })
+            let size = CGSize(width: 1500, height: 1500)
+            let shape = SVGPath.parse(pose.outline).applying(CGAffineTransform(translationX: 40, y: 40))
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(size: size, format: format).image { c in
+                UIColor.black.setFill(); c.fill(CGRect(origin: .zero, size: size))
+                UIColor.white.setFill(); c.cgContext.addPath(shape.cgPath); c.cgContext.fillPath(using: .evenOdd)
+            }
+            let path = try OutlineMaker.trace(XCTUnwrap(CIImage(image: image)), size: size)
+            var same = 0, total = 0
+            for x in stride(from: 10.0, to: 1500, by: 15) {
+                for y in stride(from: 10.0, to: 1500, by: 15) {
+                    let p = CGPoint(x: x, y: y), a = shape.contains(p, eoFill: true), b = path.contains(p, eoFill: true)
+                    if a || b { total += 1; if a && b { same += 1 } }
+                }
+            }
+            XCTAssertGreaterThan(Double(same) / Double(total), 0.93, id)
+        }
+    }
+
+    func testEmptyPhotoIsRefused() {
+        let black = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: 400, height: 400))
+        XCTAssertThrowsError(try OutlineMaker.trace(black, size: CGSize(width: 400, height: 400)))
+    }
+}
+
+@MainActor final class ModelTests: XCTestCase {
+    func testOwnOutlineIsKeptAndCounted() throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let file = OwnOutlines(file: URL.temporaryDirectory.appending(path: name + ".json"))
+        let model = AppModel(defaults: defaults, ownFile: file)
+        XCTAssertTrue(model.access.canMakeOwnOutline)
+        let path = Path(ellipseIn: CGRect(x: 100, y: 50, width: 200, height: 600))
+        model.keep(.init(photo: UIImage(), path: path))
+        XCTAssertFalse(model.access.canMakeOwnOutline)
+
+        let again = AppModel(defaults: defaults, ownFile: file)
+        XCTAssertEqual(again.own.count, 1)
+        XCTAssertEqual(again.pose, again.own[0])
+        XCTAssertEqual(again.row.count, 11)
+        again.delete(again.own[0])
+        XCTAssertEqual(again.pose, again.catalog.poses[0])
+        XCTAssertFalse(again.access.canMakeOwnOutline, "Deleting must not give the free one back")
+    }
+
+    func testBuyingRestoringAndRefunding() async throws {
+        let session = try SKTestSession(configurationFileNamed: "Store")
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.clearTransactions()
+        let store = Store()
+        await store.refresh()
+        XCTAssertFalse(store.paid)
+        await store.loadProduct()
+        XCTAssertEqual(store.product?.displayPrice, "$14.99")
+        let outcome = await store.buy()
+        XCTAssertEqual(outcome, .bought)
+        XCTAssertTrue(store.paid)
+
+        let nextLaunch = Store()
+        await nextLaunch.refresh()
+        XCTAssertTrue(nextLaunch.paid)
+
+        let bought = try XCTUnwrap(session.allTransactions().first)
+        try session.refundTransaction(identifier: UInt(bought.identifier))
+        for _ in 0..<20 where nextLaunch.paid {
+            try await Task.sleep(for: .milliseconds(250))
+            await nextLaunch.refresh()
+        }
+        XCTAssertFalse(nextLaunch.paid)
+    }
+}

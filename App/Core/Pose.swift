@@ -1,0 +1,70 @@
+import SwiftUI
+
+enum PoseGroup: String, Codable, CaseIterable, Identifiable {
+    case standing, sitting, moving, two
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .standing: "Standing"
+        case .sitting: "Sitting"
+        case .moving: "Moving"
+        case .two: "Two"
+        }
+    }
+}
+
+/// One pose. Built-in poses also carry colored parts. A pose made from the user's photo has only the outline.
+struct Pose: Codable, Identifiable, Hashable {
+    let id: String
+    let title: String
+    let group: PoseGroup?
+    let free: Bool
+    let w: Double
+    let h: Double
+    let outline: String
+    var top: String?
+    var bottom: String?
+    var top2: String?
+    var bottom2: String?
+    var shoes: String?
+    var hair: String?
+
+    var isOwn: Bool { group == nil }
+    var size: CGSize { CGSize(width: w, height: h) }
+
+    static func == (a: Pose, b: Pose) -> Bool { a.id == b.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
+/// The 100 built-in poses, in the order they are shown.
+struct PoseCatalog {
+    let poses: [Pose]
+    static let freeCount = 10
+
+    static let shared: PoseCatalog = {
+        guard let url = Bundle.main.url(forResource: "poses", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let poses = try? JSONDecoder().decode([Pose].self, from: data)
+        else { fatalError("poses.json is missing or damaged") }
+        return PoseCatalog(poses: poses)
+    }()
+
+    func poses(in group: PoseGroup?) -> [Pose] {
+        guard let group else { return poses }
+        return poses.filter { $0.group == group }
+    }
+}
+
+/// Parsed paths are kept, so scrolling the list stays smooth.
+@MainActor
+final class PathCache {
+    static let shared = PathCache()
+    private var store: [String: Path] = [:]
+
+    func path(_ text: String) -> Path {
+        if let hit = store[text] { return hit }
+        let made = SVGPath.parse(text)
+        store[text] = made
+        return made
+    }
+}

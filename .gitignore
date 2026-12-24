@@ -7,3 +7,7 @@ build/
 *.p12
 *.mobileprovision
 .env
+*.xcodeproj/
+App/Info.plist
+out/
+dd/
