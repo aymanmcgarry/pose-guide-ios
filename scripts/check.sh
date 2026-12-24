@@ -39,6 +39,9 @@ shots() {
 shots "$BIG" big welcome camera list paywall settings privacy refused result own paidlist paidsettings
 xcrun simctl shutdown "$BIG"
 SMALL=$(xcrun simctl create small "iPhone SE (3rd generation)" $RUNTIME 2>/dev/null) && xcrun simctl boot "$SMALL" && shots "$SMALL" small welcome camera list paywall settings result
+xcrun simctl shutdown "$SMALL"
+# iPhone apps also run on an iPad, and Apple reviews them there.
+PAD=$(xcrun simctl create pad "iPad Air 11-inch (M3)" $RUNTIME) && xcrun simctl boot "$PAD" && shots "$PAD" pad welcome camera list paywall settings refused result own
 # The real iPhone build has the camera code that the simulator leaves out.
 xcodebuild build -scheme PoseStencil -configuration Release -destination "generic/platform=iOS" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > out/device.txt 2>&1
 DEVICE=$?

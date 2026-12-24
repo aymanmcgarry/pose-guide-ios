@@ -20,7 +20,7 @@ struct SettingsView: View {
                     banner(.gold, .navy, "All 100 open", "Thank you. Nothing renews.")
                 } else {
                     Button { paywall = true } label: {
-                        banner(.burgundy, .white, "Open all 100", model.store.product.map { "\($0.displayPrice), paid once" } ?? "Paid once, yours to keep")
+                        banner(.burgundy, .white, "Open all 100", model.store.product.map { "\($0.displayPrice), paid once" } ?? "Paid once, nothing renews")
                     }.buttonStyle(.plain)
                 }
                 row("Outline color") {

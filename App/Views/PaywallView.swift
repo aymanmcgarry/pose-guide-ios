@@ -25,7 +25,7 @@ struct PaywallView: View {
                     }
                 }
                 .buttonStyle(BlockButton(fill: .gold, ink: .navy)).disabled(busy)
-                Text(note ?? "Pay once and keep them. Nothing renews. The gold ones are free either way.")
+                Text(note ?? "One payment, nothing renews. You get a license to use the poses, under the Terms below. The gold ones stay free.")
                     .font(note == nil ? .plain(14) : .strong(15))
                 HStack {
                     link("Not now") { dismiss() }
