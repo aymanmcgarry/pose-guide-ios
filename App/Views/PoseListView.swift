@@ -89,12 +89,12 @@ struct PoseListView: View {
 
     private func tabButton(_ title: String, _ value: Tab) -> some View {
         Button { tab = value } label: {
-            Text(title).font(tab == value ? .strong(17) : .plain(17)).opacity(tab == value ? 1 : 0.78)
+            Text(title.local).font(tab == value ? .strong(17) : .plain(17)).opacity(tab == value ? 1 : 0.78)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(value == .group(.two) ? "Two people" : value == .new ? "New each month" : title)
+        .accessibilityLabel(value == .group(.two) ? "Two people".local : value == .new ? "New each month".local : title.local)
         .accessibilityAddTraits(tab == value ? .isSelected : [])
     }
 
@@ -149,7 +149,7 @@ struct PoseListView: View {
                         Headline(item.pose.title, 32).multilineTextAlignment(left ? .trailing : .leading)
                             .frame(width: 180, alignment: left ? .trailing : .leading).padding(18)
                     } else {
-                        Text(item.pose.title).font(.strong(16)).multilineTextAlignment(.leading).lineLimit(2)
+                        Text(item.pose.title.local).font(.strong(16)).multilineTextAlignment(.leading).lineLimit(2)
                             .padding(.leading, 14).padding(.trailing, 40).padding(.top, 12)
                     }
                 }
@@ -163,13 +163,13 @@ struct PoseListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(item.pose.title + (open ? "" : ", locked"))
+        .accessibilityLabel(open ? item.pose.title.local : String(localized: "\(item.pose.title.local), locked"))
     }
 
     /// What came this month and before, then what is on its way.
     @ViewBuilder private var newPoses: some View {
         ForEach(model.released.reversed()) { drop in
-            dropTitle(drop.id == model.released.last?.id ? "New in \(drop.monthName)" : drop.monthName, drop.theme)
+            dropTitle(drop.id == model.released.last?.id ? String(localized: "New in \(drop.monthName)") : drop.monthName, drop.theme)
             ForEach(rows(of: drop.poses), id: \.first!.pose.id) { row in rowView(row) }
         }
         ForEach(Array(model.coming.enumerated()), id: \.element.id) { i, drop in
@@ -216,7 +216,7 @@ struct PoseListView: View {
                 ForEach(Array(model.own.enumerated()), id: \.element.id) { i, pose in
                     Button { choose(pose) } label: {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(pose.title).font(.strong(15)).foregroundStyle(Color.navy)
+                            Text(pose.title.local).font(.strong(15)).foregroundStyle(Color.navy)
                             Figure(pose: pose, outfit: .at(i % 2 == 0 ? 0 : 5)).frame(maxWidth: .infinity, maxHeight: .infinity)
                         }.padding(12).frame(width: 140, height: 170).background(i % 2 == 0 ? Color.white : Color.blush)
                     }

@@ -39,7 +39,7 @@ struct Headline: View {
     let size: CGFloat
     init(_ text: String, _ size: CGFloat) { self.text = text; self.size = size }
     var body: some View {
-        Text(text)
+        Text(text.local)
             .font(.title(size))
             .tracking(-size * 0.03)
             .lineSpacing(-size * 0.14)
@@ -87,6 +87,12 @@ struct IconButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(label.local)
     }
+}
+
+extension String {
+    /// The same words in the language of the app. Used for text that is kept in a variable or in the pose files,
+    /// which SwiftUI does not look up by itself.
+    var local: String { Bundle.main.localizedString(forKey: self, value: nil, table: nil) }
 }

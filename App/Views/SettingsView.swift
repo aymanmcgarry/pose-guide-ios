@@ -23,7 +23,7 @@ struct SettingsView: View {
                     banner(.gold, .navy, "Every pose is open", planLine)
                 } else {
                     Button { paywall = true } label: {
-                        banner(.burgundy, .white, "Open every pose", model.store.product.map { "\($0.displayPrice) a month" } ?? "A monthly plan")
+                        banner(.burgundy, .white, "Open every pose", model.store.product.map { String(localized: "\($0.displayPrice) a month") } ?? "A monthly plan")
                     }.buttonStyle(.plain)
                 }
                 if !model.store.paid, model.store.plan == .paymentProblem {
@@ -41,7 +41,7 @@ struct SettingsView: View {
                                     .frame(width: 44, height: 44)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(choice.rawValue.capitalized)
+                            .accessibilityLabel(choice.rawValue.capitalized.local)
                             .accessibilityAddTraits(model.lineColor == choice ? .isSelected : [])
                         }
                     }
@@ -54,7 +54,7 @@ struct SettingsView: View {
                 Button { privacy = true } label: { row("Privacy") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
                 Link(destination: Web.help) { row("Help") { Image(systemName: "arrow.up.right") } }
                 Link(destination: Web.terms) { row("Terms") { Image(systemName: "arrow.up.right") } }
-                Text(note ?? "Your photos never leave this iPhone. We do not collect anything.")
+                Text((note ?? "Your photos never leave this iPhone. We do not collect anything.").local)
                     .font(note == nil ? .plain(16) : .strong(16)).padding(.top, 22)
             }
             .padding(24)
@@ -70,7 +70,7 @@ struct SettingsView: View {
     private func banner(_ fill: Color, _ ink: Color, _ title: String, _ sub: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Headline(title, 28)
-            Text(sub).font(.strong(16)).fixedSize(horizontal: false, vertical: true)
+            Text(sub.local).font(.strong(16)).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(ink)
         .multilineTextAlignment(.leading)
@@ -90,8 +90,8 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             // Side by side when it fits, one above the other when the text is very large.
             ViewThatFits(in: .horizontal) {
-                HStack { Text(title).font(.strong(18)).lineLimit(1).fixedSize(); Spacer(); end() }
-                VStack(alignment: .leading, spacing: 10) { Text(title).font(.strong(18)); end() }
+                HStack { Text(title.local).font(.strong(18)).lineLimit(1).fixedSize(); Spacer(); end() }
+                VStack(alignment: .leading, spacing: 10) { Text(title.local).font(.strong(18)); end() }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
             }.frame(minHeight: 60)
             Rectangle().fill(Color.navy.opacity(0.14)).frame(height: 1)
@@ -99,10 +99,10 @@ struct SettingsView: View {
     }
 
     private var planLine: String {
-        let day = { (date: Date) in date.formatted(.dateTime.month(.wide).day()) }
+        let day = { (date: Date) in date.formatted(MonthlyDrop.style.month(.wide).day()) }
         return switch model.store.plan {
-        case .renews(let date): "Renews \(day(date))"
-        case .ends(let date): "Cancelled. Open until \(day(date))"
+        case .renews(let date): String(localized: "Renews \(day(date))")
+        case .ends(let date): String(localized: "Cancelled. Open until \(day(date))")
         case .paymentProblem: "The last payment failed. Check it under Manage subscription."
         case .none, .ended: "Thank you"
         }
@@ -127,8 +127,8 @@ struct PrivacyView: View {
                 HStack { Headline("Privacy", 34); Spacer(); IconButton(icon: "xmark", label: "Close", fill: Color(hex: 0xE9EAF4)) { dismiss() } }
                 ForEach(points, id: \.0) { point in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(point.0).font(.strong(19)).accessibilityAddTraits(.isHeader)
-                        Text(point.1).font(.plain(17)).lineSpacing(3)
+                        Text(point.0.local).font(.strong(19)).accessibilityAddTraits(.isHeader)
+                        Text(point.1.local).font(.plain(17)).lineSpacing(3)
                     }
                 }
                 Link(destination: Web.privacy) { Text("Read the full privacy policy").font(.strong(17)).underline().frame(minHeight: 44) }
