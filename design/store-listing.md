@@ -1,7 +1,7 @@
 # App Store listing draft
 
 **Title:** Pose Stencil: Photo Pose Guide
-**Subtitle:** Outlines for better photos
+**Subtitle:** Camera with outlines to match
 
 These two and the search words are settled for each country before the first submission, from that country's own App Store.
 The first real update adds Spanish (Mexico), Portuguese (Brazil) and Japanese.
