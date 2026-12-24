@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct ResultView: View {
@@ -5,6 +6,7 @@ struct ResultView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.requestReview) private var requestReview
     @State private var paywall = false
     @State private var leaving = false
 
@@ -15,9 +17,11 @@ struct ResultView: View {
                 .padding(.top, 14)
                 .accessibilityLabel("Your photo")
             VStack(alignment: .leading, spacing: 10) {
-                Headline(shot.saved ? "Nothing to fix" : "Not saved yet", 48)
+                Headline(shot.saved ? "Nothing to fix" : shot.outcome == .asking ? "Ready to save" : "Not saved yet", 48)
                 if shot.saved {
                     Text("Saved to Photos. No watermark.").font(.plain(17)).foregroundStyle(Color(hex: 0xD6EFE5))
+                } else if shot.outcome == .asking {
+                    Text("Your iPhone asks next if the app may add photos. It cannot see your other photos.").font(.plain(17))
                 } else if shot.outcome == .failed {
                     Text("The photo could not be saved. Check that your iPhone has free space.").font(.plain(17))
                     Button { Task { await model.save(shot) } } label: {
@@ -30,12 +34,17 @@ struct ResultView: View {
                     } label: { Text("Turn it on in Settings").underline().frame(minHeight: 44).contentShape(Rectangle()) }
                     .font(.strong(17))
                 }
-                HStack(spacing: 10) {
-                    Button("Again") {
-                        if model.shouldShowPrice(after: shot) { paywall = true } else if shot.outcome == .failed { leaving = true } else { close() }
-                    }.buttonStyle(BlockButton(fill: .white, ink: .navy))
-                    share.buttonStyle(BlockButton(fill: .navy, ink: .white)).frame(width: 136)
-                }.padding(.top, 8)
+                if shot.outcome == .asking {
+                    Button("Continue") { Task { await model.save(shot) } }
+                        .buttonStyle(BlockButton(fill: .white, ink: .navy)).padding(.top, 8)
+                } else {
+                    HStack(spacing: 10) {
+                        Button("Again") {
+                            if model.shouldShowPrice(after: shot) { paywall = true } else if shot.outcome == .failed { leaving = true } else { close() }
+                        }.buttonStyle(BlockButton(fill: .white, ink: .navy))
+                        share.buttonStyle(BlockButton(fill: .navy, ink: .white)).frame(width: 136)
+                    }.padding(.top, 8)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, 22).padding(.bottom, 12)
@@ -46,6 +55,14 @@ struct ResultView: View {
         .preferredColorScheme(.dark)
         .steadyText()
         .fullScreenCover(isPresented: $paywall) { PaywallView {} }
+        .task {
+            // A moment to look at the photo first. Tapping Again before that leaves the question for the next photo.
+            guard model.shouldAskRating(after: shot) else { return }
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, !paywall else { return }
+            model.askedRating = true
+            requestReview()
+        }
         .confirmationDialog("This photo is not saved.", isPresented: $leaving, titleVisibility: .visible) {
             Button("Delete photo", role: .destructive) { close() }
             Button("Keep it", role: .cancel) {}

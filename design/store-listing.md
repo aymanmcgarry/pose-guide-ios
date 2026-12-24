@@ -39,7 +39,8 @@ Privacy: https://jobcatcherapp.com/privacy/pose-stencil
 - No account, no server and no outside code.
 - Outlines the user makes can be sent as files or deleted, free, in Settings > My outlines (shown once there is one).
 - Feedback goes to our website: Settings > Send feedback.
-- The app asks for two permissions: the camera, right after a tap on Open the camera, and adding photos, at the first photo. Both can be refused and the app still works.
+- The app asks for two permissions, each after our own screen with a Continue button: the camera, on the first screen, and adding photos, after the first photo. Both can be refused and the app still works.
+- Apple's rating question comes up once, after the fifth saved photo, and never together with the paid screen.
 
 The price is set in App Store Connect and is not written here, because it differs by country.
 

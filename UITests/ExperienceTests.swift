@@ -7,7 +7,7 @@ final class ExperienceTests: XCTestCase {
     @MainActor func testClosingTheAppKeepsThePlace() throws {
         let app = Walk.app(fresh: true)
         app.launch()
-        app.buttons["Open the camera"].tap()
+        app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Next pose"].waitForExistence(timeout: 8))
         app.buttons["Next pose"].tap()
         app.buttons["Next pose"].tap()
@@ -21,14 +21,14 @@ final class ExperienceTests: XCTestCase {
         again.launch()
         // No welcome screen a second time, and the same pose and timer.
         XCTAssertTrue(again.buttons["Timer, 10 seconds"].waitForExistence(timeout: 8))
-        XCTAssertFalse(again.buttons["Open the camera"].exists)
+        XCTAssertFalse(again.buttons["Continue"].exists)
         XCTAssertTrue(again.descendants(matching: .any)["Camera with the outline: Walking"].firstMatch.exists)
     }
 
     @MainActor func testDoubleTapTakesOnePhotoAndKeepsTheTimer() throws {
         let app = Walk.app(fresh: true, ["-timer", "3"])
         app.launch()
-        app.buttons["Open the camera"].tap()
+        app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
         app.buttons["Take photo"].doubleTap()
         XCTAssertTrue(app.buttons["Stop the timer"].waitForExistence(timeout: 2))
@@ -52,12 +52,11 @@ final class ExperienceTests: XCTestCase {
         let app = Walk.app(fresh: true)
         app.resetAuthorizationStatus(for: .photos)
         app.launch()
-        app.buttons["Open the camera"].tap()
+        app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
         app.buttons["Take photo"].tap()
-        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        XCTAssertTrue(ask.waitForExistence(timeout: 12))
-        ask.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.staticTexts["Ready to save"].waitForExistence(timeout: 12), "Our own step comes before Apple's question")
+        app.answerPhotoQuestion(allow: false)
         XCTAssertTrue(app.buttons["Turn it on in Settings"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Share"].exists)
         Walk.picture("not-saved")
@@ -71,16 +70,33 @@ final class ExperienceTests: XCTestCase {
         app.resetAuthorizationStatus(for: .photos)
         let start = Date()
         app.launch()
-        app.buttons["Open the camera"].tap()
+        app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
         app.buttons["Next pose"].tap()
         app.buttons["Take photo"].tap()
-        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        if ask.waitForExistence(timeout: 12) { ask.buttons.element(boundBy: ask.buttons.count - 1).tap() }
+        app.answerPhotoQuestion(allow: true)
         XCTAssertTrue(app.staticTexts["Saved to Photos. No watermark."].waitForExistence(timeout: 10))
         let seconds = Date().timeIntervalSince(start)
         print("RANDOM first photo after \(Int(seconds)) seconds")
         XCTAssertLessThan(seconds, 120)
+    }
+
+    /// Apple's rating question: not after the fourth saved photo, once after the fifth.
+    @MainActor func testRatingQuestionComesOnceAfterTheFifthPhoto() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-sawPrice", "YES", "-savedPhotos", "3"], rating: true)
+        app.launch()
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").staticTexts.matching(NSPredicate(format: "label CONTAINS 'Enjoying'")).firstMatch
+        let inside = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Enjoying'")).firstMatch
+        for photo in 4...5 {
+            XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+            app.buttons["Take photo"].tap()
+            if photo == 4 { app.answerPhotoQuestion(allow: true) }
+            XCTAssertTrue(app.staticTexts["Saved to Photos. No watermark."].waitForExistence(timeout: 12))
+            sleep(5)
+            Walk.picture("rating-\(photo)")
+            XCTAssertEqual(question.exists || inside.exists, photo == 5)
+            if photo == 4 { app.buttons["Again"].tap() }
+        }
     }
 
     /// The phone is full, then the app is closed. The photo is still there at the next start, and saves once there is room.
@@ -99,8 +115,7 @@ final class ExperienceTests: XCTestCase {
 
         let again = Walk.app(["-started", "YES"])
         again.launch()
-        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        if ask.waitForExistence(timeout: 5) { ask.buttons.element(boundBy: ask.buttons.count - 1).tap() }
+        again.answerPhotoQuestion(allow: true)
         XCTAssertTrue(again.staticTexts["Saved to Photos. No watermark."].waitForExistence(timeout: 10))
         again.terminate()
 
@@ -288,12 +303,12 @@ final class ExperienceTests: XCTestCase {
 
     /// The waiting languages, on every screen. Only the languages build has them.
     @MainActor func testEveryLanguage() throws {
-        let words = ["es-MX": "Abrir la cámara", "pt-BR": "Abrir a câmera", "ja": "カメラを開く", "de": "Kamera öffnen", "fr": "Ouvrir l’appareil photo",
-                     "es": "Abrir la cámara", "it": "Apri la fotocamera", "ko": "카메라 열기", "zh-Hant": "打開相機"]
+        let words = ["es-MX": "Continuar", "pt-BR": "Continuar", "ja": "続ける", "de": "Weiter", "fr": "Continuer",
+                     "es": "Continuar", "it": "Continua", "ko": "계속", "zh-Hant": "繼續"]
         let countries = ["ja": "ja_JP", "de": "de_DE", "fr": "fr_FR", "es": "es_ES", "it": "it_IT", "ko": "ko_KR", "zh-Hant": "zh_TW", "es-MX": "es_MX", "pt-BR": "pt_BR"]
         try XCTSkipUnless(ProcessInfo.processInfo.environment["LANGUAGES"] == "1", "Only in the languages build")
         for (language, open) in words {
-            for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings", "outlines"] {
+            for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "asking", "result", "own", "paidlist", "paidsettings", "outlines"] {
                 let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-AppleLanguages", "(\(language))", "-AppleLocale", countries[language]!], updated: screen == "new")
                 app.launch()
                 XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
@@ -306,7 +321,7 @@ final class ExperienceTests: XCTestCase {
 
     /// Every text twice as long, the way Apple suggests testing for other languages. Text that is not doubled cannot be translated.
     @MainActor func testLongerLanguages() throws {
-        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "result", "own", "outlines"] {
+        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "asking", "result", "own", "outlines"] {
             let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-NSDoubleLocalizedStrings", "YES"], updated: screen == "new")
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
@@ -319,7 +334,7 @@ final class ExperienceTests: XCTestCase {
     @MainActor func testAppleAccessibilityCheck() throws {
         continueAfterFailure = true
         var found: [String] = []
-        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings", "outlines"] {
+        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "asking", "result", "own", "paidlist", "paidsettings", "outlines"] {
             let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen], updated: screen == "new")
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))

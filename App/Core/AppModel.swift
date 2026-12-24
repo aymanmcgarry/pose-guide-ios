@@ -50,12 +50,16 @@ final class AppModel {
     var countdown: Int?
     var problem: String?
     private(set) var capturing = false
+    private var saving = false
     private var countdownStart = Date.distantPast
 
     var started: Bool { didSet { defaults.set(started, forKey: "started") } }
     var hintDone: Bool { didSet { defaults.set(hintDone, forKey: "hintDone") } }
     /// The paid screen comes up by itself once ever. Opening it from a locked pose counts too.
     var sawPrice: Bool { didSet { defaults.set(sawPrice, forKey: "sawPrice") } }
+    /// Apple's rating question comes up once, after the fifth saved photo.
+    var askedRating: Bool { didSet { defaults.set(askedRating, forKey: "askedRating") } }
+    private(set) var savedPhotos: Int { didSet { defaults.set(savedPhotos, forKey: "savedPhotos") } }
     var timer: Int { didSet { defaults.set(timer, forKey: "timer") } }
     var lineColor: LineColor { didSet { defaults.set(lineColor.rawValue, forKey: "lineColor") } }
     var thickLine: Bool { didSet { defaults.set(thickLine, forKey: "thickLine") } }
@@ -74,6 +78,8 @@ final class AppModel {
         started = defaults.bool(forKey: "started")
         hintDone = defaults.bool(forKey: "hintDone")
         sawPrice = defaults.bool(forKey: "sawPrice")
+        askedRating = defaults.bool(forKey: "askedRating")
+        savedPhotos = defaults.integer(forKey: "savedPhotos")
         timer = defaults.integer(forKey: "timer")
         lineColor = LineColor(rawValue: defaults.string(forKey: "lineColor") ?? "") ?? .orange
         thickLine = defaults.object(forKey: "thickLine") as? Bool ?? true
@@ -91,6 +97,11 @@ final class AppModel {
 
     /// After the first photo that was taken and saved, and only when Apple's price is there to show.
     func shouldShowPrice(after shot: Shot) -> Bool { shot.saved && !sawPrice && !store.paid && store.product != nil }
+
+    /// Never on a photo that was not saved, and never on the one that brings up the paid screen.
+    func shouldAskRating(after shot: Shot) -> Bool {
+        shot.saved && savedPhotos >= 5 && !askedRating && !shouldShowPrice(after: shot)
+    }
 
     func select(_ next: Pose) {
         pose = next
@@ -160,13 +171,19 @@ final class AppModel {
     }
 
     private func show(_ image: UIImage, data: Data, file: URL?) async {
-        let next = Shot(image: image, file: file, outcome: .failed, data: data)
-        await save(next)
+        // The photo comes first. Apple's question waits until the person has seen it and tapped Continue.
+        let next = Shot(image: image, file: file, outcome: PhotoSaver.mustAsk ? .asking : .failed, data: data)
+        if next.outcome != .asking { await save(next) }
         shot = next
     }
 
     func save(_ target: Shot) async {
+        // A double tap must not put the photo in Photos twice.
+        guard !saving, !target.saved else { return }
+        saving = true
+        defer { saving = false }
         target.outcome = await PhotoSaver.save(target.data)
+        if target.saved { savedPhotos += 1 }
         if target.saved, let file = target.file { target.file = waiting.release(file) }
     }
 

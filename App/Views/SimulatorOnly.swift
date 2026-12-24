@@ -62,7 +62,8 @@ struct ScreenshotJump: View {
         case "privacy": PrivacyView()
         case "outlines": MyOutlinesView().onAppear { model.addOutlinesForScreenshots() }
         #if targetEnvironment(simulator)
-        case "result": SampleResult()
+        case "result": SampleResult(outcome: .saved)
+        case "asking": SampleResult(outcome: .asking)
         case "own": SampleOwn()
         #endif
         default: EmptyView()
@@ -72,6 +73,7 @@ struct ScreenshotJump: View {
 
 #if targetEnvironment(simulator)
 private struct SampleResult: View {
+    let outcome: PhotoSaver.Outcome
     @State private var shot: Shot?
     var body: some View {
         ZStack { if let shot { ResultView(shot: shot) } }
@@ -80,7 +82,7 @@ private struct SampleResult: View {
                 guard let data = await SampleScene.photo(pose: pose, placement: Placement()), let image = UIImage(data: data) else { return }
                 let file = URL.temporaryDirectory.appending(path: "Photo.jpg")
                 try? data.write(to: file)
-                shot = Shot(image: image, file: file, outcome: .saved)
+                shot = Shot(image: image, file: file, outcome: outcome)
             }
     }
 }

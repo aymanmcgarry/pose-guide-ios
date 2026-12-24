@@ -16,13 +16,15 @@ struct WelcomeView: View {
                 Headline("Stand like you mean it", 46)
                 Text("Match the outline and shoot. 10 poses are free, with no account.")
                     .font(.plain(17)).foregroundStyle(Color(hex: 0xD5D8F5))
+                Text("The outline sits on your camera, so your iPhone asks about the camera next.")
+                    .font(.plain(17)).foregroundStyle(Color(hex: 0xD5D8F5))
                 Button {
                     Task {
                         await model.camera.ask()
                         model.started = true
                     }
                 } label: {
-                    Text("Open the camera")
+                    Text("Continue")
                     Spacer()
                     Image(systemName: "arrow.right")
                 }

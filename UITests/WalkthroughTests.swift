@@ -21,7 +21,7 @@ final class WalkthroughTests: XCTestCase {
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app.resetAuthorizationStatus(for: .photos)
         app.launch()
-        app.buttons["Open the camera"].tap()
+        app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
 
         // Choose another pose from the row, move it, flip it, set a timer.
@@ -41,7 +41,11 @@ final class WalkthroughTests: XCTestCase {
         XCTAssertTrue(app.buttons["Stop the timer"].waitForExistence(timeout: 2))
         picture("countdown")
 
-        // The first photo asks for permission to save.
+        // The first photo is shown, then our own step, then Apple's question.
+        if app.buttons["Continue"].waitForExistence(timeout: 12) {
+            picture("before-saving")
+            app.buttons["Continue"].doubleTap()
+        }
         let allow = system.alerts.firstMatch
         if allow.waitForExistence(timeout: 12) {
             picture("save-question")

@@ -90,7 +90,10 @@
 "Read the full privacy policy" = "Lire toute la politique de confidentialité";
 "Stand like you mean it" = "Posez avec assurance";
 "Match the outline and shoot. 10 poses are free, with no account." = "Suivez le contour et déclenchez. 10 poses gratuites, sans compte.";
-"Open the camera" = "Ouvrir l’appareil photo";
+"Continue" = "Continuer";
+"Ready to save" = "Prête à enregistrer";
+"Your iPhone asks next if the app may add photos. It cannot see your other photos." = "Votre iPhone va demander si l’app peut ajouter des photos. Elle ne peut pas voir vos autres photos.";
+"The outline sits on your camera, so your iPhone asks about the camera next." = "Le contour s’affiche sur l’appareil photo, votre iPhone va donc vous demander l’accès.";
 "The camera is turned off" = "L’appareil photo est désactivé";
 "The app needs it to show the outline over your friend." = "L’app en a besoin pour afficher le contour sur la personne.";
 "Browse poses instead" = "Voir plutôt les poses";

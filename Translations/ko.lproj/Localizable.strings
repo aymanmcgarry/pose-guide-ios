@@ -90,7 +90,10 @@
 "Read the full privacy policy" = "개인정보 처리방침 전문 읽기";
 "Stand like you mean it" = "자신 있게 포즈";
 "Match the outline and shoot. 10 poses are free, with no account." = "윤곽선에 맞춰 찍으세요. 포즈 10개 무료, 계정 필요 없음.";
-"Open the camera" = "카메라 열기";
+"Continue" = "계속";
+"Ready to save" = "저장할 준비 완료";
+"Your iPhone asks next if the app may add photos. It cannot see your other photos." = "이제 앱이 사진을 추가해도 되는지 iPhone이 물어봐요. 앱은 다른 사진을 볼 수 없어요.";
+"The outline sits on your camera, so your iPhone asks about the camera next." = "윤곽선이 카메라 위에 표시되므로 이제 iPhone이 카메라 사용을 물어봐요.";
 "The camera is turned off" = "카메라가 꺼져 있어요";
 "The app needs it to show the outline over your friend." = "상대방 위에 윤곽선을 보여 주려면 카메라가 필요해요.";
 "Browse poses instead" = "포즈 둘러보기";

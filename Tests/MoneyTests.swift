@@ -229,6 +229,23 @@ import XCTest
         XCTAssertFalse(nextLaunch.shouldShowPrice(after: photo(true)), "Already pays")
     }
 
+    func testRatingQuestionNeedsFiveSavedPhotosAndComesOnce() throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let own = OwnOutlines(file: .temporaryDirectory.appending(path: name + ".json"))
+        let photo = { (outcome: PhotoSaver.Outcome) in Shot(image: UIImage(), file: nil, outcome: outcome) }
+        defaults.set(4, forKey: "savedPhotos")
+        XCTAssertFalse(AppModel(defaults: defaults, ownFile: own).shouldAskRating(after: photo(.saved)))
+        defaults.set(5, forKey: "savedPhotos")
+        let model = AppModel(defaults: defaults, ownFile: own)
+        XCTAssertFalse(model.shouldAskRating(after: photo(.refused)))
+        XCTAssertFalse(model.shouldAskRating(after: photo(.asking)))
+        XCTAssertTrue(model.shouldAskRating(after: photo(.saved)))
+        model.askedRating = true
+        XCTAssertFalse(AppModel(defaults: defaults, ownFile: own).shouldAskRating(after: photo(.saved)), "Once")
+    }
+
     func testRefundKeepsOwnOutlines() async throws {
         let name = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

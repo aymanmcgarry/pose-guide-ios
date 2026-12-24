@@ -90,7 +90,10 @@
 "Read the full privacy policy" = "Vollständige Datenschutzerklärung lesen";
 "Stand like you mean it" = "Steh da, als wär’s Absicht";
 "Match the outline and shoot. 10 poses are free, with no account." = "Umriss treffen und abdrücken. 10 Posen kostenlos, ohne Konto.";
-"Open the camera" = "Kamera öffnen";
+"Continue" = "Weiter";
+"Ready to save" = "Bereit zum Sichern";
+"Your iPhone asks next if the app may add photos. It cannot see your other photos." = "Dein iPhone fragt gleich, ob die App Fotos hinzufügen darf. Deine anderen Fotos kann sie nicht sehen.";
+"The outline sits on your camera, so your iPhone asks about the camera next." = "Der Umriss liegt über dem Kamerabild, darum fragt dein iPhone gleich nach der Kamera.";
 "The camera is turned off" = "Die Kamera ist ausgeschaltet";
 "The app needs it to show the outline over your friend." = "Die App braucht sie, um den Umriss über der Person zu zeigen.";
 "Browse poses instead" = "Lieber Posen ansehen";

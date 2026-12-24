@@ -55,7 +55,7 @@ shots() {
     xcrun simctl io "$DEV" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
   done
 }
-ALL="welcome camera list new paywall settings privacy refused result own paidlist paidsettings outlines"
+ALL="welcome camera list new paywall settings privacy refused asking result own paidlist paidsettings outlines"
 WALK=PoseStencilUITests/WalkthroughTests
 export TEST_RUNNER_RANDOM_SECONDS=${RANDOM_TAPS:-0}
 

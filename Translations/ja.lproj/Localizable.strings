@@ -91,7 +91,10 @@
 "Read the full privacy policy" = "プライバシーポリシーの全文を読む";
 "Stand like you mean it" = "立ち姿で、決まる。";
 "Match the outline and shoot. 10 poses are free, with no account." = "輪郭に合わせて撮るだけ。10ポーズ無料、登録不要。";
-"Open the camera" = "カメラを開く";
+"Continue" = "続ける";
+"Ready to save" = "保存できます";
+"Your iPhone asks next if the app may add photos. It cannot see your other photos." = "次に、アプリが写真を追加してよいかiPhoneが確認します。ほかの写真を見ることはできません。";
+"The outline sits on your camera, so your iPhone asks about the camera next." = "輪郭をカメラに重ねるため、次にiPhoneがカメラの使用を確認します。";
 "The camera is turned off" = "カメラがオフです";
 "The app needs it to show the outline over your friend." = "相手の上に輪郭を表示するために必要です。";
 "Browse poses instead" = "ポーズを見る";

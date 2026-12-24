@@ -1,7 +1,15 @@
 import Photos
 
 enum PhotoSaver {
-    enum Outcome { case saved, refused, failed }
+    enum Outcome { case asking, saved, refused, failed }
+
+    /// True until the person has answered Apple's question about adding photos.
+    static var mustAsk: Bool {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "saving") == "full" { return false }
+        #endif
+        return PHPhotoLibrary.authorizationStatus(for: .addOnly) == .notDetermined
+    }
 
     /// Asks only for permission to add. The app can never read the user's photos.
     static func save(_ data: Data) async -> Outcome {

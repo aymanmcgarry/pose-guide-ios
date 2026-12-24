@@ -90,7 +90,10 @@
 "Read the full privacy policy" = "閱讀完整的隱私權政策";
 "Stand like you mean it" = "自信站好，拍";
 "Match the outline and shoot. 10 poses are free, with no account." = "對準輪廓就拍。10 個姿勢免費，不需要帳號。";
-"Open the camera" = "打開相機";
+"Continue" = "繼續";
+"Ready to save" = "可以儲存了";
+"Your iPhone asks next if the app may add photos. It cannot see your other photos." = "接下來 iPhone 會詢問 App 能否加入照片。App 看不到你的其他照片。";
+"The outline sits on your camera, so your iPhone asks about the camera next." = "輪廓會顯示在相機畫面上，所以接下來 iPhone 會詢問相機權限。";
 "The camera is turned off" = "相機已關閉";
 "The app needs it to show the outline over your friend." = "App 需要相機，才能在對方身上顯示輪廓。";
 "Browse poses instead" = "先看看姿勢";

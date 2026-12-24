@@ -15,9 +15,9 @@ enum Walk {
         try? text.write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
     }
 
-    @MainActor static func app(fresh: Bool = false, _ more: [String] = [], updated: Bool = false) -> XCUIApplication {
+    @MainActor static func app(fresh: Bool = false, _ more: [String] = [], updated: Bool = false, rating: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = (fresh ? ["-fresh", "YES"] : []) + more
+        app.launchArguments = (fresh ? ["-fresh", "YES"] : []) + (rating ? [] : ["-askedRating", "YES"]) + more
         app.launchEnvironment["SAMPLES"] = samples
         if updated { app.launchEnvironment["NEXT_POSES"] = URL(fileURLWithPath: samples + "/../../next-poses").standardized.path }
         return app
@@ -25,6 +25,15 @@ enum Walk {
 }
 
 extension XCUIApplication {
+    /// After the first photo: our own step, then Apple's question.
+    @MainActor func answerPhotoQuestion(allow: Bool) {
+        guard buttons["Continue"].waitForExistence(timeout: 12) else { return }
+        Walk.picture("before-saving")
+        buttons["Continue"].tap()
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if ask.waitForExistence(timeout: 12) { ask.buttons.element(boundBy: allow ? ask.buttons.count - 1 : 0).tap() }
+    }
+
     /// The list builds its cards as they come into view, so a card may need some scrolling.
     @MainActor func scroll(to name: String) -> XCUIElement {
         let card = buttons[name].firstMatch
