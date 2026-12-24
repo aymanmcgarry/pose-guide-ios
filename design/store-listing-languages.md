@@ -91,3 +91,14 @@ Privacidade: https://jobcatcherapp.com/privacy/pose-stencil
 
 利用規約: https://jobcatcherapp.com/terms
 プライバシー: https://jobcatcherapp.com/privacy/pose-stencil
+
+## The plan in App Store Connect
+
+Apple allows 30 characters for the name and 45 for the description. `scripts/text.sh` checks these.
+
+| Language | Plan name | Plan description |
+|---|---|---|
+| English | All poses | Every pose, 10 new a month, own outlines |
+| Spanish (Mexico) | Todas las poses | Todas, 10 nuevas al mes y tus contornos |
+| Portuguese (Brazil) | Todas as poses | Todas, 10 novas por mês e seus contornos |
+| Japanese | 全ポーズ | 全ポーズ、毎月10の新ポーズ、輪郭も作り放題 |

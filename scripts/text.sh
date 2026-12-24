@@ -15,6 +15,10 @@ assert [count(g) for g in ('standing', 'sitting', 'moving', 'two')] == [46, 22, 
 assert [count(g, True) for g in ('standing', 'sitting', 'moving', 'two')] == [5, 2, 2, 1]
 assert all(re.fullmatch(r'[MCLZ0-9 .\-]+', p['outline']) for p in poses)
 print('poses: 100, 10 of them free')
+plan = json.load(open('App/Store.storekit'))['subscriptionGroups'][0]['subscriptions'][0]['localizations'][0]
+rows = [r.strip(' |\n').split(' | ')[1:] for r in open('design/store-listing-languages.md', encoding='utf-8').read().split('## The plan in App Store Connect')[1].splitlines() if r.startswith('| ')][1:]
+assert [plan['displayName'], plan['description']] == rows[0] and len(rows) == 4
+assert all(len(name) <= 30 and len(text) <= 45 for name, text in rows), 'Apple allows 30 and 45 characters'
 drops = json.load(open('App/Resources/monthly.json'))
 assert all(len(d['poses']) == 10 and not any(p['free'] for p in d['poses']) for d in drops)
 every = poses + [p for d in drops for p in d['poses']]
