@@ -218,7 +218,7 @@ final class AppModel {
     /// The outline only lives until the next pose is chosen.
     func swapPlaces(after shot: Shot) async -> Bool {
         #if targetEnvironment(simulator)
-        let result = SampleScene.traced(pose: pose, placement: placement, photo: shot.image)
+        let result: OutlineMaker.Result? = SampleScene.traced(pose: pose, placement: placement, photo: shot.image)
         if !pose.isSwap { SampleScene.before = (pose, placement.flipped) }
         #else
         let result = try? await OutlineMaker.make(from: shot.data)
