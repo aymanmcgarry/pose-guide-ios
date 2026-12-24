@@ -97,6 +97,12 @@ enum OutlineMaker {
         return path
     }
 
+    /// The person in a photo, still in the same place in the picture.
+    static func swapPose(from result: Result) -> Pose {
+        Pose(id: "swap", title: "Your turn", group: nil, free: true,
+             w: result.photo.size.width, h: result.photo.size.height, outline: SVGPath.write(result.path))
+    }
+
     /// Saved outlines start at zero and are about as tall as the built-in ones.
     static func pose(from result: Result, number: Int) -> Pose {
         let box = result.path.boundingRect

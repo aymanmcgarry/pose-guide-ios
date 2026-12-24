@@ -13,6 +13,10 @@ final class Camera {
     /// Set while iOS keeps the camera from us. It comes back by itself.
     private(set) var pause: Pause?
     let engine = CameraEngine()
+    private(set) var flash = false
+    /// What this camera can do without losing quality, for example 0.5, 1 and 2.
+    private(set) var zooms: [Double] = [1]
+    private(set) var zoom = 1.0
 
     enum Pause {
         case inUse, tooWarm
@@ -72,6 +76,7 @@ final class Camera {
     func start() async {
         guard permission == .allowed else { return }
         await engine.start(front: front)
+        readZooms()
         ready = true
         #if !targetEnvironment(simulator)
         if !engine.session.isInterrupted { pause = nil }
@@ -82,10 +87,28 @@ final class Camera {
 
     func swap() async {
         front.toggle()
+        zoom = 1
         await engine.start(front: front)
+        readZooms()
     }
 
-    func capture() async -> Data? { await engine.capture() }
+    private func readZooms() {
+        #if targetEnvironment(simulator)
+        zooms = front ? [1] : [0.5, 1, 2]
+        #else
+        zooms = engine.zooms
+        #endif
+    }
+
+    func nextZoom() {
+        guard let i = zooms.firstIndex(of: zoom) else { return zoom = 1 }
+        zoom = zooms[(i + 1) % zooms.count]
+        engine.setZoom(zoom)
+    }
+
+    func toggleFlash() { flash.toggle() }
+
+    func capture() async -> Data? { await engine.capture(flash: flash) }
 }
 
 /// Runs the capture session on its own queue, as Apple asks.
@@ -97,6 +120,9 @@ final class CameraEngine: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
     private var rotation: AVCaptureDevice.RotationCoordinator?
     private var waiting: CheckedContinuation<Data?, Never>?
     private var pressure: NSKeyValueObservation?
+    /// The camera's own zoom number that the person knows as 1.
+    private var normal: CGFloat = 1
+    private(set) var zooms: [Double] = [1]
 
     override init() {
         super.init()
@@ -151,7 +177,9 @@ final class CameraEngine: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
     private func configure(front: Bool) {
         let position: AVCaptureDevice.Position = front ? .front : .back
         if input?.device.position == position { return }
-        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
+        // The first kind this iPhone has. The ones with several lenses change lens by themselves when zooming.
+        let kinds: [AVCaptureDevice.DeviceType] = [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera, .builtInWideAngleCamera]
+        guard let device = AVCaptureDevice.DiscoverySession(deviceTypes: kinds, mediaType: .video, position: position).devices.first,
               let next = try? AVCaptureDeviceInput(device: device) else { return }
         session.beginConfiguration()
         defer { session.commitConfiguration() }
@@ -163,6 +191,9 @@ final class CameraEngine: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
         }
         session.addInput(next)
         input = next
+        let wide = device.constituentDevices.first?.deviceType == .builtInUltraWideCamera
+        normal = wide ? device.virtualDeviceSwitchOverVideoZoomFactors.first.map { CGFloat(truncating: $0) } ?? 1 : 1
+        zooms = front ? [1] : (wide ? [0.5, 1, 2] : [1, 2])
         if !session.outputs.contains(output), session.canAddOutput(output) { session.addOutput(output) }
         output.maxPhotoQualityPrioritization = .quality
         if let largest = device.activeFormat.supportedMaxPhotoDimensions.max(by: { $0.width < $1.width }) {
@@ -173,12 +204,21 @@ final class CameraEngine: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
         if (try? device.lockForConfiguration()) != nil {
             if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
             if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+            device.videoZoomFactor = normal
+            device.unlockForConfiguration()
+        }
+    }
+
+    func setZoom(_ zoom: Double) {
+        queue.async {
+            guard let device = self.input?.device, (try? device.lockForConfiguration()) != nil else { return }
+            device.videoZoomFactor = min(max(self.normal * zoom, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
             device.unlockForConfiguration()
         }
     }
 
     /// The photo file exactly as the camera made it. The outline is never part of it.
-    func capture() async -> Data? {
+    func capture(flash: Bool) async -> Data? {
         await withCheckedContinuation { (done: CheckedContinuation<Data?, Never>) in
             queue.async {
                 guard self.waiting == nil, self.session.isRunning, let link = self.output.connection(with: .video) else {
@@ -196,6 +236,7 @@ final class CameraEngine: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
                 }
                 let settings = AVCapturePhotoSettings()
                 settings.photoQualityPrioritization = .balanced
+                if flash, self.output.supportedFlashModes.contains(.on) { settings.flashMode = .on }
                 settings.maxPhotoDimensions = self.output.maxPhotoDimensions
                 self.output.capturePhoto(with: settings, delegate: self)
             }

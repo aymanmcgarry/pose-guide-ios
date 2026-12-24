@@ -24,6 +24,8 @@ final class Shot: Identifiable {
     fileprivate(set) var outcome: PhotoSaver.Outcome
     fileprivate let data: Data
     var saved: Bool { outcome == .saved }
+    /// The outline is upright, so a photo taken sideways cannot be swapped.
+    var canSwap: Bool { saved && image.size.height > image.size.width }
 
     init(image: UIImage, file: URL?, outcome: PhotoSaver.Outcome, data: Data = Data()) {
         self.image = image
@@ -50,6 +52,8 @@ final class AppModel {
     var countdown: Int?
     var problem: String?
     private(set) var capturing = false
+    /// Says once what to do after swapping places.
+    var swapHint = false
     private var saving = false
     private var countdownStart = Date.distantPast
 
@@ -106,7 +110,8 @@ final class AppModel {
     func select(_ next: Pose) {
         pose = next
         placement = Placement()
-        defaults.set(next.id, forKey: "pose")
+        swapHint = false
+        if !next.isSwap { defaults.set(next.id, forKey: "pose") }
     }
 
     /// After a refund, a paid pose must not stay on screen.
@@ -194,6 +199,21 @@ final class AppModel {
         capturing = true
         defer { capturing = false }
         await show(image, data: data, file: file)
+    }
+
+    /// The person in the photo takes the phone, and gets an outline of themselves in the same spot to fit their friend into.
+    /// The outline only lives until the next pose is chosen.
+    func swapPlaces(after shot: Shot) async -> Bool {
+        #if targetEnvironment(simulator)
+        let result = SampleScene.traced(pose: pose, placement: placement, photo: shot.image)
+        #else
+        let result = try? await OutlineMaker.make(from: shot.data)
+        #endif
+        guard let result else { return false }
+        select(OutlineMaker.swapPose(from: result))
+        swapHint = true
+        closeShot()
+        return true
     }
 
     func closeShot() {

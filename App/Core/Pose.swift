@@ -28,8 +28,12 @@ struct Pose: Codable, Identifiable, Hashable {
     var bottom2: String?
     var shoes: String?
     var hair: String?
+    /// Which of the short tips go with this pose.
+    var tips: [Tip]?
 
     var isOwn: Bool { group == nil }
+    /// Made from the photo that was just taken, for the other person's turn. Never kept.
+    var isSwap: Bool { id == "swap" }
     var size: CGSize { CGSize(width: w, height: h) }
 
     static func == (a: Pose, b: Pose) -> Bool { a.id == b.id }

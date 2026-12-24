@@ -7,14 +7,20 @@ struct SampleScene: View {
     let placement: Placement
     var body: some View {
         GeometryReader { geo in
-            let s = OutlineLayout.startScale(pose: pose.size, in: geo.size, own: pose.isOwn)
+            let s = OutlineLayout.startScale(pose: pose.size, in: geo.size, own: pose.isOwn, whole: pose.isSwap)
             ZStack(alignment: .bottom) {
                 LinearGradient(colors: [Color(hex: 0x8FB7D9), Color(hex: 0xF3D9B8)], startPoint: .top, endPoint: .bottom)
                 Rectangle().fill(Color(hex: 0xB98F6A)).frame(height: geo.size.height * 0.2)
                 Figure(pose: pose, outfit: .at(1)).frame(width: pose.w * s, height: pose.h * s)
-                    .scaleEffect(x: placement.flipped ? -1 : 1).padding(.bottom, geo.size.height * 0.05)
+                    .scaleEffect(x: placement.flipped ? -1 : 1).padding(.bottom, pose.isSwap ? 0 : geo.size.height * 0.05)
             }
         }
+    }
+
+    /// Apple's person finder does not run in the simulator, so this gives the outline it would have found.
+    static func traced(pose: Pose, placement: Placement, photo: UIImage) -> OutlineMaker.Result {
+        let move = OutlineLayout.transform(pose: pose.size, in: photo.size, placement: Placement(flipped: placement.flipped), own: pose.isOwn, whole: pose.isSwap)
+        return .init(photo: photo, path: SVGPath.parse(pose.outline).applying(move))
     }
 
     @MainActor static func photo(pose: Pose, placement: Placement) async -> Data? {

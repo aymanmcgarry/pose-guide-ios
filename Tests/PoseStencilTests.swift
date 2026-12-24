@@ -4,6 +4,37 @@ import XCTest
 @testable import PoseStencil
 
 final class CatalogTests: XCTestCase {
+    /// After swapping places the outline lies exactly where the person stood in the photo.
+    func testSwapOutlineStaysInPlace() {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 1600), format: format).image { _ in }
+        let person = CGRect(x: 300, y: 200, width: 400, height: 1300)
+        let pose = OutlineMaker.swapPose(from: .init(photo: photo, path: Path(person)))
+        let frame = CGSize(width: 375, height: 500)
+        let move = OutlineLayout.transform(pose: pose.size, in: frame, placement: Placement(), own: pose.isOwn, whole: pose.isSwap)
+        let shown = SVGPath.parse(pose.outline).applying(move).boundingRect
+        XCTAssertEqual(shown.minX / frame.width, person.minX / 1200, accuracy: 0.005)
+        XCTAssertEqual(shown.minY / frame.height, person.minY / 1600, accuracy: 0.005)
+        XCTAssertEqual(shown.maxX / frame.width, person.maxX / 1200, accuracy: 0.005)
+        XCTAssertEqual(shown.maxY / frame.height, person.maxY / 1600, accuracy: 0.005)
+        XCTAssertTrue(Access(paid: false, ownOutlinesMade: 1).canUse(pose), "Swapping places is free")
+    }
+
+    @MainActor func testOnlyUprightSavedPhotosCanBeSwapped() {
+        func shot(_ w: CGFloat, _ h: CGFloat, _ outcome: PhotoSaver.Outcome) -> Shot {
+            Shot(image: UIGraphicsImageRenderer(size: CGSize(width: w, height: h)).image { _ in }, file: nil, outcome: outcome)
+        }
+        XCTAssertTrue(shot(30, 40, .saved).canSwap)
+        XCTAssertFalse(shot(40, 30, .saved).canSwap)
+        XCTAssertFalse(shot(30, 40, .failed).canSwap)
+        XCTAssertFalse(shot(30, 40, .asking).canSwap)
+    }
+
+    func testEveryPoseHasTips() {
+        for pose in PoseCatalog.shared.poses { XCTAssertEqual(pose.tips?.count, 2, pose.id) }
+    }
+
     func testCountsMatchWhatWeSell() {
         let poses = PoseCatalog.shared.poses
         XCTAssertEqual(poses.count, 100)

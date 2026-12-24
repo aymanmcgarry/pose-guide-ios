@@ -81,6 +81,47 @@ final class ExperienceTests: XCTestCase {
         XCTAssertLessThan(seconds, 120)
     }
 
+    /// The person in the photo takes the phone and gets an outline of themselves for the other person.
+    @MainActor func testSwapPlaces() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES"])
+        app.launch()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        app.buttons["Take photo"].tap()
+        app.answerPhotoQuestion(allow: true)
+        XCTAssertTrue(app.buttons["Swap places"].waitForExistence(timeout: 12))
+        app.buttons["Swap places"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Camera with the outline: Your turn"].firstMatch.waitForExistence(timeout: 8))
+        sleep(1)
+        Walk.picture("swap")
+        app.buttons["Take photo"].tap()
+        XCTAssertTrue(app.staticTexts["Saved to Photos. No watermark."].waitForExistence(timeout: 12))
+        app.terminate()
+
+        // The swap is over after a restart, and the pose from before is back.
+        let again = Walk.app(["-started", "YES"])
+        again.launch()
+        XCTAssertTrue(again.buttons["Take photo"].waitForExistence(timeout: 8))
+        XCTAssertFalse(again.descendants(matching: .any)["Camera with the outline: Your turn"].firstMatch.exists)
+    }
+
+    @MainActor func testTipsFlashAndLens() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES"])
+        app.launch()
+        XCTAssertTrue(app.buttons["How to pose"].waitForExistence(timeout: 8))
+        app.buttons["Flash, off"].tap()
+        XCTAssertTrue(app.buttons["Flash, on"].waitForExistence(timeout: 3))
+        app.buttons["Zoom, 1×"].tap()
+        XCTAssertTrue(app.buttons["Zoom, 2×"].waitForExistence(timeout: 3))
+        app.buttons["Zoom, 2×"].tap()
+        XCTAssertTrue(app.buttons["Zoom, 0.5×"].waitForExistence(timeout: 3))
+        app.buttons["How to pose"].tap()
+        let tips = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Put your weight on one leg.'")).firstMatch
+        XCTAssertTrue(tips.waitForExistence(timeout: 3))
+        Walk.picture("tips")
+        app.buttons["Next pose"].tap()
+        XCTAssertTrue(app.buttons["How to pose"].waitForExistence(timeout: 3), "A new pose closes the tips")
+    }
+
     /// Apple's rating question: not after the fourth saved photo, once after the fifth.
     @MainActor func testRatingQuestionComesOnceAfterTheFifthPhoto() throws {
         let app = Walk.app(fresh: true, ["-started", "YES", "-sawPrice", "YES", "-savedPhotos", "3"], rating: true)

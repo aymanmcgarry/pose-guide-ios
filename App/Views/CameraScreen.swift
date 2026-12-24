@@ -7,6 +7,7 @@ struct CameraScreen: View {
     @State private var choosingTimer = false
     @State private var dragStart: CGSize?
     @State private var pinchStart: CGFloat?
+    @State private var tipsOpen = false
 
     var body: some View {
         @Bindable var model = model
@@ -18,6 +19,7 @@ struct CameraScreen: View {
                 viewfinder
                     .frame(width: height * 3 / 4, height: height)
                     .clipped()
+                    .overlay(alignment: .top) { corners }
                     .frame(maxWidth: .infinity)
                     .background(Color.navy)
                 panel(compact: controls < 200)
@@ -61,10 +63,10 @@ struct CameraScreen: View {
                     Text("\(left)").font(.title(150)).foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.35), radius: 10)
                         .contentTransition(.numericText(countsDown: true))
-                } else if !model.hintDone {
+                } else if model.swapHint || !model.hintDone {
                     VStack {
                         Spacer()
-                        Text("Drag or pinch the outline").font(.strong(16)).foregroundStyle(Color.navy)
+                        Text(model.swapHint ? "Hand over the phone, then stand in the outline" : "Drag or pinch the outline").font(.strong(16)).foregroundStyle(Color.navy)
                             .padding(.horizontal, 16).padding(.vertical, 12).background(.white)
                     }.padding(.bottom, 14)
                 }
@@ -80,6 +82,54 @@ struct CameraScreen: View {
         }
     }
 
+    /// Tips on the left, flash and lens on the right. Both sit above the outline's head.
+    private var corners: some View {
+        HStack(alignment: .top) {
+            if model.pose.tips != nil {
+                Button { withAnimation(.easeOut(duration: 0.15)) { tipsOpen.toggle() } } label: {
+                    if tipsOpen, let tips = model.pose.tips, let group = model.pose.group {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("For them").font(.strong(15))
+                            Text(tips.map(\.text.local).joined(separator: " ")).font(.plain(15))
+                            Text("For you").font(.strong(15)).padding(.top, 6)
+                            Text(group.photographer.local).font(.plain(15))
+                        }
+                        .multilineTextAlignment(.leading)
+                        .padding(12)
+                        .frame(maxWidth: 270, alignment: .leading)
+                    } else {
+                        Image(systemName: "lightbulb").font(.system(size: 20, weight: .semibold)).frame(width: 44, height: 44)
+                    }
+                }
+                .buttonStyle(.plain)
+                .background(.white)
+                .accessibilityLabel(tipsOpen ? tipsRead : String(localized: "How to pose"))
+            }
+            Spacer()
+            if !tipsOpen {
+                IconButton(icon: model.camera.flash ? "bolt.fill" : "bolt.slash", label: model.camera.flash ? "Flash, on" : "Flash, off", fill: .white) {
+                    model.camera.toggleFlash()
+                }
+            }
+            if !tipsOpen, model.camera.zooms.count > 1 {
+                Button { model.camera.nextZoom() } label: {
+                    Text(verbatim: zoomName).font(.strong(15)).frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .background(.white)
+                .accessibilityLabel("Zoom, \(zoomName)")
+            }
+        }
+        .foregroundStyle(Color.navy)
+        .padding(10)
+        .onChange(of: model.pose) { tipsOpen = false }
+    }
+
+    private var zoomName: String { model.camera.zoom.formatted() + "×" }
+    private var tipsRead: String {
+        ((model.pose.tips ?? []).map(\.text.local) + [model.pose.group?.photographer.local ?? ""]).joined(separator: " ")
+    }
+
     private func drag(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { value in
@@ -88,7 +138,7 @@ struct CameraScreen: View {
                 model.placement.offset = OutlineLayout.clamp(
                     CGSize(width: start.width + value.translation.width, height: start.height + value.translation.height), in: size)
             }
-            .onEnded { _ in dragStart = nil; model.hintDone = true }
+            .onEnded { _ in dragStart = nil; model.hintDone = true; model.swapHint = false }
     }
 
     private var pinch: some Gesture {
@@ -98,7 +148,7 @@ struct CameraScreen: View {
                 pinchStart = start
                 model.placement.setScale(start * value.magnification)
             }
-            .onEnded { _ in pinchStart = nil; model.hintDone = true }
+            .onEnded { _ in pinchStart = nil; model.hintDone = true; model.swapHint = false }
     }
 
     private func panel(compact: Bool) -> some View {

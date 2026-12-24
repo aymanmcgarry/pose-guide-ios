@@ -9,6 +9,8 @@ struct ResultView: View {
     @Environment(\.requestReview) private var requestReview
     @State private var paywall = false
     @State private var leaving = false
+    @State private var swapping = false
+    @State private var nobody = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -19,7 +21,7 @@ struct ResultView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Headline(shot.saved ? "Nothing to fix" : shot.outcome == .asking ? "Ready to save" : "Not saved yet", 48)
                 if shot.saved {
-                    Text("Saved to Photos. No watermark.").font(.plain(17)).foregroundStyle(Color(hex: 0xD6EFE5))
+                    Text(nobody ? "No person was found in this photo, so there is no outline to swap." : "Saved to Photos. No watermark.").font(.plain(17)).foregroundStyle(Color(hex: 0xD6EFE5))
                 } else if shot.outcome == .asking {
                     Text("Your iPhone asks next if the app may add photos. It cannot see your other photos.").font(.plain(17))
                 } else if shot.outcome == .failed {
@@ -38,12 +40,29 @@ struct ResultView: View {
                     Button("Continue") { Task { await model.save(shot) } }
                         .buttonStyle(BlockButton(fill: .white, ink: .navy)).padding(.top, 8)
                 } else {
+                    if shot.canSwap, !nobody {
+                        Button {
+                            swapping = true
+                            Task {
+                                if await model.swapPlaces(after: shot) { dismiss() } else { nobody = true }
+                                swapping = false
+                            }
+                        } label: {
+                            Text("Swap places")
+                            Spacer()
+                            Image(systemName: "arrow.left.arrow.right")
+                        }
+                        .buttonStyle(BlockButton(fill: .gold, ink: .navy))
+                        .disabled(swapping)
+                        .accessibilityHint("Makes an outline of the person in this photo, so they can take the same photo of you.")
+                        .padding(.top, 8)
+                    }
                     HStack(spacing: 10) {
                         Button("Again") {
                             if model.shouldShowPrice(after: shot) { paywall = true } else if shot.outcome == .failed { leaving = true } else { close() }
                         }.buttonStyle(BlockButton(fill: .white, ink: .navy))
                         share.buttonStyle(BlockButton(fill: .navy, ink: .white)).frame(width: 136)
-                    }.padding(.top, 8)
+                    }.padding(.top, shot.canSwap && !nobody ? 0 : 8)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

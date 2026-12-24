@@ -10,9 +10,14 @@ The first real update adds Spanish (Mexico), Portuguese (Brazil), Japanese and G
 
 Most pose apps show a picture to copy. This one draws the pose as a life-size outline on the camera itself: line your friend up with it and take the shot. You can also turn any photo of your own into an outline.
 
+Then swap places. One tap turns the photo you just took into an outline in the same spot, so your friend can take the same photo of you.
+
 FREE
 - 10 poses: standing, sitting, moving and two people
 - Your first outline from a photo of your own
+- Swap places, as often as you like
+- Short tips for the person in the photo and for you
+- Flash, timer, and every lens your iPhone has
 - Unlimited photos, with no watermark and no account
 
 EVERY POSE, MONTHLY PLAN
@@ -34,7 +39,8 @@ Privacy: https://jobcatcherapp.com/privacy/pose-stencil
 - What is new each month: 10 new drawn poses, added by a real app update. Nothing in the app is locked by date. This first version has 100 poses: 10 free and 90 in the plan. After an update, Poses > New shows what it added.
 - The paid screen opens from a locked pose, a second outline from a photo, or Settings. It also comes up by itself once ever, after the first photo is saved and the person taps Again. Closing it goes back to the photo.
 - The recording shows the paid screen coming up by itself after the first saved photo, so nothing is hidden.
-- The camera, timer and saving are free. The plan covers our own drawn poses and our outline maker.
+- What sets it apart: Swap places. Take a photo of a person, tap Swap places, and the app outlines that person in the same spot. They take the phone and fit you into it. It is free and works on the phone alone.
+- The camera, timer, tips, Swap places and saving are free. The plan covers our own drawn poses and our outline maker.
 - The poses are our own drawings, made from a CC0 body model.
 - No account, no server and no outside code.
 - Outlines the user makes can be sent as files or deleted, free, in Settings > My outlines (shown once there is one).
