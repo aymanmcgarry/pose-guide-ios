@@ -18,7 +18,7 @@
 "Use the back camera" = "Usar la cámara trasera";
 "Use the front camera" = "Usar la cámara frontal";
 "All poses" = "Todas las poses";
-"Next pose" = "Otra pose";
+"Next pose" = "Siguiente pose";
 "No timer" = "Sin temporizador";
 "%lld seconds" = "%lld segundos";
 "Take photo" = "Tomar foto";
@@ -96,7 +96,7 @@
 "Apple handles the payment. We never see your name, card or email address." = "Apple se encarga del pago. Nunca vemos tu nombre, tarjeta ni correo.";
 "Read the full privacy policy" = "Leer la política de privacidad completa";
 "Stand like you mean it" = "Posa con actitud";
-"Match the outline and shoot. 10 poses are free, with no account." = "Coincide con el contorno y dispara. 10 poses gratis, sin cuenta.";
+"Match the outline and shoot. 10 poses are free, with no account." = "Alinea la pose con el contorno y dispara. 10 poses gratis, sin cuenta.";
 "Open the camera" = "Abrir la cámara";
 "The camera is turned off" = "La cámara está desactivada";
 "The app needs it to show the outline over your friend." = "La app la necesita para mostrar el contorno sobre tu amigo o amiga.";
@@ -159,10 +159,10 @@
 "Leaning back" = "Hacia atrás";
 "Point the way" = "Señala el camino";
 "Head on shoulder" = "Cabeza en el hombro";
-"Hand on collar" = "Mano en el cuello";
+"Hand on collar" = "Mano en el cuello de la camisa";
 "Leap" = "Gran salto";
 "Hold your jacket" = "Sujeta tu chamarra";
-"Cross-legged" = "Piernas en flor de loto";
+"Cross-legged" = "Piernas cruzadas en el piso";
 "Hold your elbow" = "Mano en el codo";
 "Skipping" = "Dando saltitos";
 "Hand on cheek" = "Mano en la mejilla";
@@ -270,6 +270,6 @@
 "Robot arms" = "Brazos de robot";
 "Slide to the side" = "Desliza a un lado";
 "Snap your fingers" = "Truena los dedos";
-"Get low" = "Baja hasta el suelo";
-"Kick line" = "Patada en fila";
+"Get low" = "Agáchate al bailar";
+"Kick line" = "Patada lado a lado";
 "Dance hand in hand" = "Baile de la mano";

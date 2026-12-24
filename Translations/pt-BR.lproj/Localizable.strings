@@ -10,7 +10,7 @@
 "Two" = "Dois";
 "Something went wrong" = "Algo deu errado";
 "OK" = "OK";
-"Drag or pinch the outline" = "Arraste ou belisque o contorno";
+"Drag or pinch the outline" = "Arraste ou pince o contorno";
 "Camera with the outline: %@" = "Câmera com o contorno: %@";
 "Timer, %lld seconds" = "Timer, %lld segundos";
 "Timer, off" = "Timer, desligado";
@@ -18,7 +18,7 @@
 "Use the back camera" = "Usar a câmera traseira";
 "Use the front camera" = "Usar a câmera frontal";
 "All poses" = "Todas as poses";
-"Next pose" = "Outra pose";
+"Next pose" = "Próxima pose";
 "No timer" = "Sem timer";
 "%lld seconds" = "%lld segundos";
 "Take photo" = "Tirar foto";
@@ -70,7 +70,7 @@
 "Adding to Photos is turned off. You can still share this photo." = "O acesso para salvar no Fotos está desativado. Você ainda pode compartilhar esta foto.";
 "Turn it on in Settings" = "Ativar em Ajustes";
 "Again" = "De novo";
-"Share" = "Enviar";
+"Share" = "Compartilhar";
 "Open every pose" = "Abra todas as poses";
 "%@ a month" = "%@ por mês";
 "A monthly plan" = "Um plano mensal";
@@ -270,6 +270,6 @@
 "Robot arms" = "Braços de robô";
 "Slide to the side" = "Deslize para o lado";
 "Snap your fingers" = "Estale os dedos";
-"Get low" = "Desça até o chão";
-"Kick line" = "Chute em linha";
+"Get low" = "Agache-se dançando";
+"Kick line" = "Chute lado a lado";
 "Dance hand in hand" = "Dança de mãos dadas";
