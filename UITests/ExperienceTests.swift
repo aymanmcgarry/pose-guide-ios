@@ -65,6 +65,104 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
     }
 
+    /// Rule 52: from the first open to a finished photo within two minutes.
+    @MainActor func testFirstPhotoWithinTwoMinutes() throws {
+        let app = Walk.app(fresh: true)
+        app.resetAuthorizationStatus(for: .photos)
+        let start = Date()
+        app.launch()
+        app.buttons["Open the camera"].tap()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        app.buttons["Next pose"].tap()
+        app.buttons["Take photo"].tap()
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if ask.waitForExistence(timeout: 12) { ask.buttons.element(boundBy: ask.buttons.count - 1).tap() }
+        XCTAssertTrue(app.staticTexts["Saved to Photos. No watermark."].waitForExistence(timeout: 10))
+        let seconds = Date().timeIntervalSince(start)
+        print("RANDOM first photo after \(Int(seconds)) seconds")
+        XCTAssertLessThan(seconds, 120)
+    }
+
+    /// The phone is full, then the app is closed. The photo is still there at the next start, and saves once there is room.
+    @MainActor func testFullPhoneAndClosingKeepThePhoto() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-saving", "full"])
+        app.launch()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        app.buttons["Take photo"].tap()
+        XCTAssertTrue(app.staticTexts["The photo could not be saved. Check that your iPhone has free space."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Share"].exists)
+        Walk.picture("phone-full")
+        app.buttons["Again"].tap()
+        XCTAssertTrue(app.buttons["Delete photo"].waitForExistence(timeout: 5))
+        Walk.picture("phone-full-leaving")
+        app.terminate()
+
+        let again = Walk.app(["-started", "YES"])
+        again.launch()
+        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if ask.waitForExistence(timeout: 5) { ask.buttons.element(boundBy: ask.buttons.count - 1).tap() }
+        XCTAssertTrue(again.staticTexts["Saved to Photos. No watermark."].waitForExistence(timeout: 10))
+        again.terminate()
+
+        let third = Walk.app(["-started", "YES"])
+        third.launch()
+        XCTAssertTrue(third.buttons["Take photo"].waitForExistence(timeout: 8))
+        sleep(2)
+        XCTAssertFalse(third.buttons["Again"].exists, "A saved photo must not come back")
+    }
+
+    /// Going to another app during the timer must not take a photo later.
+    @MainActor func testLeavingStopsTheTimer() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-timer", "3"])
+        app.launch()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        app.buttons["Take photo"].tap()
+        XCTAssertTrue(app.buttons["Stop the timer"].waitForExistence(timeout: 2))
+        XCUIDevice.shared.press(.home)
+        sleep(4)
+        app.activate()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
+        sleep(2)
+        XCTAssertFalse(app.buttons["Again"].exists)
+    }
+
+    @MainActor func testPausedCameraSaysWhy() throws {
+        for (reason, words) in ["call": "Another app or a call", "warm": "Your iPhone is too warm"] {
+            let app = Walk.app(fresh: true, ["-started", "YES", "-pause", reason])
+            app.launch()
+            let view = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+            XCTAssertTrue(view.waitForExistence(timeout: 8))
+            app.buttons["Take photo"].tap()
+            sleep(2)
+            XCTAssertFalse(app.buttons["Again"].exists)
+            Walk.picture("paused-" + reason)
+        }
+    }
+
+    /// Own outlines can be sent and deleted without a plan.
+    @MainActor func testOutlinesCanBeSentAndDeleted() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "outlines"])
+        app.launch()
+        XCTAssertTrue(app.staticTexts["My outline 3"].waitForExistence(timeout: 8))
+        app.buttons["Send outline"].firstMatch.tap()
+        let sheet = app.otherElements["ActivityListView"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
+        Walk.picture("send-outline")
+        app.terminate()
+
+        let again = Walk.app(["-started", "YES", "-screen", "settings"])
+        again.launch()
+        XCTAssertTrue(again.buttons["My outlines"].waitForExistence(timeout: 8))
+        XCTAssertTrue(again.descendants(matching: .any)["Send feedback"].firstMatch.exists)
+        again.buttons["My outlines"].tap()
+        XCTAssertTrue(again.staticTexts["My outline 3"].waitForExistence(timeout: 5))
+        again.buttons["Delete outline"].firstMatch.tap()
+        XCTAssertTrue(again.staticTexts["Delete this outline? It cannot be brought back."].waitForExistence(timeout: 5))
+        try again.top("Delete outline").tap()
+        XCTAssertTrue(again.staticTexts["My outline 3"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(again.staticTexts["My outline 2"].exists)
+    }
+
     /// One free outline from a photo. The next one opens the paid screen, and the first one stays.
     @MainActor func testFreeOutlineLimitAndDelete() throws {
         let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "own"])
@@ -181,7 +279,7 @@ final class ExperienceTests: XCTestCase {
 
     /// Settings and Privacy follow the largest text size, and everything can still be reached.
     @MainActor func testLargestText() throws {
-        for screen in ["settings", "privacy", "paywall", "welcome", "camera", "list", "new"] {
+        for screen in ["settings", "privacy", "paywall", "welcome", "camera", "list", "new", "outlines"] {
             let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen,
                                              "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
             app.launch()
@@ -197,7 +295,7 @@ final class ExperienceTests: XCTestCase {
         let words = ["es-MX": "Abrir la cámara", "pt-BR": "Abrir a câmera", "ja": "カメラを開く"]
         try XCTSkipUnless(ProcessInfo.processInfo.environment["LANGUAGES"] == "1", "Only in the languages build")
         for (language, open) in words {
-            for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings"] {
+            for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings", "outlines"] {
                 let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-AppleLanguages", "(\(language))", "-AppleLocale", language.replacingOccurrences(of: "-", with: "_") + (language == "ja" ? "_JP" : "")])
                 app.launch()
                 XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
@@ -210,7 +308,7 @@ final class ExperienceTests: XCTestCase {
 
     /// Every text twice as long, the way Apple suggests testing for other languages. Text that is not doubled cannot be translated.
     @MainActor func testLongerLanguages() throws {
-        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "result", "own"] {
+        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "result", "own", "outlines"] {
             let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-NSDoubleLocalizedStrings", "YES"])
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
@@ -223,7 +321,7 @@ final class ExperienceTests: XCTestCase {
     @MainActor func testAppleAccessibilityCheck() throws {
         continueAfterFailure = true
         var found: [String] = []
-        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings"] {
+        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "result", "own", "paidlist", "paidsettings", "outlines"] {
             let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen])
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
@@ -231,7 +329,7 @@ final class ExperienceTests: XCTestCase {
             try app.performAccessibilityAudit { issue in
                 // Two written exceptions. Screens built around one big picture grow their text only so far (see steadyText).
                 // And Apple measures a pose card or the camera as one picture, so ContrastTests measures their words instead.
-                if issue.auditType == .dynamicType, !["settings", "privacy", "paidsettings"].contains(screen) { return true }
+                if issue.auditType == .dynamicType, !["settings", "privacy", "paidsettings", "outlines"].contains(screen) { return true }
                 if issue.auditType == .contrast, ["camera", "list", "new", "paidlist"].contains(screen), (issue.element?.frame.height ?? 0) > 200 { return true }
                 found.append("\(screen) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.element?.frame ?? .zero)")
                 return true

@@ -273,3 +273,15 @@
 "Get low" = "低く構える";
 "Kick line" = "ラインダンス";
 "Dance hand in hand" = "手を取って踊る";
+"Another app or a call is using the camera. It comes back when that ends." = "ほかのアプリか通話がカメラを使用中です。終わると元に戻ります。";
+"Your iPhone is too warm for the camera. Let it cool down for a few minutes." = "iPhoneが熱いためカメラを使えません。数分ほど冷ましてください。";
+"The photo could not be saved. Check that your iPhone has free space." = "写真を保存できませんでした。iPhoneの空き容量を確認してください。";
+"This photo is not saved." = "この写真は保存されていません。";
+"Delete photo" = "写真を削除";
+"Keep it" = "残す";
+"My outlines" = "自分の輪郭";
+"Send feedback" = "ご意見を送る";
+"They are yours, with or without a plan. Each one is sent as an SVG picture file." = "プランの有無にかかわらず、あなたのものです。1つずつSVG画像ファイルとして送れます。";
+"Send all of them" = "すべて送る";
+"Send outline" = "輪郭を送る";
+"Delete this outline? It cannot be brought back." = "この輪郭を削除しますか? 元には戻せません。";

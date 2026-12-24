@@ -212,7 +212,7 @@ import XCTest
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let own = OwnOutlines(file: .temporaryDirectory.appending(path: name + ".json"))
-        let photo = { (saved: Bool) in Shot(image: UIImage(), file: .temporaryDirectory, saved: saved) }
+        let photo = { (saved: Bool) in Shot(image: UIImage(), file: nil, outcome: saved ? .saved : .refused) }
         let model = AppModel(defaults: defaults, ownFile: own)
         XCTAssertFalse(model.shouldShowPrice(after: photo(true)), "No price yet")
         await model.store.loadProduct()

@@ -55,7 +55,7 @@ shots() {
     xcrun simctl io "$DEV" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
   done
 }
-ALL="welcome camera list new march paywall settings privacy refused result own paidlist paidsettings"
+ALL="welcome camera list new march paywall settings privacy refused result own paidlist paidsettings outlines"
 WALK=PoseStencilUITests/WalkthroughTests
 export TEST_RUNNER_RANDOM_SECONDS=${RANDOM_TAPS:-0}
 
@@ -87,7 +87,7 @@ release)
   REAL=dd/Build/Products/Release-iphoneos/PoseStencil.app
   du -sh $REAL | tee -a "$OUT/summary.txt"
   [ -f $REAL/PoseStencil ] || FAILED=1
-  if strings -a $REAL/PoseStencil | grep -E "SampleScene|ScreenshotJump|TestSetup|person-mask|setPaidForScreenshots"; then echo "LEFTOVER TEST CODE" | tee -a "$OUT/summary.txt"; FAILED=1; fi
+  if strings -a $REAL/PoseStencil | grep -E "SampleScene|ScreenshotJump|TestSetup|addOutlinesForScreenshots|person-mask|setPaidForScreenshots"; then echo "LEFTOVER TEST CODE" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if ls -d $REAL/{es,pt,ja}*.lproj 2>/dev/null; then echo "LANGUAGES THAT ARE NOT RELEASED YET" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   if ls $REAL | grep -iE "storekit|person|sample"; then echo "LEFTOVER SAMPLE FILES" | tee -a "$OUT/summary.txt"; FAILED=1; fi
   ;;

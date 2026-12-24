@@ -29,10 +29,17 @@ struct CameraScreen: View {
         .statusBarHidden(false)
         .steadyText()
         .preferredColorScheme(.dark)
-        .task { await model.camera.start() }
-        .onChange(of: phase) { _, now in
-            if now == .active { Task { await model.camera.start() } } else if now == .background { model.camera.stop() }
+        .task {
+            await model.camera.start()
+            await model.finishWaitingPhoto()
         }
+        .onChange(of: phase) { _, now in
+            if now == .active { Task { await model.camera.start() } } else if now == .background {
+                model.stopCountdown()
+                model.camera.stop()
+            }
+        }
+        .onChange(of: model.camera.pause) { _, now in if now != nil { model.stopCountdown() } }
         .fullScreenCover(isPresented: $listOpen) { PoseListView() }
         .fullScreenCover(item: $model.shot) { ResultView(shot: $0) }
     }
@@ -46,7 +53,11 @@ struct CameraScreen: View {
                 CameraPreview(engine: model.camera.engine)
                 #endif
                 OutlineView(pose: model.pose, placement: model.placement, color: model.lineColor, thick: model.thickLine)
-                if let left = model.countdown {
+                if let pause = model.camera.pause {
+                    Color.navy.opacity(0.85)
+                    Text(pause.message.local).font(.strong(20)).foregroundStyle(.white)
+                        .multilineTextAlignment(.center).padding(.horizontal, 32)
+                } else if let left = model.countdown {
                     Text("\(left)").font(.title(150)).foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.35), radius: 10)
                         .contentTransition(.numericText(countsDown: true))
@@ -62,7 +73,7 @@ struct CameraScreen: View {
             .gesture(drag(in: geo.size).simultaneously(with: pinch))
             .onTapGesture(count: 2) { withAnimation(.easeOut(duration: 0.2)) { model.placement = Placement(flipped: model.placement.flipped) } }
             .accessibilityElement()
-            .accessibilityLabel("Camera with the outline: \(model.pose.title.local)")
+            .accessibilityLabel(model.camera.pause?.message.local ?? String(localized: "Camera with the outline: \(model.pose.title.local)"))
             .accessibilityAdjustableAction { direction in
                 model.placement.setScale(model.placement.scale * (direction == .increment ? 1.1 : 0.9))
             }

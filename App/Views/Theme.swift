@@ -27,6 +27,7 @@ extension Font {
 enum Web {
     static let privacy = URL(string: "https://jobcatcherapp.com/privacy/pose-stencil")!
     static let help = URL(string: "https://jobcatcherapp.com/support/pose-stencil")!
+    static let feedback = URL(string: "https://jobcatcherapp.com/contact?app=pose-stencil")!
     static let terms = URL(string: "https://jobcatcherapp.com/terms")!
 }
 

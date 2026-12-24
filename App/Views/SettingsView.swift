@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var paywall = false
     @State private var managing = false
     @State private var privacy = false
+    @State private var outlines = false
     @State private var note: String?
 
     var body: some View {
@@ -47,12 +48,16 @@ struct SettingsView: View {
                     }
                 }.padding(.top, 10)
                 row("Thick outline") { Toggle("Thick outline", isOn: $model.thickLine).labelsHidden().tint(.cobalt) }
+                if !model.own.isEmpty {
+                    Button { outlines = true } label: { row("My outlines") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
+                }
                 if model.store.paid || model.store.plan != .none {
                     Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
                 }
                 Button { restore() } label: { row("Restore purchase") { Image(systemName: "arrow.clockwise") } }.buttonStyle(.plain)
                 Button { privacy = true } label: { row("Privacy") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
                 Link(destination: Web.help) { row("Help") { Image(systemName: "arrow.up.right") } }
+                Link(destination: Web.feedback) { row("Send feedback") { Image(systemName: "arrow.up.right") } }
                 Link(destination: Web.terms) { row("Terms") { Image(systemName: "arrow.up.right") } }
                 Text((note ?? "Your photos never leave this iPhone. We do not collect anything.").local)
                     .font(note == nil ? .plain(16) : .strong(16)).padding(.top, 22)
@@ -65,6 +70,7 @@ struct SettingsView: View {
         .fullScreenCover(isPresented: $paywall) { PaywallView {} }
         .manageSubscriptionsSheet(isPresented: $managing)
         .sheet(isPresented: $privacy) { PrivacyView() }
+        .sheet(isPresented: $outlines) { MyOutlinesView() }
     }
 
     private func banner(_ fill: Color, _ ink: Color, _ title: String, _ sub: String) -> some View {
@@ -110,6 +116,53 @@ struct SettingsView: View {
 
     private func restore() {
         Task { note = await model.store.restore() ? "Your plan is back. Every pose is open." : "No running plan was found for this Apple Account." }
+    }
+}
+
+/// Everything the user made, to send elsewhere or delete. Free, also after a plan has ended.
+struct MyOutlinesView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var deleting: Pose?
+
+    var body: some View {
+        let files = model.own.map(OutlineFile.init)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack { Headline("My outlines", 34); Spacer(); IconButton(icon: "xmark", label: "Close", fill: Color(hex: 0xE9EAF4)) { dismiss() } }
+                Text("They are yours, with or without a plan. Each one is sent as an SVG picture file.")
+                    .font(.plain(17)).fixedSize(horizontal: false, vertical: true).padding(.vertical, 16)
+                if files.count > 1 {
+                    ShareLink(items: files, preview: { SharePreview($0.pose.title) }) { Text("Send all of them") }
+                        .buttonStyle(BlockButton(fill: .navy, ink: .white)).padding(.bottom, 12)
+                }
+                LazyVStack(spacing: 0) {
+                    ForEach(files) { file in
+                        HStack(spacing: 8) {
+                            Figure(pose: file.pose, outfit: .at(0)).frame(width: 52, height: 76)
+                            Text(file.pose.title).font(.strong(18)).padding(.leading, 8)
+                            Spacer(minLength: 0)
+                            ShareLink(item: file, preview: SharePreview(file.pose.title)) {
+                                Image(systemName: "square.and.arrow.up").font(.system(size: 20, weight: .semibold)).frame(width: 44, height: 44)
+                            }.accessibilityLabel("Send outline")
+                            IconButton(icon: "trash", label: "Delete outline") { deleting = file.pose }
+                        }.padding(.vertical, 10)
+                        Rectangle().fill(Color.navy.opacity(0.14)).frame(height: 1)
+                    }
+                }
+            }.padding(24)
+        }
+        .foregroundStyle(Color.navy)
+        .background(Color.white.ignoresSafeArea())
+        .preferredColorScheme(.light)
+        .confirmationDialog("Delete this outline? It cannot be brought back.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible, presenting: deleting) { pose in
+            Button("Delete outline", role: .destructive) {
+                model.delete(pose)
+                if model.own.isEmpty { dismiss() }
+            }
+            Button("Keep it", role: .cancel) {}
+        }
     }
 }
 

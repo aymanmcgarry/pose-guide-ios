@@ -15,11 +15,22 @@ enum LineColor: String, CaseIterable, Identifiable {
     var edge: Color { self == .white || self == .gold ? .navy : .white }
 }
 
-struct Shot: Identifiable {
-    let id = UUID()
+@MainActor
+@Observable
+final class Shot: Identifiable {
     let image: UIImage
-    let file: URL
-    var saved: Bool
+    /// The camera's own file, for sharing at full quality. Nil when the phone had no room for it.
+    fileprivate(set) var file: URL?
+    fileprivate(set) var outcome: PhotoSaver.Outcome
+    fileprivate let data: Data
+    var saved: Bool { outcome == .saved }
+
+    init(image: UIImage, file: URL?, outcome: PhotoSaver.Outcome, data: Data = Data()) {
+        self.image = image
+        self.file = file
+        self.outcome = outcome
+        self.data = data
+    }
 }
 
 @MainActor
@@ -29,6 +40,7 @@ final class AppModel {
     let camera = Camera()
     let catalog = PoseCatalog.shared
     private let ownFile: OwnOutlines
+    private let waiting: WaitingPhoto
     private let defaults: UserDefaults
 
     private(set) var own: [Pose]
@@ -51,8 +63,13 @@ final class AppModel {
     var thickLine: Bool { didSet { defaults.set(thickLine, forKey: "thickLine") } }
     private(set) var ownMade: Int { didSet { defaults.set(ownMade, forKey: "ownMade") } }
 
-    init(defaults: UserDefaults = .standard, ownFile: OwnOutlines = OwnOutlines()) {
+    /// Goes up when a saved choice changes its name or meaning, so an update knows what it is reading.
+    static let settingsVersion = 1
+
+    init(defaults: UserDefaults = .standard, ownFile: OwnOutlines = OwnOutlines(), waiting: WaitingPhoto = WaitingPhoto()) {
         self.defaults = defaults
+        self.waiting = waiting
+        defaults.set(Self.settingsVersion, forKey: "settingsVersion")
         self.ownFile = ownFile
         let saved = ownFile.load()
         own = saved
@@ -124,6 +141,7 @@ final class AppModel {
     }
 
     func press() async {
+        guard camera.pause == nil else { return }
         if countdown != nil {
             // The second half of a double tap must not stop the timer it just started.
             if Date.now.timeIntervalSince(countdownStart) > 0.5 { countdown = nil }
@@ -134,10 +152,12 @@ final class AppModel {
         defer { capturing = false }
         if timer > 0 {
             countdownStart = .now
+            // Follows the clock, so a slow phone does not stretch the seconds.
+            let clock = ContinuousClock(), start = clock.now
             for left in stride(from: timer, to: 0, by: -1) {
                 countdown = left
                 UIAccessibility.post(notification: .announcement, argument: "\(left)")
-                try? await Task.sleep(for: .seconds(1))
+                try? await clock.sleep(until: start + .seconds(timer - left + 1))
                 if countdown == nil { return }
             }
             countdown = nil
@@ -151,12 +171,43 @@ final class AppModel {
             problem = String(localized: "The photo was not taken. Please try again.")
             return
         }
-        // The camera's own file is shared too, at full quality.
-        let file = URL.temporaryDirectory.appending(path: Self.isJPEG(data) ? "Photo.jpg" : "Photo.heic")
-        try? data.write(to: file, options: .atomic)
-        let saved = await PhotoSaver.save(data)
-        shot = Shot(image: image, file: file, saved: saved)
+        await show(image, data: data, file: waiting.keep(data))
     }
 
-    private static func isJPEG(_ data: Data) -> Bool { data.starts(with: [0xFF, 0xD8]) }
+    private func show(_ image: UIImage, data: Data, file: URL?) async {
+        let next = Shot(image: image, file: file, outcome: .failed, data: data)
+        await save(next)
+        shot = next
+    }
+
+    func save(_ target: Shot) async {
+        target.outcome = await PhotoSaver.save(target.data)
+        if target.saved, let file = target.file { target.file = waiting.release(file) }
+    }
+
+    /// The app was closed before the last photo was saved, for example to turn the permission on. Finish that now.
+    func finishWaitingPhoto() async {
+        guard shot == nil, !capturing, let (data, file) = waiting.find() else { return }
+        guard let image = OutlineMaker.downsample(data, to: 2000) else { return waiting.drop() }
+        capturing = true
+        defer { capturing = false }
+        await show(image, data: data, file: file)
+    }
+
+    func closeShot() {
+        waiting.drop()
+        shot = nil
+    }
+
+    /// A photo must not be taken by surprise after a call or a trip to another app.
+    func stopCountdown() { countdown = nil }
 }
+
+#if DEBUG
+extension AppModel {
+    func addOutlinesForScreenshots() {
+        guard own.isEmpty else { return }
+        for pose in catalog.poses.prefix(3) { keep(.init(photo: UIImage(), path: SVGPath.parse(pose.outline))) }
+    }
+}
+#endif

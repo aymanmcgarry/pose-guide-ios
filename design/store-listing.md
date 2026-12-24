@@ -38,6 +38,8 @@ Privacy: https://jobcatcherapp.com/privacy/pose-stencil
 - When no new poses remain in the app, the paid screen no longer mentions them.
 - The poses are our own drawings, made from a CC0 body model.
 - No account, no server and no outside code.
+- Outlines the user makes can be sent as files or deleted, free, in Settings > My outlines (shown once there is one).
+- Feedback goes to our website: Settings > Send feedback.
 - The app asks for two permissions: the camera, right after a tap on Open the camera, and adding photos, at the first photo. Both can be refused and the app still works.
 
 The price is set in App Store Connect and is not written here, because it differs by country.

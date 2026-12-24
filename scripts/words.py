@@ -1,7 +1,7 @@
 """Every text in the app is translated, and every translation keeps the same blanks for names and numbers."""
 import glob, json, re, sys
 
-HIDDEN = {'poses.json is missing or damaged', 'Photo.jpg', 'Photo.heic'}
+HIDDEN = {'poses.json is missing or damaged', 'Photo.jpg', 'Photo.heic', 'Waiting'}
 FORMAT = re.compile(r'%(?:lld|@)')
 
 def table(path):

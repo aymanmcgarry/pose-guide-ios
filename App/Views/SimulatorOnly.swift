@@ -31,6 +31,7 @@ enum TestSetup {
         guard UserDefaults.standard.bool(forKey: "fresh"), let id = Bundle.main.bundleIdentifier else { return }
         UserDefaults.standard.removePersistentDomain(forName: id)
         try? FileManager.default.removeItem(at: OwnOutlines().file)
+        WaitingPhoto().drop()
     }
 }
 
@@ -59,6 +60,7 @@ struct ScreenshotJump: View {
         case "settings", "paidsettings": SettingsView()
         case "refused": RefusedView()
         case "privacy": PrivacyView()
+        case "outlines": MyOutlinesView().onAppear { model.addOutlinesForScreenshots() }
         #if targetEnvironment(simulator)
         case "result": SampleResult()
         case "own": SampleOwn()
@@ -78,7 +80,7 @@ private struct SampleResult: View {
                 guard let data = await SampleScene.photo(pose: pose, placement: Placement()), let image = UIImage(data: data) else { return }
                 let file = URL.temporaryDirectory.appending(path: "Photo.jpg")
                 try? data.write(to: file)
-                shot = Shot(image: image, file: file, saved: true)
+                shot = Shot(image: image, file: file, outcome: .saved)
             }
     }
 }

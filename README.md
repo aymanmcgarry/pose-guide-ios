@@ -12,6 +12,7 @@ Shows a pose outline on the camera so the person in the photo can match it.
 - `scripts/check.sh`: builds, tests and photographs every screen on iOS 18, 26 and 27, on iPhones and an iPad. Start it by hand under Actions.
 - `design/`: pictures of the five looks, five logos and the 17-step workflow
 - `Translations/`: Spanish (Mexico), Portuguese (Brazil) and Japanese. They are left out of the app until the first update; `project-languages.yml` builds it with them for tests
+- `design/interruptions.md`: what happens with a call, a full phone, a warm phone and so on, and the test for each
 - `design/monthly-poses.png`: the 60 poses for February to July 2027
 - `design/logos/`: logo concepts A to E as SVG
 - `design/pose-source/`: scripts that pose the MakeHuman CC0 body and trace the outlines (`fig.json` holds the traced shapes)
