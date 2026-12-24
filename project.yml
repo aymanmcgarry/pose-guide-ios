@@ -39,8 +39,15 @@ targets:
     dependencies: [{ target: PoseStencil }]
     settings:
       base: { GENERATE_INFOPLIST_FILE: YES }
+  PoseStencilUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests, { path: App/Store.storekit, buildPhase: resources }]
+    dependencies: [{ target: PoseStencil }]
+    settings:
+      base: { GENERATE_INFOPLIST_FILE: YES }
 schemes:
   PoseStencil:
-    build: { targets: { PoseStencil: all, PoseStencilTests: [test] } }
+    build: { targets: { PoseStencil: all, PoseStencilTests: [test], PoseStencilUITests: [test] } }
     run: { config: Debug, storeKitConfiguration: App/Store.storekit }
-    test: { config: Debug, targets: [PoseStencilTests] }
+    test: { config: Debug, targets: [PoseStencilTests, PoseStencilUITests] }

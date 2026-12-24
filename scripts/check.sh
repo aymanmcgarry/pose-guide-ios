@@ -3,8 +3,7 @@
 set -uo pipefail
 mkdir -p out
 which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
-xcrun swift scripts/mask.swift Tests/Samples/person.jpg Tests/Samples/person-mask.png | tee out/mask.txt
-cp Tests/Samples/person-mask.png out/ 2>/dev/null
+[ -f Tests/Samples/person-mask.png ] || xcrun swift scripts/mask.swift Tests/Samples/person.jpg Tests/Samples/person-mask.png
 xcodegen generate -q || exit 1
 xcodebuild -version | tee out/versions.txt
 xcrun simctl list devices available | tee -a out/versions.txt | grep iPhone | head -30
@@ -18,6 +17,7 @@ grep -E "(error|warning):" out/build.txt | sort -u | head -60
 xcodebuild test-without-building -scheme PoseStencil -destination "id=$BIG" -derivedDataPath dd > out/test.txt 2>&1
 STATUS=$?
 grep -E "(error:|Test Case .*(passed|failed)|Executed)" out/test.txt
+cp -R /tmp/pose-walk out/walk 2>/dev/null
 APP=dd/Build/Products/Debug-iphonesimulator/PoseStencil.app; ID=app.posestencil.ios
 shots() {
   local dev=$1 dir=out/$2; shift 2; mkdir -p "$dir"

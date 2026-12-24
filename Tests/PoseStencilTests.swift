@@ -78,23 +78,34 @@ final class OutlineTests: XCTestCase {
             let pose = try XCTUnwrap(PoseCatalog.shared.poses.first { $0.id == id })
             let size = CGSize(width: 1500, height: 1500)
             let shape = SVGPath.parse(pose.outline).applying(CGAffineTransform(translationX: 40, y: 40))
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
-            let image = UIGraphicsImageRenderer(size: size, format: format).image { c in
-                UIColor.black.setFill(); c.fill(CGRect(origin: .zero, size: size))
-                UIColor.white.setFill(); c.cgContext.addPath(shape.cgPath); c.cgContext.fillPath(using: .evenOdd)
-            }
-            let path = try OutlineMaker.trace(XCTUnwrap(CIImage(image: image)), size: size)
+            let image = try Self.fill(shape, size: size)
+            let path = try OutlineMaker.trace(CIImage(cgImage: image), size: size)
+            // Both shapes are drawn the same way, then compared pixel by pixel.
+            let a = Self.bytes(image), b = Self.bytes(try Self.fill(path, size: size))
             var same = 0, total = 0
-            for x in stride(from: 10.0, to: 1500, by: 15) {
-                for y in stride(from: 10.0, to: 1500, by: 15) {
-                    let p = CGPoint(x: x, y: y), a = shape.contains(p, eoFill: true), b = path.contains(p, eoFill: true)
-                    if a || b { total += 1; if a && b { same += 1 } }
-                }
+            for i in stride(from: 0, to: min(a.count, b.count), by: 7) {
+                let x = a[i] > 127, y = b[i] > 127
+                if x || y { total += 1; if x && y { same += 1 } }
             }
+            print("TRACE", id, shape.boundingRect, path.boundingRect, Double(same) / Double(total))
             XCTAssertGreaterThan(Double(same) / Double(total), 0.93, id)
         }
     }
+
+    static func fill(_ path: Path, size: CGSize) throws -> CGImage {
+        let c = try XCTUnwrap(CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
+                                        bytesPerRow: Int(size.width), space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+        c.setFillColor(gray: 0, alpha: 1)
+        c.fill(CGRect(origin: .zero, size: size))
+        c.translateBy(x: 0, y: size.height)
+        c.scaleBy(x: 1, y: -1)
+        c.setFillColor(gray: 1, alpha: 1)
+        c.addPath(path.cgPath)
+        c.fillPath(using: .evenOdd)
+        return try XCTUnwrap(c.makeImage())
+    }
+
+    static func bytes(_ image: CGImage) -> [UInt8] { (image.dataProvider?.data as Data?).map([UInt8].init) ?? [] }
 
     /// Uses a mask made by Apple's person finder on a Mac, because the simulator cannot run it.
     func testRealPersonMask() throws {

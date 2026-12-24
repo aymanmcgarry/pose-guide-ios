@@ -112,7 +112,7 @@ struct PoseListView: View {
     }
 
     private func card(_ item: Item, wide: Bool) -> some View {
-        let look = Outfit.at(item.index), open = model.access.canUse(item.pose), standing = item.pose.h > item.pose.w * 1.7
+        let look = Outfit.at(item.index), open = model.access.canUse(item.pose), standing = item.pose.h > 1000
         let left = item.index % 2 == 1
         return Button { choose(item.pose) } label: {
             look.card
@@ -232,6 +232,7 @@ struct OwnOutlineView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, 8)
                 .accessibilityLabel("Your photo with the new outline")
             VStack(alignment: .leading, spacing: 10) {
                 Headline("Here is your outline", 40)
