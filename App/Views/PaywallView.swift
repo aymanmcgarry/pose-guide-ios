@@ -48,7 +48,7 @@ struct PaywallView: View {
                 }
             }
             .buttonStyle(BlockButton(fill: .gold, ink: .navy)).disabled(busy)
-            Text(note ?? "Cancel any time in Settings. The 10 gold poses stay free.")
+            Text((note ?? "Cancel any time in Settings. The 10 gold poses stay free.").local)
                 .font(note == nil ? .plain(14) : .strong(15))
         }.fixedSize(horizontal: false, vertical: true)
     }
@@ -56,8 +56,8 @@ struct PaywallView: View {
     private var offer: String {
         let locked = model.poses.filter { !$0.free }.count
         return model.morePosesComing
-            ? "Opens \(locked) more poses now, 10 new ones on the 1st of every month, and outlines from as many of your own photos as you like."
-            : "Opens \(locked) more poses, and outlines from as many of your own photos as you like."
+            ? String(localized: "Opens \(locked) more poses now, 10 new ones on the 1st of every month, and outlines from as many of your own photos as you like.")
+            : String(localized: "Opens \(locked) more poses, and outlines from as many of your own photos as you like.")
     }
 
     /// The price is Apple's own text, in the buyer's currency.
@@ -89,7 +89,7 @@ struct PaywallView: View {
     }
 
     private func link(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+        Button(action: action) { Text(title.local).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
             .font(.strong(15)).buttonStyle(.plain)
     }
 

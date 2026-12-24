@@ -51,13 +51,13 @@ struct MonthlyDrop: Decodable, Identifiable {
     var monthName: String { opens.formatted(Self.style.month(.wide)) }
     var firstDay: String { opens.formatted(Self.style.month(.wide).day()) }
 
-    /// Months are always the ordinary ones, whichever calendar the iPhone shows.
+    /// Months are always the ordinary ones, whichever calendar the iPhone shows, with names in the language of the app.
     static let calendar: Calendar = {
         var c = Calendar(identifier: .gregorian)
         c.timeZone = .current
         return c
     }()
-    static let style = Date.FormatStyle(locale: Locale(identifier: "en_US"), calendar: calendar)
+    static let style = Date.FormatStyle(locale: Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"), calendar: calendar)
 }
 
 /// The 100 poses everyone starts with, in the order they are shown, and the ones that arrive month by month.

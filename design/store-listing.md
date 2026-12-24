@@ -3,6 +3,9 @@
 **Title:** Pose Stencil: Photo Pose Guide
 **Subtitle:** Outlines for better photos
 
+These two and the search words are settled for each country before the first submission, from that country's own App Store.
+The first real update adds Spanish (Mexico), Portuguese (Brazil) and Japanese.
+
 ## Description
 
 Put a pose outline over your camera, line your friend up with it, and take the shot.

@@ -62,7 +62,7 @@ struct CameraScreen: View {
             .gesture(drag(in: geo.size).simultaneously(with: pinch))
             .onTapGesture(count: 2) { withAnimation(.easeOut(duration: 0.2)) { model.placement = Placement(flipped: model.placement.flipped) } }
             .accessibilityElement()
-            .accessibilityLabel("Camera with the outline: \(model.pose.title)")
+            .accessibilityLabel("Camera with the outline: \(model.pose.title.local)")
             .accessibilityAdjustableAction { direction in
                 model.placement.setScale(model.placement.scale * (direction == .increment ? 1.1 : 0.9))
             }
@@ -163,7 +163,7 @@ struct CameraScreen: View {
                                 .overlay { if pose == model.pose { Rectangle().strokeBorder(Color.navy, lineWidth: 4) } }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(pose.title)
+                        .accessibilityLabel(pose.title.local)
                         .accessibilityAddTraits(pose == model.pose ? .isSelected : [])
                         .id(pose.id)
                     }

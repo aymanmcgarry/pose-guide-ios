@@ -114,7 +114,7 @@ final class AppModel {
     }
 
     private func saveOwn() {
-        do { try ownFile.save(own) } catch { problem = "Your outline could not be saved. Check that your iPhone has free space." }
+        do { try ownFile.save(own) } catch { problem = String(localized: "Your outline could not be saved. Check that your iPhone has free space.") }
     }
 
     func press() async {
@@ -142,7 +142,7 @@ final class AppModel {
         let data = await camera.capture()
         #endif
         guard let data, let image = OutlineMaker.downsample(data, to: 2000) else {
-            problem = "The photo was not taken. Please try again."
+            problem = String(localized: "The photo was not taken. Please try again.")
             return
         }
         // The camera's own file is shared too, at full quality.

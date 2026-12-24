@@ -192,6 +192,17 @@ final class ExperienceTests: XCTestCase {
         }
     }
 
+    /// Every text twice as long, the way Apple suggests testing for other languages. Text that is not doubled cannot be translated.
+    @MainActor func testLongerLanguages() throws {
+        for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "result", "own"] {
+            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-NSDoubleLocalizedStrings", "YES"])
+            app.launch()
+            XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
+            sleep(1)
+            Walk.picture("double-" + screen)
+        }
+    }
+
     /// Apple's own check for weak contrast, small buttons, cut-off text and buttons without a name.
     @MainActor func testAppleAccessibilityCheck() throws {
         continueAfterFailure = true

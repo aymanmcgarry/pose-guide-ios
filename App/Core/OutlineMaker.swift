@@ -8,8 +8,8 @@ enum OutlineError: LocalizedError {
     case unreadable, nobody
     var errorDescription: String? {
         switch self {
-        case .unreadable: "That photo could not be opened. Try another one."
-        case .nobody: "No person was found. Try a photo that shows the whole body."
+        case .unreadable: String(localized: "That photo could not be opened. Try another one.")
+        case .nobody: String(localized: "No person was found. Try a photo that shows the whole body.")
         }
     }
 }
@@ -102,7 +102,7 @@ enum OutlineMaker {
         let box = result.path.boundingRect
         let k = OutlineLayout.standingHeight / max(box.height, 1)
         let moved = result.path.applying(CGAffineTransform(scaleX: k, y: k).translatedBy(x: -box.minX, y: -box.minY))
-        return Pose(id: "own-" + UUID().uuidString, title: "My outline \(number)", group: nil, free: false,
+        return Pose(id: "own-" + UUID().uuidString, title: String(localized: "My outline \(number)"), group: nil, free: false,
                     w: box.width * k, h: box.height * k, outline: SVGPath.write(moved))
     }
 }
