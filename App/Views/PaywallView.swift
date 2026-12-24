@@ -8,7 +8,6 @@ struct PaywallView: View {
     @State private var busy = false
     @State private var note: String?
     @State private var privacy = false
-    static let terms = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -32,7 +31,7 @@ struct PaywallView: View {
                     Spacer()
                     link("Restore") { restore() }
                     Spacer()
-                    link("Terms") { openURL(Self.terms) }
+                    link("Terms") { openURL(Web.terms) }
                     Spacer()
                     link("Privacy") { privacy = true }
                 }

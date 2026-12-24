@@ -42,7 +42,8 @@ struct SettingsView: View {
                 row("Thick outline") { Toggle("Thick outline", isOn: $model.thickLine).labelsHidden().tint(.cobalt) }
                 Button { restore() } label: { row("Restore purchase") { Image(systemName: "arrow.clockwise") } }.buttonStyle(.plain)
                 Button { privacy = true } label: { row("Privacy") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
-                Link(destination: PaywallView.terms) { row("Terms") { Image(systemName: "arrow.up.right") } }
+                Link(destination: Web.help) { row("Help") { Image(systemName: "arrow.up.right") } }
+                Link(destination: Web.terms) { row("Terms") { Image(systemName: "arrow.up.right") } }
                 Text(note ?? "Your photos never leave this iPhone. We do not collect anything.")
                     .font(note == nil ? .plain(16) : .strong(16)).padding(.top, 22)
             }
@@ -96,6 +97,7 @@ struct PrivacyView: View {
                         Text(point.1).font(.plain(17)).lineSpacing(3)
                     }
                 }
+                Link(destination: Web.privacy) { Text("Read the full privacy policy").font(.strong(17)).underline().frame(minHeight: 44) }
             }.padding(24)
         }
         .foregroundStyle(Color.navy)

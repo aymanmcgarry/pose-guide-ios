@@ -21,6 +21,13 @@ extension Font {
     static func plain(_ size: CGFloat) -> Font { .custom("PSArchivo-Medium", size: size, relativeTo: .body) }
 }
 
+/// Every web address in the app. The app itself never goes online except for the App Store.
+enum Web {
+    static let privacy = URL(string: "https://jobcatcherapp.com/privacy/pose-stencil")!
+    static let help = URL(string: "https://jobcatcherapp.com/support/pose-stencil")!
+    static let terms = URL(string: "https://jobcatcherapp.com/terms")!
+}
+
 extension View {
     /// Screens built around one big picture grow their text only this far, so the buttons stay on screen.
     /// Settings and Privacy scroll, so they follow every text size.
