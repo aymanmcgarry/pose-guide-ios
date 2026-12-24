@@ -4,7 +4,7 @@
 **Subtitle:** Camera with outlines to match
 
 These two and the search words are settled for each country before the first submission, from that country's own App Store.
-The first real update adds Spanish (Mexico), Portuguese (Brazil) and Japanese.
+The first real update adds Spanish (Mexico), Portuguese (Brazil), Japanese and German.
 
 ## Description
 
@@ -42,3 +42,13 @@ Privacy: https://jobcatcherapp.com/privacy/pose-stencil
 - The app asks for two permissions: the camera, right after a tap on Open the camera, and adding photos, at the first photo. Both can be refused and the app still works.
 
 The price is set in App Store Connect and is not written here, because it differs by country.
+
+## UK, Australia and Canada pages
+
+These go live with the first version. Each is its own page in App Store Connect (English U.K., Australia, Canada), with the description above, since it has no words spelled differently there.
+
+| Page | Title | Subtitle |
+|---|---|---|
+| UK | Photo Pose Guide: Pose Stencil | Posing camera with outlines |
+| Australia | Photo Pose Guide: Pose Stencil | Camera outlines for any pose |
+| Canada | Photo Pose Guide: Pose Stencil | Pose camera with outlines |
