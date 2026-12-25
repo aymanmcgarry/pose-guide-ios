@@ -372,8 +372,8 @@ final class ExperienceTests: XCTestCase {
     /// The waiting languages, on every screen. Only the languages build has them.
     @MainActor func testEveryLanguage() throws {
         let words = ["es-MX": "Continuar", "pt-BR": "Continuar", "ja": "続ける", "de": "Weiter", "fr": "Continuer",
-                     "es": "Continuar", "it": "Continua", "ko": "계속", "zh-Hant": "繼續"]
-        let countries = ["ja": "ja_JP", "de": "de_DE", "fr": "fr_FR", "es": "es_ES", "it": "it_IT", "ko": "ko_KR", "zh-Hant": "zh_TW", "es-MX": "es_MX", "pt-BR": "pt_BR"]
+                     "es": "Continuar", "it": "Continua", "ko": "계속", "zh-Hant": "繼續", "ar": "متابعة"]
+        let countries = ["ja": "ja_JP", "de": "de_DE", "fr": "fr_FR", "es": "es_ES", "it": "it_IT", "ko": "ko_KR", "zh-Hant": "zh_TW", "es-MX": "es_MX", "pt-BR": "pt_BR", "ar": "ar_SA"]
         try XCTSkipUnless(ProcessInfo.processInfo.environment["LANGUAGES"] == "1", "Only in the languages build")
         for (language, open) in words {
             for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "asking", "result", "own", "paidlist", "paidsettings", "outlines"] {

@@ -26,7 +26,7 @@ struct WelcomeView: View {
                 } label: {
                     Text("Continue")
                     Spacer()
-                    Image(systemName: "arrow.right")
+                    Image(systemName: "arrow.forward")
                 }
                 .buttonStyle(BlockButton(fill: .white, ink: .navy))
                 .padding(.top, 6)

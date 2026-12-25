@@ -45,7 +45,7 @@ struct PaywallView: View {
                     Text(model.store.product.map { String(localized: "Subscribe for \($0.displayPrice) a month") } ?? "Try again".local)
                         .multilineTextAlignment(.leading)
                     Spacer()
-                    Image(systemName: model.store.product == nil ? "arrow.clockwise" : "arrow.right")
+                    Image(systemName: model.store.product == nil ? "arrow.clockwise" : "arrow.forward")
                 }
             }
             .buttonStyle(BlockButton(fill: .gold, ink: .navy)).disabled(busy)
@@ -65,7 +65,7 @@ struct PaywallView: View {
             if let product = model.store.product {
                 Text("All poses, monthly plan").font(.strong(16))
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(product.displayPrice).font(.title(40)).tracking(-1)
+                    Text(product.displayPrice).font(.title(40)).tracking(Font.other != nil ? 0 : -1)
                     Text("a month").font(.strong(20))
                 }
                 Text("Renews every month until you cancel.").font(.plain(15))

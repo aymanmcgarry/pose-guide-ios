@@ -21,15 +21,17 @@ extension Font {
     static func plain(_ size: CGFloat) -> Font { face(2, size, 0.92, .body) }
 
     private static func face(_ weight: Int, _ size: CGFloat, _ smaller: CGFloat, _ style: TextStyle) -> Font {
-        guard let asian else { return .custom(["PSArchivo-ExtraBold", "PSArchivo-Bold", "PSArchivo-Medium"][weight], size: size, relativeTo: style) }
-        return .custom(asian[weight], size: size * smaller, relativeTo: style)
+        guard let other else { return .custom(["PSArchivo-ExtraBold", "PSArchivo-Bold", "PSArchivo-Medium"][weight], size: size, relativeTo: style) }
+        return .custom(other[weight], size: size * smaller, relativeTo: style)
     }
 
-    /// Archivo has no Japanese, Korean or Chinese letters, so those use Apple's own typefaces, a little smaller because the letters fill more room.
-    static let asian: [String]? = [
+    /// Archivo has no Japanese, Korean, Chinese or Arabic letters. The first three use Apple's own typefaces, and Arabic uses Alexandria,
+    /// a little smaller because the letters fill more room.
+    static let other: [String]? = [
         "ja": ["HiraginoSans-W7", "HiraginoSans-W6", "HiraginoSans-W3"],
         "ko": ["AppleSDGothicNeo-ExtraBold", "AppleSDGothicNeo-Bold", "AppleSDGothicNeo-Medium"],
         "zh-Hant": ["PingFangTC-Semibold", "PingFangTC-Semibold", "PingFangTC-Regular"],
+        "ar": ["Alexandria-ExtraBold", "Alexandria-Bold", "Alexandria-Medium"],
     ][Bundle.main.preferredLocalizations.first ?? ""]
 }
 
@@ -54,8 +56,8 @@ struct Headline: View {
     var body: some View {
         Text(text.local)
             .font(.title(size))
-            .tracking(Font.asian != nil ? 0 : -size * 0.03)
-            .lineSpacing(Font.asian != nil ? 0 : -size * 0.14)
+            .tracking(Font.other != nil ? 0 : -size * 0.03)
+            .lineSpacing(Font.other != nil ? 0 : -size * 0.14)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }

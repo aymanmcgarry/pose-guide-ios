@@ -4,6 +4,7 @@ struct CameraScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @State private var listOpen = false
+    @Environment(\.layoutDirection) private var reading
     @State private var choosingTimer = false
     @State private var dragStart: CGSize?
     @State private var pinchStart: CGFloat?
@@ -24,6 +25,8 @@ struct CameraScreen: View {
                     .frame(width: height * 3 / 4, height: height)
                     .clipped()
                     .overlay(alignment: .top) { corners }
+                    // The camera picture, the outline and the finger that moves it are not mirrored in Arabic. Neither are the controls on them.
+                    .environment(\.layoutDirection, .leftToRight)
                     .frame(maxWidth: .infinity)
                     .background(Color.navy)
                 panel(compact: controls < 200)
@@ -99,6 +102,7 @@ struct CameraScreen: View {
                             Text(group.photographer.local).font(.plain(15))
                         }
                         .multilineTextAlignment(.leading)
+                        .environment(\.layoutDirection, reading)
                         .padding(12)
                         .frame(maxWidth: 270, alignment: .leading)
                     } else {

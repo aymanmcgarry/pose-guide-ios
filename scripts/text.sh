@@ -17,7 +17,7 @@ assert all(re.fullmatch(r'[MCLZ0-9 .\-]+', p['outline']) for p in poses)
 print('poses: 100, 10 of them free')
 plan = json.load(open('App/Store.storekit'))['subscriptionGroups'][0]['subscriptions'][0]['localizations'][0]
 rows = [r.strip(' |\n').split(' | ')[1:] for r in open('design/store-listing-languages.md', encoding='utf-8').read().split('## The plan in App Store Connect')[1].splitlines() if r.startswith('| ')][1:]
-assert [plan['displayName'], plan['description']] == rows[0] and len(rows) == 10
+assert [plan['displayName'], plan['description']] == rows[0] and len(rows) == 11
 assert all(len(name) <= 30 and len(text) <= 45 for name, text in rows), 'Apple allows 30 and 45 characters'
 import glob, os
 sets = [json.load(open(f)) for f in sorted(glob.glob('next-poses/*.json'))]

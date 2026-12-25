@@ -14,7 +14,7 @@ const WIDTH = 1320, HEIGHT = 2868
 const rows = readFileSync(join(root, 'design/store-listing-languages.md'), 'utf8')
   .split('## Screenshot captions')[1].split('\n## ')[0].split('\n')
   .filter(l => l.startsWith('| ')).slice(1).map(l => l.split('|').slice(2, 8).map(c => c.trim()))
-const languages = ['en', 'es-MX', 'pt-BR', 'ja', 'de', 'fr', 'es', 'it', 'ko', 'zh-Hant']
+const languages = ['en', 'es-MX', 'pt-BR', 'ja', 'de', 'fr', 'es', 'it', 'ko', 'ar', 'zh-Hant']
 if (rows.length !== languages.length) throw new Error('One caption row per language is needed')
 
 // screen: the app screen. photo: the screen whose finished photo lies on top, as a print.
@@ -27,7 +27,7 @@ const pictures = [
   { name: '6-new', screen: 'new', back: '#CDBBFF', ink: '#0B0F2E', key: '#6D0F33' },
 ]
 const file = p => pathToFileURL(p).href
-const asian = { ja: '"Hiragino Sans","Noto Sans CJK JP"', ko: '"Apple SD Gothic Neo","Noto Sans CJK KR"', 'zh-Hant': '"PingFang TC","Noto Sans CJK TC"' }
+const other = { ja: '"Hiragino Sans","Noto Sans CJK JP"', ko: '"Apple SD Gothic Neo","Noto Sans CJK KR"', 'zh-Hant': '"PingFang TC","Noto Sans CJK TC"', ar: 'Alexandria' }
 
 const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] })
 const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT } })
@@ -37,20 +37,21 @@ for (const lang of readdirSync(from).filter(l => languages.includes(l))) {
   for (const [i, p] of pictures.entries()) {
     const screen = join(from, lang, p.screen + '.png'), photo = p.photo && join(from, lang, p.photo + '.png')
     if (!existsSync(screen) || (photo && !existsSync(photo))) { console.log(`left out: ${lang} ${p.name}`); continue }
-    const caption = rows[languages.indexOf(lang)][i].replace(/\s*\*\*(.+?)\*\*[,、，]?\s*/, (_, w) => `<b>${w}</b>`)
+    const caption = rows[languages.indexOf(lang)][i].replace(/\s*\*\*(.+?)\*\*[,、，،]?\s*/, (_, w) => `<b>${w}</b>`)
     await page.goto(file(join(root, 'design/store-listing.md')))
-    await page.setContent(`<html lang="${lang}"><style>
+    await page.setContent(`<html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><style>
       @font-face { font-family: Archivo; font-weight: 800; src: url("${file(join(root, 'App/Resources/Fonts/PSArchivo-ExtraBold.ttf'))}") }
+      @font-face { font-family: Alexandria; font-weight: 800; src: url("${file(join(root, 'Translations/Fonts/Alexandria-ExtraBold.ttf'))}") }
       * { margin: 0; box-sizing: border-box }
       body { width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; background: ${p.back}; color: ${p.ink}; position: relative;
-        font: 800 92px/1.12 ${asian[lang] ?? 'Archivo'}; letter-spacing: -0.02em }
+        font: 800 92px/${lang === 'ar' ? 1.3 : 1.12} ${other[lang] ?? 'Archivo'}; letter-spacing: ${lang === 'ar' ? 0 : '-0.02em'} }
       h1 { font: inherit; position: absolute; left: 84px; right: 84px; top: 96px; height: 420px; display: flex; flex-direction: column; justify-content: center; word-break: keep-all }
-      b { display: block; width: max-content; font-size: 190px; line-height: 1.08; color: ${p.key} }
+      b { display: block; width: max-content; font-size: 190px; line-height: ${lang === 'ar' ? 1.36 : 1.08}; color: ${p.key} }
       .screen { position: absolute; left: 110px; top: 600px; width: 1100px; border-radius: 96px; display: block }
       .photo { position: absolute; right: 48px; top: 1880px; width: 500px; border: 20px solid #fff; transform: rotate(4deg) }
     </style><h1>${caption}</h1><img class="screen" src="${file(screen)}">${photo ? `<canvas class="photo"></canvas>` : ''}</html>`)
     await page.evaluate(async photo => {
-      await document.fonts.load('800 90px Archivo'); await document.fonts.ready
+      await Promise.all(['Archivo', 'Alexandria'].map(f => document.fonts.load(`800 90px ${f}`, 'Aع'))); await document.fonts.ready
       await Promise.all([...document.images].map(i => i.decode()))
       const h1 = document.querySelector('h1'), key = h1.querySelector('b')
       for (let s = 190; (key.offsetWidth > h1.clientWidth || h1.scrollHeight > h1.clientHeight) && s > 60; s -= 2) key.style.fontSize = s + 'px'

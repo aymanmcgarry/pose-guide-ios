@@ -1,7 +1,7 @@
-# Store pages in nine more languages (drafts)
+# Store pages in ten more languages (drafts)
 
 First group, with the first update 4 weeks or more after the English release, if the English page is getting downloads: Spanish (Mexico), Portuguese (Brazil), Japanese, German.
-Second group, in the update after that: French (France and Canada), Spanish (Spain), Italian, Korean, Chinese (Traditional).
+Second group, in the update after that: French (France and Canada), Spanish (Spain), Italian, Korean, Chinese (Traditional), Arabic. The Arabic page (ar-SA) shows in the Arab stores and in the US store.
 **Before any of them goes live, a fluent reader checks the payment text** in the description and on the paid screen.
 Each name starts with words people search for in that country, then the brand. The App Store suggested all of them on December 24, 2026. Check them again when the second tester has finished.
 
@@ -21,6 +21,7 @@ To make the pictures: `scripts/check.sh store` on a Mac, then `node scripts/stor
 | Spanish (Spain) | Sabrás exactamente **cómo posar** | **Sigue el contorno** y dispara | **Cambiad de sitio**, misma foto | **Copia una pose** que te guste | **100 poses**, 10 son gratis | **10 poses nuevas** al mes (plan de pago) |
 | Italian | Sai esattamente **come posare** | **Segui la sagoma** e scatta | **Scambiatevi di posto**, stessa foto | **Copia una posa** che ami | **100 pose**, 10 sono gratis | **10 nuove pose** al mese (a pagamento) |
 | Korean | **어떻게 설지** 정확히 알아요 | **윤곽선에 맞춰** 찍으세요 | **자리를 바꿔** 똑같이 한 장 | **마음에 드는 포즈** 따오기 | **포즈 100개**, 10개는 무료 | 매월 **새 포즈 10개**(유료 구독) |
+| Arabic | اعرف تمامًا **كيف تقف** | **طابِق المخطط** والتقط الصورة | **تبديل الأماكن**، الصورة نفسها | **انسخ وضعية** تعجبك | **100 وضعية**، منها 10 مجانية | **10 وضعيات جديدة** كل شهر (اشتراك مدفوع) |
 | Chinese (Traditional) | 清楚知道**怎麼站** | **對準輪廓**就拍 | **交換位置**，拍同一張 | 複製**你喜歡的姿勢** | **100 個姿勢**，10 個免費 | 每月 **10 個新姿勢**（付費方案） |
 
 ## Spanish (Mexico)
@@ -293,6 +294,38 @@ Privacy: https://jobcatcherapp.com/privacy/pose-stencil
 條款: https://jobcatcherapp.com/terms
 隱私權: https://jobcatcherapp.com/privacy/pose-stencil
 
+## Arabic
+
+**Title:** وضعيات تصوير: Pose Stencil
+**Subtitle:** كاميرا بمخطط يوضح كيف تقف
+
+تعرض معظم التطبيقات صورة لتقلّدها. أما هنا فيظهر مخطط الوضعية بالحجم الطبيعي فوق الكاميرا نفسها: ضع صديقك داخل المخطط والتقط الصورة. ويمكنك أيضًا تحويل أي صورة من صورك إلى مخطط.
+
+ثم تبادلا الأماكن. بضغطة واحدة تتحول الصورة التي التقطتها للتو إلى مخطط في المكان نفسه، ليلتقط لك صديقك الصورة نفسها.
+
+مجانًا
+- 10 وضعيات: وقوف وجلوس وحركة وشخصان
+- أول مخطط من إحدى صورك
+- تبديل الأماكن بلا حدود
+- مفضلة للوضعيات التي تعجبك، محفوظة على iPhone
+- نصائح قصيرة لمن يقف أمام الكاميرا ولمن يمسك الهاتف
+- الفلاش والمؤقت وكل عدسات iPhone
+- صور بلا حدود، من دون علامة مائية ومن دون حساب
+
+كل الوضعيات، اشتراك شهري
+- كل الوضعيات وعددها 100، مفتوحة فورًا
+- 10 وضعيات جديدة في تحديث كل شهر
+- مخططات من أي عدد من صورك
+
+اسحب المخطط إلى المكان الذي سيقف فيه صديقك، وغيّر حجمه بإصبعين، واقلبه، واضبط المؤقت على 3 أو 10 ثوانٍ. لا يظهر المخطط أبدًا في الصورة المحفوظة.
+
+كل شيء يعمل على iPhone. لا تُرفع صورك إلى أي مكان، ولا نجمع أي بيانات.
+
+يتجدد الاشتراك كل شهر حتى تلغيه. يمكنك الإلغاء في أي وقت من الإعدادات. بعد انتهائه تبقى الوضعيات المجانية والمخططات التي أنشأتها.
+
+الشروط: https://jobcatcherapp.com/terms
+الخصوصية: https://jobcatcherapp.com/privacy/pose-stencil
+
 ## The plan in App Store Connect
 
 Apple allows 30 characters for the name and 45 for the description. `scripts/text.sh` checks these.
@@ -308,4 +341,5 @@ Apple allows 30 characters for the name and 45 for the description. `scripts/tex
 | Spanish (Spain) | Todas las poses | Todas, 10 nuevas al mes y tus contornos |
 | Italian | Tutte le pose | Tutte, 10 nuove al mese e le tue sagome |
 | Korean | 모든 포즈 | 모든 포즈, 매월 새 포즈 10개, 윤곽선 무제한 |
+| Arabic | كل الوضعيات | كل الوضعيات، 10 جديدة كل شهر، ومخططاتك |
 | Chinese (Traditional) | 所有姿勢 | 所有姿勢、每月 10 個新姿勢、輪廓不限數量 |

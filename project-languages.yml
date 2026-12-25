@@ -1,7 +1,10 @@
-# The app with all nine translations. For tests only, until those languages are released.
-# First group, 4 weeks or more after the English release: es-MX, pt-BR, ja, de. The update after that: fr, es, it, ko, zh-Hant.
-# To release a group, list its folders under PoseStencil's sources in project.yml.
+# The app with all ten translations. For tests only, until those languages are released.
+# First group, 4 weeks or more after the English release: es-MX, pt-BR, ja, de. The update after that: fr, es, it, ko, zh-Hant, ar.
+# To release a group, list its folders under PoseStencil's sources in project.yml. Arabic also needs Translations/Fonts and the three UIAppFonts below.
 include: [project.yml]
 targets:
   PoseStencil:
     sources: [{ path: Translations }]
+    info:
+      properties:
+        UIAppFonts: [Alexandria-Medium.ttf, Alexandria-Bold.ttf, Alexandria-ExtraBold.ttf]

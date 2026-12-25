@@ -17,7 +17,7 @@ def shown():
             if line.strip().startswith('//'): continue
             for text in re.findall(r'"((?:[^"\\]|\\\((?:[^()"]|\([^()]*\))*\)|\\.)*)"', line):
                 blank = re.sub(r'\\\((?:[^()]|\([^()]*\))*\)', '%', text)
-                if re.search(r'[A-Z][a-z]+|% [a-z]|^[a-z]+ [a-z]+$', blank) and not re.search(r'https?:|PSArchivo|Hiragino|SDGothic|PingFang|^[a-z]+[A-Z]|^--|MACH', blank):
+                if re.search(r'[A-Z][a-z]+|% [a-z]|^[a-z]+ [a-z]+$', blank) and not re.search(r'https?:|PSArchivo|Alexandria|Hiragino|SDGothic|PingFang|^[a-z]+[A-Z]|^--|MACH', blank):
                     out.add(blank)
     return out - HIDDEN
 

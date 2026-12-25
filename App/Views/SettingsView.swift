@@ -49,7 +49,7 @@ struct SettingsView: View {
                 }.padding(.top, 10)
                 row("Thick outline") { Toggle("Thick outline", isOn: $model.thickLine).labelsHidden().tint(.cobalt) }
                 if !model.own.isEmpty {
-                    Button { outlines = true } label: { row("My outlines") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
+                    Button { outlines = true } label: { row("My outlines") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
                 }
                 if !model.heartPoses.isEmpty {
                     Menu {
@@ -59,13 +59,13 @@ struct SettingsView: View {
                         .accessibilityLabel("Hearts, \(model.heartPoses.count)")
                 }
                 if model.store.paid || model.store.plan != .none {
-                    Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
+                    Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
                 }
                 Button { restore() } label: { row("Restore purchase") { Image(systemName: "arrow.clockwise") } }.buttonStyle(.plain)
-                Button { privacy = true } label: { row("Privacy") { Image(systemName: "chevron.right") } }.buttonStyle(.plain)
-                Link(destination: Web.help) { row("Help") { Image(systemName: "arrow.up.right") } }
-                Link(destination: Web.feedback) { row("Send feedback") { Image(systemName: "arrow.up.right") } }
-                Link(destination: Web.terms) { row("Terms") { Image(systemName: "arrow.up.right") } }
+                Button { privacy = true } label: { row("Privacy") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
+                Link(destination: Web.help) { row("Help") { Image(systemName: "arrow.up.forward") } }
+                Link(destination: Web.feedback) { row("Send feedback") { Image(systemName: "arrow.up.forward") } }
+                Link(destination: Web.terms) { row("Terms") { Image(systemName: "arrow.up.forward") } }
                 Text((note ?? "Your photos never leave this iPhone. We do not collect anything.").local)
                     .font(note == nil ? .plain(16) : .strong(16)).padding(.top, 22)
             }
