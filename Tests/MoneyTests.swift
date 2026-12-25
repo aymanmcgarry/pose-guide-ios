@@ -197,7 +197,13 @@ import XCTest
         await waitFor(store, "Payment failed") { $0 == .paymentProblem }
         XCTAssertFalse(store.paid)
         session.shouldEnterBillingRetryOnRenewal = false
-        let failed = try XCTUnwrap(session.allTransactions().first { $0.hasPurchaseIssue })
+        // The test store lists the failed payment a moment after the app hears of it.
+        var issue: SKTestTransaction?
+        for _ in 0..<50 where issue == nil {
+            issue = session.allTransactions().first { $0.hasPurchaseIssue }
+            if issue == nil { try await Task.sleep(for: .milliseconds(200)) }
+        }
+        let failed = try XCTUnwrap(issue)
         try session.resolveIssueForTransaction(identifier: numericCast(failed.identifier))
         for _ in 0..<60 where !store.paid {
             try await Task.sleep(for: .milliseconds(200))

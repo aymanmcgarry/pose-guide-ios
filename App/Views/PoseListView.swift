@@ -62,19 +62,31 @@ struct PoseListView: View {
         .sheet(isPresented: $settings) { SettingsView() }
     }
 
+    private func titleRow(words: Bool) -> some View {
+        HStack(spacing: 8) {
+            if words { Headline("Poses", 32).fixedSize() } else { Headline("Poses", 32).lineLimit(1).minimumScaleFactor(0.6) }
+            Spacer(minLength: 0)
+            Button(action: startPicking) {
+                HStack(spacing: 6) {
+                    Image(systemName: "photo")
+                    if words { Text("My photo").lineLimit(1).fixedSize() }
+                }
+                .font(.strong(16)).foregroundStyle(Color.navy)
+                .padding(.horizontal, 12).frame(height: 44).background(.white)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Copy a pose from my photo")
+            IconButton(icon: "gearshape", label: "Settings", fill: .navyLight, ink: .white) { settings = true }
+            IconButton(icon: "xmark", label: "Close", fill: .navyLight, ink: .white) { dismiss() }
+        }
+    }
+
     private var header: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                Headline("Poses", 32).lineLimit(1).minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-                Button(action: startPicking) {
-                    HStack(spacing: 6) { Image(systemName: "photo"); Text("My photo").lineLimit(1).fixedSize() }.font(.strong(16)).foregroundStyle(Color.navy)
-                        .padding(.horizontal, 12).frame(height: 44).background(.white)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Copy a pose from my photo")
-                IconButton(icon: "gearshape", label: "Settings", fill: .navyLight, ink: .white) { settings = true }
-                IconButton(icon: "xmark", label: "Close", fill: .navyLight, ink: .white) { dismiss() }
+            // On a small iPhone with large text the photo button shows only its picture, so the title is never cut off.
+            ViewThatFits(in: .horizontal) {
+                titleRow(words: true)
+                titleRow(words: false)
             }
             HStack {
                 tabButton("All", .all)
