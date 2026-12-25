@@ -118,7 +118,7 @@ import XCTest
         session.storefront = "DEU"
         let store = await readyStore()
         XCTAssertNotEqual(store.product?.displayPrice, "$4.99")
-        XCTAssertEqual(store.product?.price, 4.99)
+        XCTAssertEqual(store.product?.price, Decimal(string: "4.99"))
     }
 
     private func waitFor(_ store: Store, _ what: String, _ done: (Store.Plan) -> Bool) async {
