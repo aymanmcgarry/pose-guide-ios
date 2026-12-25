@@ -43,6 +43,7 @@ struct PoseListView: View {
                 .onChange(of: tab) { if let first = rows.first?.first { proxy.scrollTo(first.pose.id, anchor: .top) } }
             }
         }
+        .belowWindowButtons()
         .background(Color.navy.ignoresSafeArea())
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
@@ -309,6 +310,7 @@ struct OwnOutlineView: View {
             .padding(.horizontal, 24).padding(.top, 22).padding(.bottom, 12)
         }
         .foregroundStyle(Color.navy)
+        .belowWindowButtons()
         .background(Color.lilac.ignoresSafeArea())
         .steadyText()
     }

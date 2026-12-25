@@ -73,6 +73,7 @@ struct SettingsView: View {
             .padding(24)
         }
         .foregroundStyle(Color.navy)
+        .belowWindowButtons()
         .background(Color.white.ignoresSafeArea())
         .preferredColorScheme(.light)
         .fullScreenCover(isPresented: $paywall) { PaywallView {} }
@@ -170,6 +171,7 @@ struct MyOutlinesView: View {
             }.padding(24)
         }
         .foregroundStyle(Color.navy)
+        .belowWindowButtons()
         .background(Color.white.ignoresSafeArea())
         .preferredColorScheme(.light)
         .alert("Delete this outline? It cannot be brought back.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -205,6 +207,7 @@ struct PrivacyView: View {
             }.padding(24)
         }
         .foregroundStyle(Color.navy)
+        .belowWindowButtons()
         .background(Color.white.ignoresSafeArea())
         .preferredColorScheme(.light)
     }

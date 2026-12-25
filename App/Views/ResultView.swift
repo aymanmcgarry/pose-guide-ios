@@ -75,6 +75,7 @@ struct ResultView: View {
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 24)
+        .belowWindowButtons()
         .background(Color.emerald.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .steadyText()

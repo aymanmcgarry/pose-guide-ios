@@ -47,6 +47,18 @@ extension View {
     /// Screens built around one big picture grow their text only this far, so the buttons stay on screen.
     /// Settings and Privacy scroll, so they follow every text size.
     func steadyText() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
+
+    /// On an iPad with iOS 26 or later the app sits in a window, and Apple's window buttons cover its top left corner.
+    /// Every screen with something in that corner starts below them. Goes before the background, which still fills the window.
+    func belowWindowButtons() -> some View { safeAreaPadding(.top, WindowButtons.height) }
+}
+
+enum WindowButtons {
+    /// The model still says iPad when an iPhone app runs there.
+    @MainActor static let height: CGFloat = {
+        if #available(iOS 26, *), UIDevice.current.model.hasPrefix("iPad") { return 34 }
+        return 0
+    }()
 }
 
 struct Headline: View {

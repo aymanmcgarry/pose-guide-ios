@@ -36,6 +36,7 @@ struct CameraScreen: View {
                     .background(Color.vermilion.ignoresSafeArea(edges: .bottom))
             }
         }
+        .belowWindowButtons()
         .background(Color.navy.ignoresSafeArea())
         .statusBarHidden(false)
         .steadyText()
