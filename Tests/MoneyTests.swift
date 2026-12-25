@@ -9,7 +9,8 @@ import XCTest
     private var session: SKTestSession!
 
     override func setUp() async throws {
-        try XCTSkipIf(ProcessInfo.processInfo.environment["NO_PURCHASES"] == "1", "Test purchases need iOS 26.2")
+        let environment = ProcessInfo.processInfo.environment
+        try XCTSkipIf(environment["NO_PURCHASES"] == "1" && environment["PLANS"] != "1", "Not on this device, see scripts/check.sh")
         session = try SKTestSession(configurationFileNamed: "Store")
         session.resetToDefaultState()
         session.clearTransactions()
@@ -56,6 +57,10 @@ import XCTest
         try await Task.sleep(for: .seconds(2))
         await store.refresh()
         XCTAssertFalse(store.paid)
+        // Also right after opening the app again.
+        let reopened = await readyStore()
+        await reopened.refresh()
+        XCTAssertFalse(reopened.paid)
     }
 
     /// Apple stops the purchase, for example to show new terms, and finishes it later.

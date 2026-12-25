@@ -33,7 +33,7 @@ struct CameraScreen: View {
                     .background(Color.navy)
                 panel(compact: controls < 200)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.vermilion.ignoresSafeArea(edges: .bottom))
+                    .background(Color.vermilion.ignoresSafeArea(edges: [.bottom, .horizontal]))
             }
         }
         .belowWindowButtons()

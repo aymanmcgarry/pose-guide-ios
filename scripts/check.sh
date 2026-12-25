@@ -46,6 +46,14 @@ tests() {
   cp -R /tmp/pose-walk "$dir/walk" 2>/dev/null
 }
 
+# displays: the screens of a folding iPhone
+displays() { xcrun simctl io "$DEV" enumerate | tee "$OUT/displays.txt" | python3 -c "
+import re,sys
+for port in re.split(r'(?m)^(?=\\s*Port:)',sys.stdin.read()):
+    if re.search(r'Display class: 0\\b',port):
+        found=re.search(r'[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}',port)
+        if found: print(found[0])"; }
+
 shots() {
   local dir=$OUT/$1; shift; mkdir -p "$dir"
   xcrun simctl status_bar "$DEV" override --time 9:41 --batteryLevel 100 --batteryState charged --cellularBars 4
@@ -56,7 +64,14 @@ shots() {
     unset SIMCTL_CHILD_NEXT_POSES; [ "$s" = new ] && export SIMCTL_CHILD_NEXT_POSES=$PWD/next-poses
     SIMCTL_CHILD_SAMPLES=$PWD/Tests/Samples xcrun simctl launch --terminate-running-process "$DEV" $ID -started $started -screen "$s" >/dev/null
     sleep 8
-    xcrun simctl io "$DEV" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
+    if [ "$MODE" = duo ]; then
+      # Two screens: the open one and the cover. simctl needs to be told which.
+      local n=0
+      for display in $(displays); do n=$((n+1)); xcrun simctl io "$DEV" screenshot --type=jpeg --display="$display" "$dir/$s-$n.jpg" >/dev/null 2>&1; done
+    else
+      xcrun simctl io "$DEV" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
+    fi
+    ls "$dir/$s"*.jpg >/dev/null 2>&1 || { echo "NO PICTURE: $s" | tee -a "$OUT/summary.txt"; FAILED=1; }
   done
 }
 ALL="welcome camera list new paywall settings privacy refused asking result own paidlist paidsettings outlines"
@@ -79,7 +94,7 @@ case $MODE in
 main) run "iPhone 17" 26.2 ;;
 small) run "iPhone SE (3rd generation)" 26.2 ;;
 ios18) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 16" 18 $WALK ;;
-ios27) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 17" 27 ;;
+ios27) export TEST_RUNNER_NO_PURCHASES=1 TEST_RUNNER_PLANS=1; run "iPhone 17" 27 ;;
 large) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 18 Pro Max" 27 $WALK ;;
 ipad) export TEST_RUNNER_NO_PURCHASES=1; run "iPad (A16)" 27 $WALK ;;
 duo) device duo "iPhone Duo" 27 && shots duo $ALL ;;

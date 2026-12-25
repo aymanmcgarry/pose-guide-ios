@@ -11,7 +11,8 @@ struct WelcomeView: View {
                 HStack(spacing: 0) { Color.vermilion; Color.cobalt }
                 Figure(pose: hero, outfit: look).padding(.top, 62)
             }
-            .ignoresSafeArea(edges: .top)
+            // The clock of a folded iPhone Duo sits at the right side, and the color goes on behind it.
+            .ignoresSafeArea(edges: [.top, .horizontal])
             VStack(alignment: .leading, spacing: 14) {
                 Headline("Stand like you mean it", 46)
                 Text("Match the outline and shoot. 10 poses are free, with no account.")
