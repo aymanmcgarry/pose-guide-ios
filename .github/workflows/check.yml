@@ -32,7 +32,8 @@ on:
 concurrency: { group: check, cancel-in-progress: false }
 permissions: { contents: read }
 env:
-  MODE: ${{ inputs.mode || fromJSON('{"10 4 26 12 *": "ios27", "55 4 26 12 *": "small", "40 5 26 12 *": "large", "25 6 26 12 *": "main", "10 7 26 12 *": "ipad", "55 7 26 12 *": "ios18", "40 8 26 12 *": "duo", "25 9 26 12 *": "release", "10 10 26 12 *": "store", "55 10 26 12 *": "languages", "40 11 26 12 *": "arabic"}')[github.event.schedule] }}
+  MODE: >-
+    ${{ inputs.mode || fromJSON('{"10 4 26 12 *": "ios27", "55 4 26 12 *": "small", "40 5 26 12 *": "large", "25 6 26 12 *": "main", "10 7 26 12 *": "ipad", "55 7 26 12 *": "ios18", "40 8 26 12 *": "duo", "25 9 26 12 *": "release", "10 10 26 12 *": "store", "55 10 26 12 *": "languages", "40 11 26 12 *": "arabic"}')[github.event.schedule] }}
 jobs:
   text:
     name: Checks that need no Mac
