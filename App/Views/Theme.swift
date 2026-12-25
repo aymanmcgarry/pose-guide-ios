@@ -27,12 +27,13 @@ extension Font {
 
     /// Archivo has no Japanese, Korean, Chinese or Arabic letters. The first three use Apple's own typefaces, and Arabic uses Alexandria,
     /// a little smaller because the letters fill more room.
-    static let other: [String]? = [
+    static let others = [
         "ja": ["HiraginoSans-W7", "HiraginoSans-W6", "HiraginoSans-W3"],
-        "ko": ["AppleSDGothicNeo-ExtraBold", "AppleSDGothicNeo-Bold", "AppleSDGothicNeo-Medium"],
+        "ko": ["AppleSDGothicNeo-Bold", "AppleSDGothicNeo-Bold", "AppleSDGothicNeo-Medium"],
         "zh-Hant": ["PingFangTC-Semibold", "PingFangTC-Semibold", "PingFangTC-Regular"],
         "ar": ["Alexandria-ExtraBold", "Alexandria-Bold", "Alexandria-Medium"],
-    ][Bundle.main.preferredLocalizations.first ?? ""]
+    ]
+    static let other = others[Bundle.main.preferredLocalizations.first ?? ""]
 }
 
 /// Every web address in the app. The app itself never goes online except for the App Store.

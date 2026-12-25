@@ -73,6 +73,13 @@ final class CatalogTests: XCTestCase {
 
 /// Apple's check measures a whole pose card, drawing included. This measures the words against their own background.
 final class ContrastTests: XCTestCase {
+    /// A misspelled typeface shows as a thin standard one without any error. Alexandria is not in version 1.
+    func testEveryTypefaceExists() {
+        for (language, names) in Font.others where language != "ar" {
+            for name in names { XCTAssertNotNil(UIFont(name: name, size: 20), name) }
+        }
+    }
+
     private func light(_ color: Color) -> Double {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)

@@ -101,6 +101,7 @@ store)
       sleep 6
       xcrun simctl io "$DEV" screenshot --type=png "$OUT/store/$lang/$name.png" >/dev/null 2>&1 </dev/null || FAILED=1
     done <<< "camera camera hair
+match camera cross
 result result hair
 tips tips hip
 first result pocket

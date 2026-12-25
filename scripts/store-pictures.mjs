@@ -20,7 +20,7 @@ if (rows.length !== languages.length) throw new Error('One caption row per langu
 // screen: the app screen. photo: the screen whose finished photo lies on top, as a print.
 const pictures = [
   { name: '1-result', screen: 'camera', photo: 'result', back: '#1B3BFF', ink: '#FFFFFF', key: '#FFB21A' },
-  { name: '2-camera', screen: 'tips', back: '#FFB21A', ink: '#0B0F2E', key: '#0B0F2E' },
+  { name: '2-camera', screen: 'match', back: '#FFB21A', ink: '#0B0F2E', key: '#0B0F2E' },
   { name: '3-swap', screen: 'swap', photo: 'first', back: '#00704F', ink: '#FFFFFF', key: '#FFB21A' },
   { name: '4-own', screen: 'own', back: '#6D0F33', ink: '#FFFFFF', key: '#FFC4BB' },
   { name: '5-poses', screen: 'list', back: '#FFC4BB', ink: '#0B0F2E', key: '#1B3BFF' },

@@ -69,6 +69,8 @@ struct ScreenshotJump: View {
     private func swap() async {
         guard let data = await SampleScene.photo(pose: model.pose, placement: Placement()), let image = UIImage(data: data) else { return }
         _ = await model.swapPlaces(after: Shot(image: image, file: nil, outcome: .saved, data: data))
+        // As it looks a few seconds later, when the line at the bottom has left.
+        model.swapHint = false
     }
     #endif
 

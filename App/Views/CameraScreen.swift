@@ -207,11 +207,9 @@ struct CameraScreen: View {
             .frame(height: 44)
             if !compact { poseRow }
             HStack {
-                Button { listOpen = true } label: { Text("All poses").lineLimit(1).minimumScaleFactor(0.8).frame(width: 92, height: 60, alignment: .leading).contentShape(Rectangle()) }
-                Spacer()
+                Button { listOpen = true } label: { Text("All poses").lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 60, maxHeight: 60, alignment: .leading).contentShape(Rectangle()) }
                 shutter
-                Spacer()
-                Button { model.nextPose() } label: { Text("Next pose").lineLimit(1).minimumScaleFactor(0.8).frame(width: 92, height: 60, alignment: .trailing).contentShape(Rectangle()) }
+                Button { model.nextPose() } label: { Text("Next pose").lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.trailing).frame(maxWidth: .infinity, minHeight: 60, maxHeight: 60, alignment: .trailing).contentShape(Rectangle()) }
             }
             .font(.strong(17))
             .buttonStyle(.plain)

@@ -12,7 +12,7 @@ To make the pictures: `scripts/check.sh store` on a Mac, then `node scripts/stor
 
 | Language | 1 Finished photo | 2 Camera with the outline | 3 Swap places | 4 Outline from a photo | 5 All poses | 6 New each month |
 |---|---|---|---|---|---|---|
-| English | Know exactly **how to stand** | **Match the outline** and shoot | **Swap places**, same photo | **Copy a pose** you love | **100 poses**, 10 of them free | **10 new poses** every month (paid plan) |
+| English | Know exactly **how to stand** | **Match the outline** and shoot | **Swap places**, same photo | **Copy a pose** you love | **100 poses**, 10 of them free | **10 new poses** a month (paid plan) |
 | Spanish (Mexico) | Sabrás exactamente **cómo posar** | **Sigue el contorno** y dispara | **Cambien de lugar**, misma foto | **Copia una pose** que te guste | **100 poses**, 10 son gratis | **10 poses nuevas** al mes (plan de pago) |
 | Portuguese (Brazil) | Saiba exatamente **como posar** | **Siga o contorno** e fotografe | **Troquem de lugar**, mesma foto | **Copie uma pose** que você ama | **100 poses**, 10 são grátis | **10 poses novas** por mês (plano pago) |
 | Japanese | 立ち方に、**もう迷わない** | **輪郭に合わせて**撮るだけ | **入れ替わって**、同じ一枚を | **好きなポーズ**を写し取る | **100ポーズ**、うち10は無料 | **毎月10の新ポーズ**(有料プラン) |
