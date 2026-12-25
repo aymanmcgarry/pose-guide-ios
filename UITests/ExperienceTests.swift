@@ -2,6 +2,14 @@ import StoreKitTest
 import XCTest
 
 final class ExperienceTests: XCTestCase {
+    /// A plan bought by an earlier test would open every pose here, so the test store starts empty.
+    override class func setUp() {
+        super.setUp()
+        guard Walk.purchases, let session = try? SKTestSession(configurationFileNamed: "Store") else { return }
+        session.resetToDefaultState()
+        session.clearTransactions()
+    }
+
     override func setUp() { continueAfterFailure = false }
 
     @MainActor func testClosingTheAppKeepsThePlace() throws {

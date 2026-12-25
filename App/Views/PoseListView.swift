@@ -62,9 +62,9 @@ struct PoseListView: View {
         .sheet(isPresented: $settings) { SettingsView() }
     }
 
-    private func titleRow(words: Bool) -> some View {
+    private func titleRow(_ size: CGFloat, words: Bool) -> some View {
         HStack(spacing: 8) {
-            if words { Headline("Poses", 32).fixedSize() } else { Headline("Poses", 32).lineLimit(1).minimumScaleFactor(0.6) }
+            if words { Headline("Poses", size).fixedSize() } else { Headline("Poses", size).lineLimit(1).minimumScaleFactor(0.6) }
             Spacer(minLength: 0)
             Button(action: startPicking) {
                 HStack(spacing: 6) {
@@ -83,10 +83,11 @@ struct PoseListView: View {
 
     private var header: some View {
         VStack(spacing: 8) {
-            // On a small iPhone with large text the photo button shows only its picture, so the title is never cut off.
+            // A small iPhone gets a smaller title. With large text the photo button then shows only its picture, so nothing is cut off.
             ViewThatFits(in: .horizontal) {
-                titleRow(words: true)
-                titleRow(words: false)
+                titleRow(32, words: true)
+                titleRow(27, words: true)
+                titleRow(32, words: false)
             }
             HStack {
                 tabButton("All", .all)
