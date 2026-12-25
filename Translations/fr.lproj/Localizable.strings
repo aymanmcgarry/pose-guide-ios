@@ -271,7 +271,7 @@
 "Get low" = "Danser très bas";
 "Kick line" = "Jambes en ligne";
 "Dance hand in hand" = "Danser main dans la main";
-"Another app or a call is using the camera. It comes back when that ends." = "Une autre app ou un appel utilise l’appareil photo. Il revient dès que c’est fini.";
+"Another app or a call is using the camera. The camera comes back when that ends." = "Une autre app ou un appel utilise l’appareil photo. Il revient dès que c’est fini.";
 "Your iPhone is too warm for the camera. Let it cool down for a few minutes." = "Votre iPhone est trop chaud pour l’appareil photo. Laissez-le refroidir quelques minutes.";
 "The photo could not be saved. Check that your iPhone has free space." = "Impossible d’enregistrer la photo. Vérifiez que votre iPhone a de l’espace libre.";
 "This photo is not saved." = "Cette photo n’est pas enregistrée.";
@@ -286,6 +286,7 @@
 "Opens %lld more poses now, 10 new ones in an update every month, and outlines from as many of your own photos as you like." = "Ouvre %lld poses de plus maintenant, 10 nouvelles dans une mise à jour chaque mois et des contours à partir d’autant de vos photos que vous voulez.";
 "Subscribe for %@ a month" = "S’abonner pour %@ par mois";
 "Every pose. Ten of them are free." = "Toutes les poses. Dix sont gratuites.";
+"Your turn in the same spot" = "À vous, au même endroit";
 "Swap places" = "Échangez vos places";
 "Your turn" = "À votre tour";
 "Hand over the phone, then stand in the outline" = "Donnez l’iPhone, puis placez-vous dans le contour";
@@ -329,5 +330,7 @@
 "Hearts" = "Favoris";
 "Heart for %@" = "Favori : %@";
 "Send the list" = "Envoyer la liste";
+"Remove all hearts? They cannot be brought back." = "Supprimer tous les favoris ? Ils ne pourront pas être récupérés.";
+"Keep them" = "Les garder";
 "Remove all hearts" = "Supprimer tous les favoris";
 "Hearts, %lld" = "Favoris, %lld";

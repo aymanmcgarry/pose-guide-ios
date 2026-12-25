@@ -274,7 +274,7 @@
 "Get low" = "低く構える";
 "Kick line" = "ラインダンス";
 "Dance hand in hand" = "手を取って踊る";
-"Another app or a call is using the camera. It comes back when that ends." = "ほかのアプリか通話がカメラを使用中です。終わると元に戻ります。";
+"Another app or a call is using the camera. The camera comes back when that ends." = "ほかのアプリか通話がカメラを使用中です。終わると元に戻ります。";
 "Your iPhone is too warm for the camera. Let it cool down for a few minutes." = "iPhoneが熱いためカメラを使えません。数分ほど冷ましてください。";
 "The photo could not be saved. Check that your iPhone has free space." = "写真を保存できませんでした。iPhoneの空き容量を確認してください。";
 "This photo is not saved." = "この写真は保存されていません。";
@@ -289,6 +289,7 @@
 "Opens %lld more poses now, 10 new ones in an update every month, and outlines from as many of your own photos as you like." = "今すぐ%lldポーズを追加。毎月のアップデートで新しい10ポーズが届き、自分の写真からも好きなだけ輪郭を作れます。";
 "Subscribe for %@ a month" = "月額%@で登録する";
 "Every pose. Ten of them are free." = "すべてのポーズ。うち10は無料です。";
+"Your turn in the same spot" = "次はあなたが同じ位置に";
 "Swap places" = "入れ替わる";
 "Your turn" = "次はあなたの番";
 "Hand over the phone, then stand in the outline" = "iPhoneを渡して、輪郭の中に立ってください";
@@ -332,5 +333,7 @@
 "Hearts" = "お気に入り";
 "Heart for %@" = "お気に入り:%@";
 "Send the list" = "リストを送る";
+"Remove all hearts? They cannot be brought back." = "お気に入りをすべて外しますか? 元には戻せません。";
+"Keep them" = "残す";
 "Remove all hearts" = "お気に入りをすべて外す";
 "Hearts, %lld" = "お気に入り、%lld";

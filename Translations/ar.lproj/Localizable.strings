@@ -271,7 +271,7 @@
 "Get low" = "رقص مع ثني الركبتين";
 "Kick line" = "ركلة مشتركة";
 "Dance hand in hand" = "رقص يدًا بيد";
-"Another app or a call is using the camera. It comes back when that ends." = "هناك تطبيق آخر أو مكالمة تستخدم الكاميرا. تعود الكاميرا عند انتهاء ذلك.";
+"Another app or a call is using the camera. The camera comes back when that ends." = "هناك تطبيق آخر أو مكالمة تستخدم الكاميرا. تعود الكاميرا عند انتهاء ذلك.";
 "Your iPhone is too warm for the camera. Let it cool down for a few minutes." = "حرارة iPhone مرتفعة ولا يمكن استخدام الكاميرا. اتركه يبرد بضع دقائق.";
 "The photo could not be saved. Check that your iPhone has free space." = "تعذّر حفظ الصورة. تحقق من وجود مساحة خالية على iPhone.";
 "This photo is not saved." = "هذه الصورة غير محفوظة.";
@@ -286,6 +286,7 @@
 "Opens %lld more poses now, 10 new ones in an update every month, and outlines from as many of your own photos as you like." = "يفتح الآن وضعيات إضافية عددها %lld، وعشر وضعيات جديدة في تحديث كل شهر، ومخططات من أي عدد من صورك.";
 "Subscribe for %@ a month" = "اشتراك مقابل ⁨%@⁩ في الشهر";
 "Every pose. Ten of them are free." = "كل الوضعيات. عشر منها مجانية.";
+"Your turn in the same spot" = "دورك في المكان نفسه";
 "Swap places" = "تبديل الأماكن";
 "Your turn" = "حان دورك";
 "Hand over the phone, then stand in the outline" = "سلّم الهاتف، ثم قف داخل المخطط";
@@ -329,5 +330,7 @@
 "Hearts" = "المفضلة";
 "Heart for %@" = "إضافة إلى المفضلة: ⁨%@⁩";
 "Send the list" = "إرسال القائمة";
+"Remove all hearts? They cannot be brought back." = "هل تريد إزالة كل المفضلة؟ لا يمكن استرجاعها.";
+"Keep them" = "الاحتفاظ بها";
 "Remove all hearts" = "إزالة كل المفضلة";
 "Hearts, %lld" = "المفضلة، %lld";

@@ -271,7 +271,7 @@
 "Get low" = "낮게 내려가기";
 "Kick line" = "나란히 다리 차기";
 "Dance hand in hand" = "손잡고 춤추기";
-"Another app or a call is using the camera. It comes back when that ends." = "다른 앱이나 통화가 카메라를 사용 중이에요. 끝나면 다시 돌아와요.";
+"Another app or a call is using the camera. The camera comes back when that ends." = "다른 앱이나 통화가 카메라를 사용 중이에요. 끝나면 다시 돌아와요.";
 "Your iPhone is too warm for the camera. Let it cool down for a few minutes." = "iPhone이 너무 뜨거워 카메라를 쓸 수 없어요. 몇 분 동안 식혀 주세요.";
 "The photo could not be saved. Check that your iPhone has free space." = "사진을 저장하지 못했어요. iPhone에 여유 공간이 있는지 확인해 주세요.";
 "This photo is not saved." = "이 사진은 저장되지 않았어요.";
@@ -286,6 +286,7 @@
 "Opens %lld more poses now, 10 new ones in an update every month, and outlines from as many of your own photos as you like." = "지금 포즈 %lld개를 더 열고, 매월 업데이트로 새 포즈 10개를 받고, 내 사진으로 윤곽선을 원하는 만큼 만들 수 있어요.";
 "Subscribe for %@ a month" = "월 %@에 구독하기";
 "Every pose. Ten of them are free." = "모든 포즈. 그중 10개는 무료예요.";
+"Your turn in the same spot" = "이제 같은 자리에 서 보세요";
 "Swap places" = "자리 바꾸기";
 "Your turn" = "이제 내 차례";
 "Hand over the phone, then stand in the outline" = "iPhone을 건네고 윤곽선 안에 서세요";
@@ -329,5 +330,7 @@
 "Hearts" = "즐겨찾기";
 "Heart for %@" = "즐겨찾기: %@";
 "Send the list" = "목록 보내기";
+"Remove all hearts? They cannot be brought back." = "즐겨찾기를 모두 삭제할까요? 되돌릴 수 없어요.";
+"Keep them" = "그대로 두기";
 "Remove all hearts" = "즐겨찾기 모두 삭제";
 "Hearts, %lld" = "즐겨찾기, %lld";

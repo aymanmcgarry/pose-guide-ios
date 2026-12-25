@@ -8,6 +8,8 @@ struct CameraScreen: View {
     @State private var choosingTimer = false
     @State private var dragStart: CGSize?
     @State private var pinchStart: CGFloat?
+    /// The line about moving the outline has been up long enough. It returns at the next start, until the first photo.
+    @State private var hintOver = false
     #if DEBUG
     @State private var tipsOpen = UserDefaults.standard.string(forKey: "screen") == "tips"
     #else
@@ -53,6 +55,12 @@ struct CameraScreen: View {
         .fullScreenCover(item: $model.shot) { ResultView(shot: $0) }
     }
 
+    private var hint: String? {
+        if tipsOpen { return nil }
+        if model.swapHint { return String(localized: "Hand over the phone, then stand in the outline") }
+        return model.hintDone || hintOver ? nil : String(localized: "Drag or pinch the outline")
+    }
+
     private var viewfinder: some View {
         GeometryReader { geo in
             ZStack {
@@ -70,12 +78,19 @@ struct CameraScreen: View {
                     Text("\(left)").font(.title(150)).foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.35), radius: 10)
                         .contentTransition(.numericText(countsDown: true))
-                } else if model.swapHint || !model.hintDone {
+                } else if let hint {
                     VStack {
                         Spacer()
-                        Text(model.swapHint ? "Hand over the phone, then stand in the outline" : "Drag or pinch the outline").font(.strong(16)).foregroundStyle(Color.navy)
+                        Text(hint).font(.strong(16)).foregroundStyle(Color.navy)
                             .padding(.horizontal, 16).padding(.vertical, 12).background(.white)
                     }.padding(.bottom, 14)
+                    // It covers the feet, so it goes away by itself. Handing over the phone takes a little longer.
+                    .task(id: model.swapHint) {
+                        let swap = model.swapHint
+                        try? await Task.sleep(for: .seconds(swap ? 12 : 6))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(.easeOut(duration: 0.2)) { if swap { model.swapHint = false }; hintOver = true }
+                    }
                 }
             }
             .contentShape(Rectangle())
@@ -83,6 +98,7 @@ struct CameraScreen: View {
             .onTapGesture(count: 2) { withAnimation(.easeOut(duration: 0.2)) { model.placement = Placement(flipped: model.placement.flipped) } }
             .accessibilityElement()
             .accessibilityLabel(model.camera.pause?.message.local ?? String(localized: "Camera with the outline: \(model.pose.title.local)"))
+            .accessibilityValue(hint ?? "")
             .accessibilityAdjustableAction { direction in
                 model.placement.setScale(model.placement.scale * (direction == .increment ? 1.1 : 0.9))
             }
@@ -272,6 +288,8 @@ struct CameraScreen: View {
             }.frame(width: 76, height: 76)
         }
         .buttonStyle(.plain)
+        .disabled(model.camera.pause != nil)
+        .opacity(model.camera.pause == nil ? 1 : 0.4)
         .sensoryFeedback(.impact, trigger: model.capturing) { _, now in now }
         .accessibilityLabel(model.countdown == nil ? "Take photo" : "Stop the timer")
     }

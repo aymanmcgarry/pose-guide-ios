@@ -185,6 +185,8 @@ final class AppModel {
             problem = String(localized: "The photo was not taken. Please try again.")
             return
         }
+        // Whoever takes a photo no longer needs the line about moving the outline.
+        hintDone = true
         await show(image, data: data, file: waiting.keep(data))
     }
 
@@ -218,7 +220,8 @@ final class AppModel {
     /// The outline only lives until the next pose is chosen.
     func swapPlaces(after shot: Shot) async -> Bool {
         #if targetEnvironment(simulator)
-        let result: OutlineMaker.Result? = SampleScene.traced(pose: pose, placement: placement, photo: shot.image)
+        let nobody = UserDefaults.standard.bool(forKey: "nobody")
+        let result: OutlineMaker.Result? = nobody ? nil : SampleScene.traced(pose: pose, placement: placement, photo: shot.image)
         if !pose.isSwap { SampleScene.before = (pose, placement.flipped) }
         #else
         let result = try? await OutlineMaker.make(from: shot.data)

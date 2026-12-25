@@ -48,18 +48,23 @@ struct ResultView: View {
                                 swapping = false
                             }
                         } label: {
-                            Text("Swap places")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Swap places")
+                                Text("Your turn in the same spot").font(.plain(15))
+                            }.multilineTextAlignment(.leading).padding(.vertical, 8)
                             Spacer()
                             Image(systemName: "arrow.left.arrow.right")
                         }
                         .buttonStyle(BlockButton(fill: .gold, ink: .navy))
                         .disabled(swapping)
+                        .accessibilityLabel("Swap places")
                         .accessibilityHint("Makes an outline of the person in this photo, so they can take the same photo of you.")
                         .padding(.top, 8)
                     }
                     HStack(spacing: 10) {
                         Button("Again") {
-                            if model.shouldShowPrice(after: shot) { paywall = true } else if shot.outcome == .failed { leaving = true } else { close() }
+                            // A photo that is not in Photos is never thrown away without asking.
+                            if !shot.saved { leaving = true } else if model.shouldShowPrice(after: shot) { paywall = true } else { close() }
                         }.buttonStyle(BlockButton(fill: .white, ink: .navy))
                         share.buttonStyle(BlockButton(fill: .navy, ink: .white)).frame(width: 136)
                     }.padding(.top, shot.canSwap && !nobody ? 0 : 8)
@@ -82,7 +87,7 @@ struct ResultView: View {
             model.askedRating = true
             requestReview()
         }
-        .confirmationDialog("This photo is not saved.", isPresented: $leaving, titleVisibility: .visible) {
+        .alert("This photo is not saved.", isPresented: $leaving) {
             Button("Delete photo", role: .destructive) { close() }
             Button("Keep it", role: .cancel) {}
         }

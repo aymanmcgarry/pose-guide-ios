@@ -22,7 +22,7 @@ final class Camera {
         case inUse, tooWarm
         var message: String {
             switch self {
-            case .inUse: "Another app or a call is using the camera. It comes back when that ends."
+            case .inUse: "Another app or a call is using the camera. The camera comes back when that ends."
             case .tooWarm: "Your iPhone is too warm for the camera. Let it cool down for a few minutes."
             }
         }

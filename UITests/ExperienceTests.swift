@@ -60,8 +60,19 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(app.buttons["Turn it on in Settings"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Share"].exists)
         Walk.picture("not-saved")
+        // Again asks first, and keeping the photo really keeps it.
         app.buttons["Again"].tap()
+        XCTAssertTrue(app.buttons["Keep it"].waitForExistence(timeout: 5))
+        Walk.picture("not-saved-leaving")
+        app.buttons["Keep it"].tap()
+        XCTAssertTrue(app.buttons["Keep it"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.images["Your photo"].exists)
+        XCTAssertTrue(app.buttons["Share"].exists)
+        app.buttons["Again"].tap()
+        XCTAssertTrue(app.buttons["Delete photo"].waitForExistence(timeout: 5))
+        app.buttons["Delete photo"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["This photo is not saved."].waitForNonExistence(timeout: 5))
     }
 
     /// Rule 52: from the first open to a finished photo within two minutes.
@@ -103,6 +114,44 @@ final class ExperienceTests: XCTestCase {
         again.launch()
         XCTAssertTrue(again.buttons["Take photo"].waitForExistence(timeout: 8))
         XCTAssertFalse(again.descendants(matching: .any)["Camera with the outline: Your turn"].firstMatch.exists)
+    }
+
+    /// The line at the bottom covers the feet, so it leaves by itself, and for good after the first photo.
+    @MainActor func testTheHintGoesAway() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES"])
+        app.resetAuthorizationStatus(for: .photos)
+        app.launch()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        let camera = app.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch
+        XCTAssertEqual(camera.value as? String, "Drag or pinch the outline")
+        sleep(8)
+        XCTAssertEqual(camera.value as? String ?? "", "", "It leaves by itself")
+        Walk.picture("hint-gone")
+        app.buttons["Take photo"].tap()
+        app.answerPhotoQuestion(allow: true)
+        XCTAssertTrue(app.staticTexts["Saved to Photos. No watermark."].waitForExistence(timeout: 12))
+        app.terminate()
+
+        let again = Walk.app(["-started", "YES"])
+        again.launch()
+        XCTAssertTrue(again.buttons["Take photo"].waitForExistence(timeout: 8))
+        XCTAssertEqual(again.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch.value as? String ?? "", "")
+        Walk.picture("hint-gone-next-start")
+    }
+
+    @MainActor func testSwapWithNobodyInThePhoto() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-nobody", "YES"])
+        app.resetAuthorizationStatus(for: .photos)
+        app.launch()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        app.buttons["Take photo"].tap()
+        app.answerPhotoQuestion(allow: true)
+        XCTAssertTrue(app.buttons["Swap places"].waitForExistence(timeout: 12))
+        app.buttons["Swap places"].tap()
+        XCTAssertTrue(app.staticTexts["No person was found in this photo, so there is no outline to swap."].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["Swap places"].exists)
+        XCTAssertTrue(app.buttons["Again"].exists)
+        Walk.picture("nobody")
     }
 
     @MainActor func testTipsFlashAndLens() throws {
@@ -154,6 +203,7 @@ final class ExperienceTests: XCTestCase {
         Walk.picture("phone-full")
         app.buttons["Again"].tap()
         XCTAssertTrue(app.buttons["Delete photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Keep it"].exists)
         Walk.picture("phone-full-leaving")
         app.terminate()
 
@@ -191,9 +241,7 @@ final class ExperienceTests: XCTestCase {
             app.launch()
             let view = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
             XCTAssertTrue(view.waitForExistence(timeout: 8))
-            app.buttons["Take photo"].tap()
-            sleep(2)
-            XCTAssertFalse(app.buttons["Again"].exists)
+            XCTAssertFalse(app.buttons["Take photo"].isEnabled)
             Walk.picture("paused-" + reason)
         }
     }
@@ -246,6 +294,16 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(again.buttons["Send the list"].waitForExistence(timeout: 5))
         Walk.picture("hearts-menu")
         again.buttons["Remove all hearts"].tap()
+        XCTAssertTrue(again.buttons["Keep them"].waitForExistence(timeout: 5))
+        Walk.picture("hearts-remove")
+        again.buttons["Keep them"].tap()
+        XCTAssertTrue(again.buttons["Keep them"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(again.buttons["Hearts, 1"].exists, "Nothing goes before the person says so")
+        again.buttons["Hearts, 1"].tap()
+        XCTAssertTrue(again.buttons["Remove all hearts"].waitForExistence(timeout: 5))
+        again.buttons["Remove all hearts"].tap()
+        XCTAssertTrue(again.buttons["Keep them"].waitForExistence(timeout: 5))
+        try again.top("Remove all hearts").tap()
         XCTAssertTrue(again.buttons["Hearts, 1"].waitForNonExistence(timeout: 5))
     }
 

@@ -9,6 +9,7 @@ struct SettingsView: View {
     @State private var managing = false
     @State private var privacy = false
     @State private var outlines = false
+    @State private var clearing = false
     @State private var note: String?
 
     var body: some View {
@@ -54,7 +55,7 @@ struct SettingsView: View {
                 if !model.heartPoses.isEmpty {
                     Menu {
                         ShareLink("Send the list", item: model.heartPoses.map(\.title.local).joined(separator: "\n"))
-                        Button("Remove all hearts", systemImage: "heart.slash", role: .destructive) { model.removeHearts() }
+                        Button("Remove all hearts", systemImage: "heart.slash", role: .destructive) { clearing = true }
                     } label: { row("Hearts") { Text(model.heartPoses.count.formatted()).font(.strong(18)) } }.buttonStyle(.plain)
                         .accessibilityLabel("Hearts, \(model.heartPoses.count)")
                 }
@@ -78,6 +79,10 @@ struct SettingsView: View {
         .manageSubscriptionsSheet(isPresented: $managing)
         .sheet(isPresented: $privacy) { PrivacyView() }
         .sheet(isPresented: $outlines) { MyOutlinesView() }
+        .alert("Remove all hearts? They cannot be brought back.", isPresented: $clearing) {
+            Button("Remove all hearts", role: .destructive) { model.removeHearts() }
+            Button("Keep them", role: .cancel) {}
+        }
     }
 
     private func banner(_ fill: Color, _ ink: Color, _ title: String, _ sub: String) -> some View {
@@ -167,8 +172,8 @@ struct MyOutlinesView: View {
         .foregroundStyle(Color.navy)
         .background(Color.white.ignoresSafeArea())
         .preferredColorScheme(.light)
-        .confirmationDialog("Delete this outline? It cannot be brought back.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { pose in
+        .alert("Delete this outline? It cannot be brought back.", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+               presenting: deleting) { pose in
             Button("Delete outline", role: .destructive) {
                 model.delete(pose)
                 if model.own.isEmpty { dismiss() }

@@ -271,7 +271,7 @@
 "Get low" = "壓低身體";
 "Kick line" = "並排踢腿";
 "Dance hand in hand" = "牽手跳舞";
-"Another app or a call is using the camera. It comes back when that ends." = "其他 App 或通話正在使用相機。結束後相機就會恢復。";
+"Another app or a call is using the camera. The camera comes back when that ends." = "其他 App 或通話正在使用相機。結束後相機就會恢復。";
 "Your iPhone is too warm for the camera. Let it cool down for a few minutes." = "iPhone 太熱，無法使用相機。請讓它降溫幾分鐘。";
 "The photo could not be saved. Check that your iPhone has free space." = "無法儲存照片。請確認 iPhone 還有可用空間。";
 "This photo is not saved." = "這張照片尚未儲存。";
@@ -286,6 +286,7 @@
 "Opens %lld more poses now, 10 new ones in an update every month, and outlines from as many of your own photos as you like." = "立即開啟另外 %lld 個姿勢，每月更新再新增 10 個，還能用你自己的照片製作輪廓，數量不限。";
 "Subscribe for %@ a month" = "以每月 %@ 訂閱";
 "Every pose. Ten of them are free." = "所有姿勢，其中十個免費。";
+"Your turn in the same spot" = "換你站在同一個位置";
 "Swap places" = "交換位置";
 "Your turn" = "換你了";
 "Hand over the phone, then stand in the outline" = "把 iPhone 交給對方，然後站進輪廓裡";
@@ -329,5 +330,7 @@
 "Hearts" = "最愛";
 "Heart for %@" = "最愛：%@";
 "Send the list" = "傳送清單";
+"Remove all hearts? They cannot be brought back." = "要移除所有最愛嗎？移除後無法復原。";
+"Keep them" = "保留";
 "Remove all hearts" = "移除所有最愛";
 "Hearts, %lld" = "最愛，%lld";
