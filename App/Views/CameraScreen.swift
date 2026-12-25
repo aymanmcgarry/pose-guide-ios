@@ -168,19 +168,23 @@ struct CameraScreen: View {
                     Headline(model.pose.title, compact ? 22 : 26).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
                     Spacer(minLength: 4)
                     Button { withAnimation(.easeOut(duration: 0.15)) { choosingTimer = true } } label: {
-                        HStack(spacing: 3) {
-                            Image(systemName: "timer").font(.system(size: 21, weight: .semibold))
-                            if model.timer > 0 { Text("\(model.timer)").font(.strong(16)) }
-                        }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        // A chosen time takes the place of the word.
+                        tool("timer", model.timer > 0 ? "\(model.timer) s" : "Timer")
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(model.timer > 0 ? "Timer, \(model.timer) seconds" : "Timer, off")
-                    IconButton(icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", label: "Flip the outline") {
-                        model.placement.flipped.toggle()
+                    Button { model.placement.flipped.toggle() } label: {
+                        tool("arrow.left.and.right.righttriangle.left.righttriangle.right", "Mirror")
                     }
-                    IconButton(icon: "arrow.triangle.2.circlepath.camera", label: model.camera.front ? "Use the back camera" : "Use the front camera") {
-                        Task { await model.camera.swap() }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Flip the outline")
+                    .accessibilityInputLabels([Text("Mirror"), Text("Flip the outline")])
+                    Button { Task { await model.camera.swap() } } label: {
+                        tool("arrow.triangle.2.circlepath.camera", "Switch")
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(model.camera.front ? "Use the back camera" : "Use the front camera")
+                    .accessibilityInputLabels([Text("Switch"), Text(model.camera.front ? "Use the back camera" : "Use the front camera")])
                 }
             }
             .frame(height: 44)
@@ -198,6 +202,14 @@ struct CameraScreen: View {
         .foregroundStyle(Color.navy)
         .padding(.horizontal, 20)
         .padding(.top, 6)
+    }
+
+    /// A small picture with its name under it, because the pictures alone are easy to mix up.
+    private func tool(_ icon: String, _ word: LocalizedStringKey) -> some View {
+        VStack(spacing: 3) {
+            Image(systemName: icon).font(.system(size: 20, weight: .semibold)).frame(height: 24)
+            Text(word).font(.strong(12)).lineLimit(1).minimumScaleFactor(0.8)
+        }.frame(width: 56).frame(minHeight: 44).contentShape(Rectangle())
     }
 
     private var timerChoice: some View {

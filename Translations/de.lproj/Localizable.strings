@@ -13,6 +13,10 @@
 "Camera with the outline: %@" = "Kamera mit dem Umriss: %@";
 "Timer, %lld seconds" = "Timer, %lld Sekunden";
 "Timer, off" = "Timer, aus";
+"Timer" = "Timer";
+"Mirror" = "Spiegeln";
+"Switch" = "Wechseln";
+"%lld s" = "%lld s";
 "Flip the outline" = "Umriss spiegeln";
 "Use the back camera" = "Rückkamera verwenden";
 "Use the front camera" = "Frontkamera verwenden";

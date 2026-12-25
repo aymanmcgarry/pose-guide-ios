@@ -14,6 +14,10 @@
 "Camera with the outline: %@" = "輪郭つきカメラ: %@";
 "Timer, %lld seconds" = "タイマー、%lld秒";
 "Timer, off" = "タイマー、オフ";
+"Timer" = "タイマー";
+"Mirror" = "反転";
+"Switch" = "切替";
+"%lld s" = "%lld秒";
 "Flip the outline" = "輪郭を左右反転";
 "Use the back camera" = "背面カメラを使う";
 "Use the front camera" = "前面カメラを使う";

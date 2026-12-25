@@ -13,6 +13,10 @@
 "Camera with the outline: %@" = "Appareil photo avec le contour : %@";
 "Timer, %lld seconds" = "Minuteur, %lld secondes";
 "Timer, off" = "Minuteur, désactivé";
+"Timer" = "Délai";
+"Mirror" = "Miroir";
+"Switch" = "Changer";
+"%lld s" = "%lld s";
 "Flip the outline" = "Inverser le contour";
 "Use the back camera" = "Utiliser l’appareil photo arrière";
 "Use the front camera" = "Utiliser l’appareil photo avant";

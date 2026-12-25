@@ -88,6 +88,8 @@ struct SettingsView: View {
         .foregroundStyle(ink)
         .multilineTextAlignment(.leading)
         .padding(18)
+        // The words never run into the drawing.
+        .padding(.trailing, textSize.isAccessibilitySize ? 0 : 86)
         .frame(maxWidth: .infinity, minHeight: 130, alignment: .leading)
         .background(alignment: .topTrailing) {
             // With very large text the words need the room.

@@ -13,6 +13,10 @@
 "Camera with the outline: %@" = "الكاميرا مع المخطط: ⁨%@⁩";
 "Timer, %lld seconds" = "المؤقت، %lld ثوانٍ";
 "Timer, off" = "المؤقت، متوقف";
+"Timer" = "مؤقت";
+"Mirror" = "عكس";
+"Switch" = "تبديل";
+"%lld s" = "%lld ث";
 "Flip the outline" = "قلب المخطط";
 "Use the back camera" = "استخدام الكاميرا الخلفية";
 "Use the front camera" = "استخدام الكاميرا الأمامية";

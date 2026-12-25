@@ -13,6 +13,10 @@
 "Camera with the outline: %@" = "Fotocamera con la sagoma: %@";
 "Timer, %lld seconds" = "Timer, %lld secondi";
 "Timer, off" = "Timer, spento";
+"Timer" = "Timer";
+"Mirror" = "Specchia";
+"Switch" = "Cambia";
+"%lld s" = "%lld s";
 "Flip the outline" = "Capovolgi la sagoma";
 "Use the back camera" = "Usa la fotocamera posteriore";
 "Use the front camera" = "Usa la fotocamera anteriore";

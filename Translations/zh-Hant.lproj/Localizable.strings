@@ -13,6 +13,10 @@
 "Camera with the outline: %@" = "帶輪廓的相機：%@";
 "Timer, %lld seconds" = "計時器，%lld 秒";
 "Timer, off" = "計時器，關閉";
+"Timer" = "計時";
+"Mirror" = "鏡像";
+"Switch" = "切換";
+"%lld s" = "%lld 秒";
 "Flip the outline" = "左右翻轉輪廓";
 "Use the back camera" = "使用後置相機";
 "Use the front camera" = "使用前置相機";

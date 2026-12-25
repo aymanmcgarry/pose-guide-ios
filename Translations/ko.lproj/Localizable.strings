@@ -13,6 +13,10 @@
 "Camera with the outline: %@" = "윤곽선이 있는 카메라: %@";
 "Timer, %lld seconds" = "타이머, %lld초";
 "Timer, off" = "타이머, 꺼짐";
+"Timer" = "타이머";
+"Mirror" = "반전";
+"Switch" = "전환";
+"%lld s" = "%lld초";
 "Flip the outline" = "윤곽선 좌우 반전";
 "Use the back camera" = "후면 카메라 사용";
 "Use the front camera" = "전면 카메라 사용";

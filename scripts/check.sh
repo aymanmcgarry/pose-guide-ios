@@ -55,7 +55,7 @@ shots() {
     local started=YES; [ "$s" = welcome ] && started=NO
     unset SIMCTL_CHILD_NEXT_POSES; [ "$s" = new ] && export SIMCTL_CHILD_NEXT_POSES=$PWD/next-poses
     SIMCTL_CHILD_SAMPLES=$PWD/Tests/Samples xcrun simctl launch --terminate-running-process "$DEV" $ID -started $started -screen "$s" >/dev/null
-    sleep 3
+    sleep 8
     xcrun simctl io "$DEV" screenshot --type=jpeg "$dir/$s.jpg" >/dev/null 2>&1
   done
 }
@@ -98,7 +98,7 @@ store)
     while read -r name screen pose; do
       unset SIMCTL_CHILD_NEXT_POSES; [ "$screen" = new ] && export SIMCTL_CHILD_NEXT_POSES=$PWD/next-poses
       xcrun simctl launch --terminate-running-process "$DEV" $ID -started YES -hintDone YES -screen "$screen" -pose "$pose" -AppleLanguages "($lang)" -AppleLocale "${lang/-/_}" >/dev/null </dev/null || FAILED=1
-      sleep 3
+      sleep 6
       xcrun simctl io "$DEV" screenshot --type=png "$OUT/store/$lang/$name.png" >/dev/null 2>&1 </dev/null || FAILED=1
     done <<< "camera camera hair
 result result hair
