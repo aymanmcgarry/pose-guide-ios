@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the app, tests it, and takes a picture of every screen. Results go to out/.
-# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | arabic | store | release
+# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | arabic | store | release | phones | sizes | older | texts
 #   main     iPhone 17 on iOS 26.2: every test and test purchase
 #   small    the smallest iPhone      ios18  iPhone 16 on iOS 18
 #   ios27    iPhone 17 on iOS 27      large, ipad, duo  the other sizes on iOS 27
@@ -8,12 +8,13 @@
 #   arabic   every screen in Arabic, right to left, on the smallest iPhone and on an iPhone 17
 #   store    the screens for the App Store pictures, in every language (then see scripts/store-pictures.mjs)
 #   release  the build customers would get
+#   Together, with one build: phones = main small, sizes = ipad large duo, older = ios18 release, texts = store languages arabic
 # ONLY="<test> <test>" runs only these tests. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
 set -uo pipefail
 MODE=${1:-main}; OUT=$PWD/out; ID=app.posestencil.ios; FAILED=0
 mkdir -p "$OUT"
 which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
-SPEC=project.yml; [[ "$MODE" = languages || "$MODE" = arabic || "$MODE" = store ]] && SPEC=project-languages.yml
+SPEC=project.yml; [[ "$MODE" = languages || "$MODE" = arabic || "$MODE" = store || "$MODE" = texts ]] && SPEC=project-languages.yml
 xcodegen generate -q --spec $SPEC || exit 1
 { xcodebuild -version; xcrun simctl list runtimes; } | tee "$OUT/versions.txt"
 
@@ -90,6 +91,15 @@ run() {
   xcrun simctl shutdown "$DEV"
 }
 
+# Several devices in one go share one build and one wait for a free Mac.
+case $MODE in
+sizes) MODES="ipad large duo" ;;
+older) MODES="ios18 release" ;;
+phones) MODES="main small" ;;
+texts) MODES="store languages arabic" ;;
+*) MODES=$MODE ;;
+esac
+for MODE in $MODES; do
 case $MODE in
 main) run "iPhone 17" 26.2 ;;
 small) run "iPhone SE (3rd generation)" 26.2 ;;
@@ -153,5 +163,6 @@ release)
   ;;
 *) echo "Unknown device: $MODE"; exit 2 ;;
 esac
+done
 [ $FAILED -eq 0 ] && echo "ALL PASSED" | tee -a "$OUT/summary.txt"
 exit $FAILED

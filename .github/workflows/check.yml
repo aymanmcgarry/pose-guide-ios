@@ -6,7 +6,7 @@ on:
       mode:
         description: "Which devices (see scripts/check.sh)"
         type: choice
-        options: [main, small, ios18, ios27, large, ipad, duo, languages, arabic, store, release]
+        options: [main, small, ios18, ios27, large, ipad, duo, languages, arabic, store, release, phones, sizes, older, texts]
         default: main
       only:
         description: "One test, for example PoseStencilUITests/ExperienceTests. Empty runs them all."
@@ -30,16 +30,16 @@ jobs:
     name: ${{ needs.text.outputs.mode }}
     needs: text
     # xcode-27 is the standard machine, which is free for public code. The -xlarge one is not.
-    runs-on: ${{ contains(fromJSON('["ios27","large","ipad","duo"]'), needs.text.outputs.mode) && 'xcode-27' || 'macos-15' }}
-    timeout-minutes: 60
+    runs-on: ${{ contains(fromJSON('["ios27","large","ipad","duo","sizes"]'), needs.text.outputs.mode) && 'xcode-27' || 'macos-15' }}
+    timeout-minutes: 120
     env:
       ONLY: ${{ inputs.only }}
       RANDOM_TAPS: ${{ inputs.random }}
     steps:
       - uses: actions/checkout@v4
-      - if: runner.os == 'macOS' && !contains(fromJSON('["ios27","large","ipad","duo"]'), needs.text.outputs.mode)
+      - if: runner.os == 'macOS' && !contains(fromJSON('["ios27","large","ipad","duo","sizes"]'), needs.text.outputs.mode)
         run: sudo xcode-select -s /Applications/Xcode_26.2.app
-      - if: contains(fromJSON('["ios27","large","ipad","duo"]'), needs.text.outputs.mode)
+      - if: contains(fromJSON('["ios27","large","ipad","duo","sizes"]'), needs.text.outputs.mode)
         run: "[ ! -d /Applications/Xcode_27.2.app ] || sudo xcode-select -s /Applications/Xcode_27.2.app"
       - run: bash scripts/check.sh ${{ needs.text.outputs.mode }}
       - uses: actions/upload-artifact@v4
