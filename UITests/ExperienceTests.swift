@@ -2,15 +2,19 @@ import StoreKitTest
 import XCTest
 
 final class ExperienceTests: XCTestCase {
-    /// A plan bought by an earlier test would open every pose here, so the test store starts empty.
-    override class func setUp() {
-        super.setUp()
+    /// A plan bought by an earlier test would open every pose here, so each test starts with an empty test store.
+    /// The test store can add a purchase a moment later (a payment that is tried again), so look until it stays empty.
+    override func setUp() {
+        continueAfterFailure = false
         guard Walk.purchases, let session = try? SKTestSession(configurationFileNamed: "Store") else { return }
         session.resetToDefaultState()
-        session.clearTransactions()
+        for _ in 0..<10 {
+            session.clearTransactions()
+            Thread.sleep(forTimeInterval: 0.3)
+            if session.allTransactions().isEmpty { return }
+        }
+        XCTFail("The test store still holds a purchase")
     }
-
-    override func setUp() { continueAfterFailure = false }
 
     @MainActor func testClosingTheAppKeepsThePlace() throws {
         let app = Walk.app(fresh: true)
