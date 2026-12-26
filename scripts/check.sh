@@ -103,7 +103,8 @@ ios27)
   # and it leaves a sign-in question on the screen, which would cover the pictures.
   if [[ -z "$ALL_ONLY" || "$ALL_ONLY" = *$PLANS* ]]; then
     export TEST_RUNNER_PLANS=1
-    device plans "iPhone 17" 27 && tests plans "-only-testing:$PLANS" -retry-tests-on-failure -test-iterations 3 -test-repetition-relaunch-enabled YES
+    # The test store also needs the app on the iPhone before the tests begin.
+    device plans "iPhone 17" 27 && xcrun simctl install "$DEV" "$APP" && tests plans "-only-testing:$PLANS" -retry-tests-on-failure -test-iterations 3 -test-repetition-relaunch-enabled YES
   fi ;;
 large) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 18 Pro Max" 27 $WALK ;;
 ipad) export TEST_RUNNER_NO_PURCHASES=1; run "iPad (A16)" 27 $WALK ;;
