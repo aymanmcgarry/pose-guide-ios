@@ -1,19 +1,6 @@
 name: Build, test and take screenshots
-# The Mac queue is shared, so this runs only when someone starts it or once at night, on one Mac at a time.
+# The Mac queue is shared, so this runs only when someone starts it, on one Mac at a time.
 on:
-  # One night of all devices, when Macs are free. Times are UTC. The table in MODE below says which device each time is for.
-  schedule:
-    - cron: "10 4 26 12 *" # ios27
-    - cron: "55 4 26 12 *" # small
-    - cron: "40 5 26 12 *" # large
-    - cron: "25 6 26 12 *" # main
-    - cron: "10 7 26 12 *" # ipad
-    - cron: "55 7 26 12 *" # ios18
-    - cron: "40 8 26 12 *" # duo
-    - cron: "25 9 26 12 *" # release
-    - cron: "10 10 26 12 *" # store
-    - cron: "55 10 26 12 *" # languages
-    - cron: "40 11 26 12 *" # arabic
   workflow_dispatch:
     inputs:
       mode:
@@ -31,14 +18,11 @@ on:
         default: "0"
 concurrency: { group: check, cancel-in-progress: false }
 permissions: { contents: read }
-env:
-  MODE: >-
-    ${{ inputs.mode || fromJSON('{"10 4 26 12 *": "ios27", "55 4 26 12 *": "small", "40 5 26 12 *": "large", "25 6 26 12 *": "main", "10 7 26 12 *": "ipad", "55 7 26 12 *": "ios18", "40 8 26 12 *": "duo", "25 9 26 12 *": "release", "10 10 26 12 *": "store", "55 10 26 12 *": "languages", "40 11 26 12 *": "arabic"}')[github.event.schedule] }}
 jobs:
   text:
     name: Checks that need no Mac
     runs-on: ubuntu-latest
-    outputs: { mode: "${{ env.MODE }}" }
+    outputs: { mode: "${{ inputs.mode }}" }
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/text.sh
@@ -50,7 +34,7 @@ jobs:
     timeout-minutes: 60
     env:
       ONLY: ${{ inputs.only }}
-      RANDOM_TAPS: ${{ inputs.random || '0' }}
+      RANDOM_TAPS: ${{ inputs.random }}
     steps:
       - uses: actions/checkout@v4
       - if: runner.os == 'macOS' && !contains(fromJSON('["ios27","large","ipad","duo"]'), needs.text.outputs.mode)
