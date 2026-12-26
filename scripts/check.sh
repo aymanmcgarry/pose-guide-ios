@@ -8,7 +8,7 @@
 #   arabic   every screen in Arabic, right to left, on the smallest iPhone and on an iPhone 17
 #   store    the screens for the App Store pictures, in every language (then see scripts/store-pictures.mjs)
 #   release  the build customers would get
-# ONLY=<test> runs one test. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
+# ONLY="<test> <test>" runs only these tests. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
 set -uo pipefail
 MODE=${1:-main}; OUT=$PWD/out; ID=app.posestencil.ios; FAILED=0
 mkdir -p "$OUT"
@@ -81,10 +81,10 @@ export TEST_RUNNER_RANDOM_SECONDS=${RANDOM_TAPS:-0}
 # run <iPhone> <iOS> [test]: tests one device, then photographs every screen
 run() {
   device "$MODE" "$1" "$2" || return
-  local only=${ONLY:-${3:-}}
+  local only=() t; for t in ${ONLY:-${3:-}}; do only+=("-only-testing:$t"); done
   (while sleep 15; do ps axo rss=,comm= | grep "PoseStencil.app/PoseStencil$" | awk -v t="$(date +%T)" '{print t, int($1/1024) " MB"}'; done) > "$OUT/memory.txt" &
   local sampler=$!
-  tests "$MODE" ${only:+-only-testing:$only}
+  tests "$MODE" ${only[@]+"${only[@]}"}
   kill $sampler
   [ -z "${ONLY:-}" ] && shots "$MODE" $ALL
   xcrun simctl shutdown "$DEV"
@@ -94,7 +94,17 @@ case $MODE in
 main) run "iPhone 17" 26.2 ;;
 small) run "iPhone SE (3rd generation)" 26.2 ;;
 ios18) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 16" 18 $WALK ;;
-ios27) export TEST_RUNNER_NO_PURCHASES=1 TEST_RUNNER_PLANS=1; run "iPhone 17" 27 ;;
+ios27)
+  export TEST_RUNNER_NO_PURCHASES=1
+  PLANS=PoseStencilTests/MoneyTests; ALL_ONLY=${ONLY:-}
+  [ -n "$ALL_ONLY" ] && ONLY=$(echo "$ALL_ONLY" | tr ' ' '\n' | grep -v "^$PLANS" | xargs)
+  { [ -z "$ALL_ONLY" ] || [ -n "$ONLY" ]; } && run "iPhone 17" 27
+  # The purchases go last and on their own iPhone: on iOS 27 Apple's test store often sells nothing until the app has started a second time,
+  # and it leaves a sign-in question on the screen, which would cover the pictures.
+  if [[ -z "$ALL_ONLY" || "$ALL_ONLY" = *$PLANS* ]]; then
+    export TEST_RUNNER_PLANS=1
+    device plans "iPhone 17" 27 && tests plans "-only-testing:$PLANS" -retry-tests-on-failure -test-iterations 3 -test-repetition-relaunch-enabled YES
+  fi ;;
 large) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 18 Pro Max" 27 $WALK ;;
 ipad) export TEST_RUNNER_NO_PURCHASES=1; run "iPad (A16)" 27 $WALK ;;
 duo) device duo "iPhone Duo" 27 && shots duo $ALL ;;

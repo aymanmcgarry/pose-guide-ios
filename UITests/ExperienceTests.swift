@@ -493,10 +493,12 @@ final class ExperienceTests: XCTestCase {
         continueAfterFailure = true
         var found: [String] = []
         for screen in ["welcome", "camera", "list", "new", "paywall", "settings", "privacy", "refused", "asking", "result", "own", "paidlist", "paidsettings", "outlines"] {
-            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen], updated: screen == "new")
+            // Without the hint, because it fades away while Apple's check is measuring the camera screen.
+            let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-hintDone", "YES", "-screen", screen], updated: screen == "new")
             app.launch()
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
             sleep(1)
+            let before = found.count
             try app.performAccessibilityAudit { issue in
                 // Written exceptions. Screens built around one big picture grow their text only so far (see steadyText).
                 // And Apple measures a pose card or the camera as one picture, so ContrastTests measures their words instead.
@@ -506,6 +508,7 @@ final class ExperienceTests: XCTestCase {
                 found.append("\(screen) | \(issue.auditType.rawValue) | \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.element?.frame ?? .zero)")
                 return true
             }
+            if found.count > before { Walk.picture("check-\(screen)") }
         }
         Walk.write("accessibility.txt", found.joined(separator: "\n"))
         XCTAssertEqual(found, [])
