@@ -24,6 +24,9 @@ final class Store {
     private(set) var loading = false
     private var updates: [Task<Void, Never>] = []
     private var atExpiry: Task<Void, Never>?
+    /// The look at the plan that began last, and one that has not begun yet.
+    private var looking: Task<Void, Never>?
+    private var waiting: Task<Void, Never>?
 
     func start() {
         guard updates.isEmpty else { return }
@@ -52,9 +55,23 @@ final class Store {
         loading = false
     }
 
+    /// One look after the other. Two at once could end with the older answer, and leave a plan open that Apple just closed.
+    func refresh() async {
+        if let waiting { return await waiting.value }
+        let before = looking
+        let next = Task {
+            await before?.value
+            waiting = nil
+            await look()
+        }
+        waiting = next
+        looking = next
+        await next.value
+    }
+
     /// Works offline too: Apple keeps a signed copy on the phone. Apple's list already leaves out plans that
     /// ended or were refunded, and keeps ones in the extra days Apple gives after a failed payment.
-    func refresh() async {
+    private func look() async {
         var owned = false, until: Date?, group: String?
         for await entitlement in StoreKit.Transaction.currentEntitlements {
             if case .verified(let t) = entitlement, t.productID == Self.productID, t.revocationDate == nil {

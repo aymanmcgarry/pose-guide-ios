@@ -200,6 +200,11 @@ import XCTest
         let store = await subscribe()
         try session.forceRenewalOfSubscription(productIdentifier: Store.productID)
         await waitFor(store, "Payment failed") { $0 == .paymentProblem }
+        // The test store can still show the problem of the test before this one, so wait for the payment that fails here.
+        for _ in 0..<60 where store.paid || !session.allTransactions().contains(where: { $0.hasPurchaseIssue }) {
+            try await Task.sleep(for: .milliseconds(200))
+            await store.refresh()
+        }
         XCTAssertFalse(store.paid)
         session.shouldEnterBillingRetryOnRenewal = false
         // The test store does not always list the failed payment. Then the next monthly payment, which works, ends the problem.
