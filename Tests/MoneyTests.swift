@@ -180,7 +180,7 @@ import XCTest
         let restored = await store.restore()
         XCTAssertFalse(restored)
         let again = await store.buy()
-        XCTAssertEqual(again, .bought)
+        XCTAssertEqual(again, .bought, "\(session.allTransactions().map { "\($0.purchaseDate) to \(String(describing: $0.expirationDate))" })")
         XCTAssertTrue(store.paid)
     }
 
@@ -204,6 +204,12 @@ import XCTest
         for _ in 0..<60 where store.paid || !session.allTransactions().contains(where: { $0.hasPurchaseIssue }) {
             try await Task.sleep(for: .milliseconds(200))
             await store.refresh()
+        }
+        if store.paid {
+            for await one in StoreKit.Transaction.currentEntitlements {
+                let state = await one.unsafePayloadValue.subscriptionStatus?.state.rawValue
+                print("RANDOM still open: until \(String(describing: one.unsafePayloadValue.expirationDate)), now \(Date.now), state \(String(describing: state))")
+            }
         }
         XCTAssertFalse(store.paid)
         session.shouldEnterBillingRetryOnRenewal = false

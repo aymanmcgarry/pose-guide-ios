@@ -141,6 +141,15 @@ final class Store {
             case .success(.verified(let transaction)):
                 await transaction.finish()
                 await refresh()
+                // Apple's list can be a moment behind the purchase that Apple just confirmed.
+                for _ in 0..<10 where !paid {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    await refresh()
+                }
+                if !paid, transaction.revocationDate == nil, let end = transaction.expirationDate, end > .now {
+                    paid = true
+                    lookAgain(at: end)
+                }
                 return paid ? .bought : .failed
             case .success(.unverified): return .failed
             case .userCancelled: return .cancelled
