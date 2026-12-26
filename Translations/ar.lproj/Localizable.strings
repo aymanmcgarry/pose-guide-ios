@@ -17,7 +17,7 @@
 "Mirror" = "عكس";
 "Switch" = "تبديل";
 "%lld s" = "%lld ث";
-"Flip the outline" = "قلب المخطط";
+"Flip the outline" = "عكس المخطط";
 "Use the back camera" = "استخدام الكاميرا الخلفية";
 "Use the front camera" = "استخدام الكاميرا الأمامية";
 "All poses" = "كل الوضعيات";
@@ -29,7 +29,7 @@
 "Close" = "إغلاق";
 "Always know how to stand" = "اعرف دائمًا كيف تقف";
 "Try again" = "إعادة المحاولة";
-"Cancel any time in Settings. The 10 gold poses stay free." = "يمكن الإلغاء في أي وقت من الإعدادات. تبقى الوضعيات العشر الذهبية مجانية.";
+"Cancel any time in Settings. The 10 gold poses stay free." = "يمكن الإلغاء في أي وقت من الإعدادات. تبقى الوضعيات العشر الملوّنة بالذهبي مجانية.";
 "All poses, monthly plan" = "كل الوضعيات، اشتراك شهري";
 "a month" = "في الشهر";
 "Renews every month until you cancel." = "يتجدد كل شهر حتى تلغيه.";
@@ -61,7 +61,7 @@
 "Use it" = "استخدامه";
 "Pick another" = "اختيار صورة أخرى";
 "Your photo" = "صورتك";
-"Nothing to fix" = "صورة بلا أخطاء";
+"Nothing to fix" = "صورة رائعة";
 "Not saved yet" = "لم تُحفظ بعد";
 "Saved to Photos. No watermark." = "حُفظت في «الصور». بلا علامة مائية.";
 "Adding to Photos is turned off. You can still share this photo." = "الإضافة إلى «الصور» متوقفة. لا يزال بإمكانك مشاركة هذه الصورة.";
@@ -130,7 +130,7 @@
 "On a chair" = "على الكرسي";
 "Mirror photo" = "صورة في المرآة";
 "Walking past" = "مرور أمام الكاميرا";
-"Leaning in" = "استناد إلى الجانب";
+"Leaning in" = "ميل إلى الأمام";
 "Legs crossed" = "ساق فوق ساق";
 "Both hands on hips" = "اليدان على الخصر";
 "Walking away" = "مشي بعيدًا";
@@ -155,7 +155,7 @@
 "Look into the distance" = "نظرة إلى البعيد";
 "Star jump" = "قفزة النجمة";
 "Leaning back" = "ميل إلى الخلف";
-"Point the way" = "إشارة إلى الطريق";
+"Point the way" = "إشارة إلى الاتجاه";
 "Head on shoulder" = "الرأس على الكتف";
 "Hand on collar" = "يد على الياقة";
 "Leap" = "وثبة";
@@ -210,14 +210,14 @@
 "Hands together" = "يدان متشابكتان";
 "Cheering" = "هتاف";
 "Seated, hand in hair" = "جلوس ويد في الشعر";
-"Side stretch" = "تمدد جانبي";
+"Side stretch" = "إطالة جانب الجسم";
 "Close hug" = "عناق دافئ";
 "Follow me" = "اتبعني";
 "Foreheads together" = "جبين إلى جبين";
 "Hug from behind" = "عناق من الخلف";
 "Spin under the arm" = "دوران تحت الذراع";
 "Arm in arm" = "ذراع بذراع";
-"Down on one knee for you" = "ركبة على الأرض من أجلك";
+"Down on one knee for you" = "طلب الزواج";
 "Sitting back to back" = "جلوس ظهرًا لظهر";
 "Tell a secret" = "همس بسرّ";
 "Run into my arms" = "ركض إلى العناق";
@@ -254,7 +254,7 @@
 "On your front, feet up" = "استلقاء على البطن والقدمان إلى أعلى";
 "Face to the sun" = "الوجه نحو الشمس";
 "Stepping into the water" = "خطوة في الماء";
-"Picking up a shell" = "التقاط صدفة";
+"Picking up a shell" = "جمع الأصداف";
 "Kick the water" = "ركل الماء";
 "Wind in your hair" = "الريح في الشعر";
 "Watching the waves" = "تأمل الأمواج";
@@ -278,7 +278,7 @@
 "Delete photo" = "حذف الصورة";
 "Keep it" = "الاحتفاظ";
 "My outlines" = "مخططاتي";
-"Send feedback" = "إرسال ملاحظات";
+"Send feedback" = "أرسل لنا رأيك";
 "They are yours, with or without a plan. Each one is sent as an SVG picture file." = "هي ملكك، باشتراك أو من دونه. يُرسل كل مخطط كملف صورة ⁨SVG⁩.";
 "Send all of them" = "إرسال الكل";
 "Send outline" = "إرسال المخطط";
