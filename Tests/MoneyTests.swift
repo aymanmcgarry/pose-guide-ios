@@ -172,9 +172,16 @@ import XCTest
         XCTAssertFalse(store.paid)
     }
 
+    /// A month lasts thirty seconds here and ends by itself, because iOS 27 sells nothing new after expireSubscription.
     func testComingBackAfterThePlanEnded() async throws {
+        session.timeRate = .oneRenewalEveryThirtySeconds
         let store = await subscribe()
-        try session.expireSubscription(productIdentifier: Store.productID)
+        let bought = try XCTUnwrap(session.allTransactions().first)
+        try session.disableAutoRenewForTransaction(identifier: numericCast(bought.identifier))
+        for _ in 0..<90 where store.paid || store.plan != .ended {
+            try await Task.sleep(for: .seconds(1))
+            await store.refresh()
+        }
         await waitFor(store, "Ended") { $0 == .ended }
         XCTAssertFalse(store.paid)
         let restored = await store.restore()

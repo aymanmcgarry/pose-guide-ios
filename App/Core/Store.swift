@@ -80,9 +80,11 @@ final class Store {
                 group = t.subscriptionGroupID
             }
         }
-        // iOS 27 also lists a purchase that a parent refused. Only the state of the plan gives it away: 0, which is none of Apple's real states.
+        // iOS 27 also lists a purchase that a parent refused, and a month whose payment failed after any extra days.
+        // Only the state of the plan gives them away. The refused one has 0, which is none of Apple's real states.
         // No answer, for example offline, never locks out somebody who pays.
-        if owned, let group, let known = await states(of: group), !known.isEmpty, known.allSatisfy({ $0.rawValue == 0 }) {
+        if owned, let group, let known = await states(of: group), !known.isEmpty,
+           known.allSatisfy({ $0.rawValue == 0 || $0 == .inBillingRetryPeriod }) {
             owned = false
             until = nil
         }
@@ -150,6 +152,9 @@ final class Store {
                     paid = true
                     lookAgain(at: end)
                 }
+                #if DEBUG
+                if !paid { print("RANDOM bought but not open: until \(String(describing: transaction.expirationDate)), revoked \(String(describing: transaction.revocationDate))") }
+                #endif
                 return paid ? .bought : .failed
             case .success(.unverified): return .failed
             case .userCancelled: return .cancelled
@@ -158,7 +163,12 @@ final class Store {
             }
         } catch StoreKitError.userCancelled {
             return .cancelled
-        } catch { return .failed }
+        } catch {
+            #if DEBUG
+            print("RANDOM purchase failed: \(error)")
+            #endif
+            return .failed
+        }
     }
 
     /// True if a plan that is still running was found.
