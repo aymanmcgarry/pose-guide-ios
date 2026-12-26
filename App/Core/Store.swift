@@ -139,28 +139,20 @@ final class Store {
         if product == nil { await loadProduct() }
         guard let product else { return .failed }
         do {
-            switch try await product.purchase() {
-            case .success(.verified(let transaction)):
-                await transaction.finish()
-                await refresh()
-                // Apple's list can be a moment behind the purchase that Apple just confirmed.
-                for _ in 0..<10 where !paid {
-                    try? await Task.sleep(for: .milliseconds(300))
-                    await refresh()
+            for again in [false, true] {
+                switch try await product.purchase() {
+                case .success(.verified(let transaction)):
+                    await transaction.finish()
+                    // To somebody whose plan ended, iOS 27 can hand back the old month instead of selling a new one. Nothing was paid, so ask once more.
+                    if !again, let end = transaction.expirationDate, end <= .now { continue }
+                    return await opens(after: transaction) ? .bought : .failed
+                case .success(.unverified): return .failed
+                case .userCancelled: return .cancelled
+                case .pending: return .waiting
+                @unknown default: return .failed
                 }
-                if !paid, transaction.revocationDate == nil, let end = transaction.expirationDate, end > .now {
-                    paid = true
-                    lookAgain(at: end)
-                }
-                #if DEBUG
-                if !paid { print("RANDOM bought but not open: until \(String(describing: transaction.expirationDate)), revoked \(String(describing: transaction.revocationDate))") }
-                #endif
-                return paid ? .bought : .failed
-            case .success(.unverified): return .failed
-            case .userCancelled: return .cancelled
-            case .pending: return .waiting
-            @unknown default: return .failed
             }
+            return .failed
         } catch StoreKitError.userCancelled {
             return .cancelled
         } catch {
@@ -169,6 +161,23 @@ final class Store {
             #endif
             return .failed
         }
+    }
+
+    /// Apple's list can be a moment behind the purchase that Apple just confirmed.
+    private func opens(after transaction: StoreKit.Transaction) async -> Bool {
+        await refresh()
+        for _ in 0..<10 where !paid {
+            try? await Task.sleep(for: .milliseconds(300))
+            await refresh()
+        }
+        if !paid, transaction.revocationDate == nil, let end = transaction.expirationDate, end > .now {
+            paid = true
+            lookAgain(at: end)
+        }
+        #if DEBUG
+        if !paid { print("RANDOM bought but not open: until \(String(describing: transaction.expirationDate)), revoked \(String(describing: transaction.revocationDate))") }
+        #endif
+        return paid
     }
 
     /// True if a plan that is still running was found.

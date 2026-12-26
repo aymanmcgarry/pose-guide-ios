@@ -162,26 +162,32 @@ import XCTest
 
     /// Someone who cancels keeps what they paid for until the last day.
     func testCancelledIsStillOpenUntilItEnds() async throws {
-        let store = await subscribe()
-        let bought = try XCTUnwrap(session.allTransactions().first)
-        try session.disableAutoRenewForTransaction(identifier: numericCast(bought.identifier))
+        let store = try await cancelledShortPlan()
         await waitFor(store, "Cancelled") { if case .ends(let day) = $0 { day > .now } else { false } }
         XCTAssertTrue(store.paid)
-        try session.expireSubscription(productIdentifier: Store.productID)
+        try await untilItEnds(store)
         await waitFor(store, "Ended") { $0 == .ended }
         XCTAssertFalse(store.paid)
     }
 
-    /// A month lasts thirty seconds here and ends by itself, because iOS 27 sells nothing new after expireSubscription.
-    func testComingBackAfterThePlanEnded() async throws {
+    /// A month lasts thirty seconds here and ends by itself, because an open app does not notice expireSubscription on iOS 27.
+    private func cancelledShortPlan() async throws -> Store {
         session.timeRate = .oneRenewalEveryThirtySeconds
         let store = await subscribe()
         let bought = try XCTUnwrap(session.allTransactions().first)
         try session.disableAutoRenewForTransaction(identifier: numericCast(bought.identifier))
+        return store
+    }
+    private func untilItEnds(_ store: Store) async throws {
         for _ in 0..<90 where store.paid || store.plan != .ended {
             try await Task.sleep(for: .seconds(1))
             await store.refresh()
         }
+    }
+
+    func testComingBackAfterThePlanEnded() async throws {
+        let store = try await cancelledShortPlan()
+        try await untilItEnds(store)
         await waitFor(store, "Ended") { $0 == .ended }
         XCTAssertFalse(store.paid)
         let restored = await store.restore()
