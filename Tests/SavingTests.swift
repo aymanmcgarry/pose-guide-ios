@@ -65,6 +65,7 @@ final class SavingTests: XCTestCase {
         let file = try XCTUnwrap(place.keep(jpeg))
         XCTAssertEqual(WaitingPhoto(folder: place.folder).find()?.data, jpeg)
         XCTAssertEqual(file.pathExtension, "jpg")
+        XCTAssertEqual(try place.folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true, "Not in the backup of the iPhone")
         let moved = place.release(file)
         XCTAssertEqual(try Data(contentsOf: moved), jpeg)
         XCTAssertNil(place.find(), "A saved photo must not come back")

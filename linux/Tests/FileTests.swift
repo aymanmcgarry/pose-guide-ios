@@ -48,6 +48,7 @@ import XCTest
     }
 
     func testTheWaitingPhoto() async throws {
+        XCTAssertEqual(WaitingPhoto().folder.lastPathComponent, "Waiting")
         let phone = Phone(), place = phone.waiting, jpeg = Data([0xFF, 0xD8, 1, 2]), heic = Data([1, 2, 3])
         XCTAssertNil(place.find())
         var file = try XCTUnwrap(place.keep(heic))
@@ -94,8 +95,37 @@ import XCTest
         XCTAssertEqual(more.poses[100].id, "own-0")
         XCTAssertEqual(PoseGroup.allCases.map(\.title), ["Standing", "Sitting", "Moving", "Two"])
         XCTAssertEqual(PoseGroup.allCases.map(\.id), ["standing", "sitting", "moving", "two"])
-        XCTAssertEqual(Set(PoseGroup.allCases.map(\.photographer)).count, 4)
-        XCTAssertEqual(Set(Tip.allCases.map(\.text)).count, Tip.allCases.count)
+        XCTAssertEqual(Tip.allCases.map(\.text) + PoseGroup.allCases.map(\.photographer), [
+            "Put your weight on one leg.",
+            "Drop your shoulders.",
+            "Leave a gap between arm and body.",
+            "Keep your fingers loose.",
+            "Lift your chin a little.",
+            "Look past the camera.",
+            "Look into the camera.",
+            "Cross one ankle in front of the other.",
+            "Move slowly and keep moving.",
+            "Do it three or four times.",
+            "Stretch as tall as you can.",
+            "Bend the front knee a little.",
+            "Sit near the front of the seat.",
+            "Keep your back straight.",
+            "Lean forward a little.",
+            "Turn your head over your shoulder.",
+            "Touch lightly, without pressing.",
+            "Breathe out just before the photo.",
+            "Say something silly and laugh.",
+            "Stand closer than feels normal.",
+            "Look at each other.",
+            "Count to three and go together.",
+            "Take a long, slow step.",
+            "Look down and smile.",
+            "Hold still for a moment.",
+            "Hold the phone at waist height and keep the feet in the picture.",
+            "Crouch down until the phone is level with their chest.",
+            "Keep the phone still and take several photos.",
+            "Step back until both of them fit, feet included.",
+        ])
         let hip = all.first[0]
         XCTAssertFalse(hip.isOwn || hip.isSwap)
         XCTAssertEqual(hip.size, CGSize(width: hip.w, height: hip.h))
