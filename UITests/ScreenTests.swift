@@ -261,12 +261,15 @@ extension ExperienceTests {
         let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo, '")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 20), "Apple's photo picker")
         // The picker is another app inside ours. Its photos cannot be tapped as elements, only at their place on the screen.
-        sleep(2)
-        Walk.picture("photo-picker")
-        let place = photo.frame
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.midX, dy: place.midY)).tap()
-        sleep(2)
-        Walk.picture("photo-picked")
+        // The first time the photos still move while it loads, so try again when it stays open.
+        for _ in 0..<4 where photo.exists {
+            sleep(2)
+            Walk.picture("photo-picker")
+            let place = photo.frame
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.midX, dy: place.midY)).tap()
+            _ = photo.waitForNonExistence(timeout: 5)
+        }
+        XCTAssertFalse(photo.exists, "The picker closes after a photo is chosen")
     }
 
     /// The simulator has no person finder, so here nobody is ever found. The message has to come up over the list, every time.
@@ -281,7 +284,7 @@ extension ExperienceTests {
             app.buttons["OK"].tap()
             XCTAssertTrue(app.staticTexts["Something went wrong"].waitForNonExistence(timeout: 5))
             XCTAssertFalse(app.staticTexts["Finding the person"].exists)
-            XCTAssertTrue(app.buttons["Hand on hip"].isHittable)
+            _ = try app.top("Hand on hip")
         }
     }
 
