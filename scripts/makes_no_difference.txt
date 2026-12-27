@@ -17,3 +17,6 @@ Store.swift | try? await Task.sleep(for: .seconds(end.timeIntervalSinceNow + 2))
 Store.swift | for _ in 0..<10 where !paid { | for _ in 0..<11 where !paid { | One more look, 0.3 seconds, before the app believes the purchase without Apple's list.
 Store.swift | try? await Task.sleep(for: .milliseconds(300)) | try? await Task.sleep(for: .milliseconds(301)) | A thousandth of a second.
 Store.swift | if transaction.revocationDate == nil, let end = transaction.expirationDate, end > .now { | if transaction.revocationDate == nil, let end = transaction.expirationDate, true { | A month that has ended never gets this far: buy() asks again instead. This is a second lock on the same door.
+WaitingPhoto.swift | values.isExcludedFromBackup = true | (left out) | Linux knows no iPhone backup. Noticed on the Mac by SavingTests.testPhotoWaitsUntilItIsSaved.
+WaitingPhoto.swift | values.isExcludedFromBackup = true | values.isExcludedFromBackup = false | The same test on the Mac.
+WaitingPhoto.swift | try? place.setResourceValues(values) | (left out) | The same test on the Mac.

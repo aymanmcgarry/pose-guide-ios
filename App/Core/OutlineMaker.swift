@@ -10,7 +10,7 @@ enum OutlineMaker {
         #if targetEnvironment(simulator)
         if let drawn = await SampleScene.found() { return drawn }
         #endif
-        try await Task.detached(priority: .userInitiated) {
+        return try await Task.detached(priority: .userInitiated) {
             guard let photo = downsample(data, to: 1600), let cg = photo.cgImage else { throw OutlineError.unreadable }
             let mask = try personMask(cg)
             let path = try trace(mask, size: CGSize(width: cg.width, height: cg.height))
