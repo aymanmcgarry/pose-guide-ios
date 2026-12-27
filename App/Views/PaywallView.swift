@@ -75,21 +75,32 @@ struct PaywallView: View {
         }.accessibilityElement(children: .combine)
     }
 
+    /// Long words get smaller letters, and then a second row. They are never broken in two.
     private var links: some View {
-        HStack {
-            link("Not now") { dismiss() }
-            Spacer()
-            link("Restore") { restore() }
-            Spacer()
-            link("Terms") { openURL(Web.terms) }
-            Spacer()
-            link("Privacy") { privacy = true }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) { firstLinks(15); Spacer(minLength: 12); lastLinks(15) }
+            HStack(spacing: 0) { firstLinks(13); Spacer(minLength: 12); lastLinks(13) }
+            VStack(spacing: 0) {
+                HStack(spacing: 0) { firstLinks(15) }
+                HStack(spacing: 0) { lastLinks(15) }
+            }
         }
     }
 
-    private func link(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title.local).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-            .font(.strong(15)).buttonStyle(.plain)
+    @ViewBuilder private func firstLinks(_ size: CGFloat) -> some View {
+        link("Not now", size) { dismiss() }
+        Spacer(minLength: 12)
+        link("Restore", size) { restore() }
+    }
+    @ViewBuilder private func lastLinks(_ size: CGFloat) -> some View {
+        link("Terms", size) { openURL(Web.terms) }
+        Spacer(minLength: 12)
+        link("Privacy", size) { privacy = true }
+    }
+
+    private func link(_ title: String, _ size: CGFloat, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title.local).lineLimit(1).fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+            .font(.strong(size)).buttonStyle(.plain)
     }
 
     private func finish() { bought(); dismiss() }

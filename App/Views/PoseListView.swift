@@ -89,38 +89,47 @@ struct PoseListView: View {
                 titleRow(27, icon: false)
                 titleRow(32, words: false)
             }
-            HStack {
-                tabButton("All", .all)
-                if !model.heartPoses.isEmpty {
-                    Spacer(minLength: 0)
-                    Button { tab = .hearts } label: {
-                        Image(systemName: tab == .hearts ? "heart.fill" : "heart").font(.system(size: 19, weight: .semibold))
-                            .frame(minWidth: 36, minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Hearts")
-                    .accessibilityAddTraits(tab == .hearts ? .isSelected : [])
-                }
-                // Built in from the first update on, when next-month.py turns it on. Version 1 has no list to show.
-                #if DEBUG || ADDED_POSES
-                if !model.catalog.sets.isEmpty {
-                    Spacer(minLength: 0)
-                    tabButton("New", .new, spoken: "New each month")
-                }
-                #endif
-                ForEach(PoseGroup.allCases) { g in
-                    Spacer(minLength: 0)
-                    tabButton(g.title, .group(g))
-                }
+            // Smaller letters when the words would touch.
+            ViewThatFits(in: .horizontal) {
+                tabs(17)
+                tabs(15)
+                tabs(13)
             }
         }
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
     }
 
-    private func tabButton(_ title: String, _ value: Tab, spoken: String? = nil) -> some View {
+    private func tabs(_ size: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            tabButton("All", .all, size)
+            if !model.heartPoses.isEmpty {
+                Spacer(minLength: 8)
+                Button { tab = .hearts } label: {
+                    Image(systemName: tab == .hearts ? "heart.fill" : "heart").font(.system(size: 19, weight: .semibold))
+                        .frame(minWidth: 36, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Hearts")
+                .accessibilityAddTraits(tab == .hearts ? .isSelected : [])
+            }
+            // Built in from the first update on, when next-month.py turns it on. Version 1 has no list to show.
+            #if DEBUG || ADDED_POSES
+            if !model.catalog.sets.isEmpty {
+                Spacer(minLength: 8)
+                tabButton("New", .new, size, spoken: "New each month")
+            }
+            #endif
+            ForEach(PoseGroup.allCases) { g in
+                Spacer(minLength: 8)
+                tabButton(g.title, .group(g), size)
+            }
+        }
+    }
+
+    private func tabButton(_ title: String, _ value: Tab, _ size: CGFloat, spoken: String? = nil) -> some View {
         Button { tab = value } label: {
-            Text(title.local).font(tab == value ? .strong(17) : .plain(17)).opacity(tab == value ? 1 : 0.78)
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(title.local).font(tab == value ? .strong(size) : .plain(size)).opacity(tab == value ? 1 : 0.78)
+                .lineLimit(1).fixedSize()
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)

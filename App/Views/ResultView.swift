@@ -95,11 +95,14 @@ struct ResultView: View {
     }
 
     @ViewBuilder private var share: some View {
-        if let file = shot.file { ShareLink(item: file) { Text("Share") } } else {
+        if let file = shot.file { ShareLink(item: file) { shareWord } } else {
             let picture = Image(uiImage: shot.image)
-            ShareLink(item: picture, preview: SharePreview("Your photo", image: picture)) { Text("Share") }
+            ShareLink(item: picture, preview: SharePreview("Your photo", image: picture)) { shareWord }
         }
     }
+
+    /// One word, so it gets smaller instead of breaking in two.
+    private var shareWord: some View { Text("Share").lineLimit(1).minimumScaleFactor(0.6) }
 
     private func close() {
         model.closeShot()

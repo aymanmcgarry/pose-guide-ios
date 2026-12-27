@@ -120,7 +120,11 @@ struct SettingsView: View {
     }
 
     /// Ordinary months, whichever calendar the iPhone shows, with names in the language of the app.
-    private static let dates = Date.FormatStyle(locale: Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"), calendar: Calendar(identifier: .gregorian))
+    /// The iPhone's own region decides the order and the digits when it speaks the same language, so Saudi Arabia gets its digits everywhere.
+    private static let dates: Date.FormatStyle = {
+        let app = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"), phone = Locale.current
+        return Date.FormatStyle(locale: phone.language.languageCode == app.language.languageCode ? phone : app, calendar: Calendar(identifier: .gregorian))
+    }()
 
     private var planLine: String {
         let day = { (date: Date) in date.formatted(Self.dates.month(.wide).day()) }
