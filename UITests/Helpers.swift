@@ -45,3 +45,25 @@ extension XCUIApplication {
         try XCTUnwrap(buttons.matching(identifier: name).allElementsBoundByIndex.last { $0.isHittable }, name)
     }
 }
+
+struct Pixel: CustomStringConvertible {
+    let r: Int, g: Int, b: Int
+    var isWhite: Bool { min(r, g, b) > 235 }
+    /// Our dark blue, the color of ink and borders.
+    var isNavy: Bool { max(r, g) < 45 && b < 90 }
+    var description: String { "\(r) \(g) \(b)" }
+}
+
+extension XCUIElement {
+    /// The color at a place in the element, in points. Below zero counts from the right or the bottom.
+    @MainActor func pixel(_ x: CGFloat, _ y: CGFloat) -> Pixel {
+        let image = screenshot().image, box = image.size
+        let at = CGPoint(x: x < 0 ? box.width + x : x, y: y < 0 ? box.height + y : y)
+        var out: [UInt8] = [0, 0, 0, 0]
+        guard let cg = image.cgImage, let context = CGContext(data: &out, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return Pixel(r: -1, g: -1, b: -1) }
+        let k = CGFloat(cg.width) / box.width
+        context.draw(cg, in: CGRect(x: -at.x * k, y: at.y * k - CGFloat(cg.height) + 1, width: CGFloat(cg.width), height: CGFloat(cg.height)))
+        return Pixel(r: Int(out[0]), g: Int(out[1]), b: Int(out[2]))
+    }
+}

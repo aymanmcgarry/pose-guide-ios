@@ -29,12 +29,11 @@ struct ContourTracer {
                 let corners = [(x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1)]
                 let v = corners.map { value($0.0, $0.1) }
                 let inside = v.map { $0 > half }
-                if inside.allSatisfy({ $0 == inside[0] }) { continue }
-                let base = (y + 1) * w + x + 1
+                let base = y * w + x
                 // Each side of the cell has one number that its neighbor also uses.
                 let ids = [base * 2, (base + 1) * 2 + 1, (base + w) * 2, base * 2 + 1]
                 for i in 0..<4 where !inside[i] && inside[(i + 1) % 4] {
-                    var j = (i + 1) % 4
+                    var j = i
                     while inside[(j + 1) % 4] { j = (j + 1) % 4 }
                     next[ids[i]] = ids[j]
                     for k in [i, j] {
@@ -47,23 +46,21 @@ struct ContourTracer {
         }
 
         var out: [Loop] = []
-        while let start = next.keys.first {
+        // In order, so the same picture always gives the same line.
+        for start in next.keys.sorted() where next[start] != nil {
             var points: [CGPoint] = []
             var at = start
             while let to = next.removeValue(forKey: at) {
                 if let p = place[at] { points.append(p) }
                 at = to
             }
-            out.append(Loop(points: points, area: Self.area(points)))
+            // White areas are followed against the clock, holes with it.
+            out.append(Loop(points: points, area: -Self.area(points)))
         }
-        // Make white areas positive whichever way round they were followed.
-        guard let biggest = out.max(by: { abs($0.area) < abs($1.area) }) else { return [] }
-        if biggest.area < 0 { for i in out.indices { out[i].area = -out[i].area } }
         return out.sorted { $0.area > $1.area }
     }
 
     static func area(_ p: [CGPoint]) -> CGFloat {
-        guard p.count > 2 else { return 0 }
         var sum: CGFloat = 0
         for i in p.indices {
             let a = p[i], b = p[(i + 1) % p.count]

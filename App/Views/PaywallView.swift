@@ -106,10 +106,12 @@ struct PaywallView: View {
     private func finish() { bought(); dismiss() }
 
     private func buy() {
-        guard !busy else { return }
         busy = true
         note = nil
         Task {
+            #if DEBUG
+            await TestSetup.wait()
+            #endif
             note = model.store.note(after: await model.store.buy())
             busy = false
         }
@@ -118,6 +120,9 @@ struct PaywallView: View {
     private func restore() {
         busy = true
         Task {
+            #if DEBUG
+            await TestSetup.wait()
+            #endif
             if await !model.store.restore() { note = "No running plan was found for this Apple Account." }
             busy = false
         }

@@ -7,6 +7,8 @@ public struct Color: Equatable, Sendable {
     public static let vermilion = Color(name: "vermilion"), gold = Color(name: "gold"), cobalt = Color(name: "cobalt"), white = Color(name: "white"), navy = Color(name: "navy")
 }
 
+public enum ScenePhase { case background, inactive, active }
+
 public final class UIImage: @unchecked Sendable {
     public let size: CGSize
     public init(size: CGSize = .zero) { self.size = size }

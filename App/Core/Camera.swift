@@ -83,7 +83,10 @@ final class Camera {
         #endif
     }
 
-    func stop() { engine.stop() }
+    func stop() {
+        engine.stop()
+        ready = false
+    }
 
     func swap() async {
         front.toggle()
@@ -101,8 +104,7 @@ final class Camera {
     }
 
     func nextZoom() {
-        guard let i = zooms.firstIndex(of: zoom) else { return zoom = 1 }
-        zoom = zooms[(i + 1) % zooms.count]
+        zoom = zooms.first { $0 > zoom } ?? zooms[0]
         engine.setZoom(zoom)
     }
 

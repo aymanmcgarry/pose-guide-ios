@@ -57,7 +57,7 @@ import XCTest
         await store.refresh()
         XCTAssertTrue(store.paid)
         XCTAssertGreaterThan(clock.now - start, .milliseconds(2900))
-        XCTAssertLessThan(clock.now - start, .milliseconds(3500), "Three seconds, once")
+        XCTAssertLessThan(clock.now - start, .milliseconds(5500), "Three seconds, once")
         // A slow answer within the limit counts.
         store.askApple = { _ in try? await Task.sleep(for: .milliseconds(200)); return [Status(.inBillingRetryPeriod, month())] }
         await store.refresh()

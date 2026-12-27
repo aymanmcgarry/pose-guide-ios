@@ -14,6 +14,7 @@ struct PoseListView: View {
     @State private var picked: PhotosPickerItem?
     @State private var making = false
     @State private var made: MadeOutline?
+    @State private var problem: String?
 
     init(justPaid: Bool = false, tapped: Pose? = nil, tab: Tab = .all) {
         _tab = State(initialValue: tab)
@@ -60,6 +61,7 @@ struct PoseListView: View {
             }
         }
         .sheet(isPresented: $settings) { SettingsView() }
+        .tells($problem)
     }
 
     private func titleRow(_ size: CGFloat, icon: Bool = true, words: Bool = true) -> some View {
@@ -236,8 +238,8 @@ struct PoseListView: View {
                         }.padding(12).frame(width: 140, height: 170).background(i % 2 == 0 ? Color.white : Color.blush)
                     }
                     .buttonStyle(.plain)
-                    .contextMenu { Button("Delete outline", systemImage: "trash", role: .destructive) { model.delete(pose) } }
-                    .accessibilityAction(named: "Delete outline") { model.delete(pose) }
+                    .contextMenu { Button("Delete outline", systemImage: "trash", role: .destructive) { delete(pose) } }
+                    .accessibilityAction(named: "Delete outline") { delete(pose) }
                 }
             }
         }
@@ -257,6 +259,11 @@ struct PoseListView: View {
         }
     }
 
+    private func delete(_ pose: Pose) {
+        model.delete(pose)
+        problem = model.takeProblem()
+    }
+
     private func startPicking() {
         if model.access.canMakeOwnOutline { picking = true } else {
             tapped = nil
@@ -272,7 +279,7 @@ struct PoseListView: View {
                 guard let data = try await item.loadTransferable(type: Data.self) else { throw OutlineError.unreadable }
                 made = MadeOutline(result: try await OutlineMaker.make(from: data))
             } catch {
-                model.problem = (error as? OutlineError)?.errorDescription ?? OutlineError.unreadable.errorDescription
+                problem = (error as? OutlineError)?.errorDescription ?? OutlineError.unreadable.errorDescription
             }
         }
     }
@@ -284,6 +291,7 @@ struct OwnOutlineView: View {
     let done: (_ again: Bool) -> Void
     @Environment(AppModel.self) private var model
     @State private var used = false
+    @State private var problem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -307,7 +315,8 @@ struct OwnOutlineView: View {
                         guard !used else { return }
                         used = true
                         model.keep(result)
-                        done(false)
+                        problem = model.takeProblem()
+                        if problem == nil { done(false) }
                     }.buttonStyle(BlockButton(fill: .navy, ink: .white))
                     Button("Pick another") { done(true) }.buttonStyle(BlockButton(fill: .white, ink: .navy))
                 }.padding(.top, 8)
@@ -318,6 +327,8 @@ struct OwnOutlineView: View {
         .foregroundStyle(Color.navy)
         .belowWindowButtons()
         .background(Color.lilac.ignoresSafeArea())
+        // It is on the camera now, only not kept for the next start.
+        .tells($problem) { done(false) }
         .steadyText()
     }
 }

@@ -132,7 +132,7 @@ import XCTest
 
     func testEveryChoiceIsKept() async {
         let phone = Phone(), first = phone.open()
-        XCTAssertEqual(phone.defaults.integer(forKey: "settingsVersion"), AppModel.settingsVersion)
+        XCTAssertEqual(phone.defaults.integer(forKey: "settingsVersion"), 1)
         XCTAssertFalse(first.started || first.hintDone || first.sawPrice || first.askedRating)
         XCTAssertEqual(first.timer, 0)
         XCTAssertEqual(first.lineColor, .orange)
@@ -200,6 +200,7 @@ import XCTest
         XCTAssertEqual(model.shot?.outcome, .saved)
         XCTAssertEqual(PHPhotoLibrary.saved, [Data("photo".utf8)])
         XCTAssertEqual(model.camera.engine.takes, 1)
+        XCTAssertEqual(OutlineMaker.asked, 2000, "Big enough for the screen, small enough for the memory")
         XCTAssertTrue(model.hintDone)
         XCTAssertFalse(model.capturing)
         XCTAssertNil(model.problem)
@@ -274,7 +275,9 @@ import XCTest
         await first.press()
         PHPhotoLibrary.full = false
         let next = phone.open()
+        OutlineMaker.asked = 0
         await next.finishWaitingPhoto()
+        XCTAssertEqual(OutlineMaker.asked, 2000)
         XCTAssertEqual(next.shot?.outcome, .saved)
         XCTAssertEqual(PHPhotoLibrary.saved, [Data("photo".utf8)])
         XCTAssertFalse(next.capturing)
@@ -507,6 +510,52 @@ import XCTest
 
     // MARK: The camera
 
+    /// Leaving the app stops the timer and the camera. Coming back looks at everything that may have changed.
+    func testLeavingAndComingBack() async {
+        AVCaptureDevice.status = .authorized
+        let phone = Phone(), model = phone.open()
+        await model.scene(.active)
+        XCTAssertFalse(model.camera.ready, "Not under the first screen")
+        model.started = true
+        await model.camera.start()
+        model.countdown = 2
+        await model.scene(.inactive)
+        XCTAssertEqual(model.countdown, 2, "A look at the notifications stops nothing")
+        XCTAssertTrue(model.camera.ready)
+        await model.scene(.background)
+        XCTAssertNil(model.countdown)
+        XCTAssertFalse(model.camera.ready)
+        XCTAssertEqual(model.camera.engine.log.last, "stop")
+        AVCaptureDevice.status = .denied
+        await model.scene(.active)
+        XCTAssertEqual(model.camera.permission, .refused)
+        XCTAssertFalse(model.camera.ready)
+        AVCaptureDevice.status = .authorized
+        // The plan ended in the meantime, with a paid pose on the camera.
+        let paid = model.poses.first { !$0.free }!
+        model.select(paid)
+        await model.scene(.background)
+        XCTAssertEqual(model.pose, paid)
+        await model.scene(.active)
+        XCTAssertTrue(model.camera.ready)
+        XCTAssertEqual(model.camera.engine.log.last, "back")
+        XCTAssertEqual(model.pose, model.poses[0])
+        // A plan that started in the meantime opens it.
+        Shop.entitlements = [.verified(month())]
+        model.select(paid)
+        await model.scene(.active)
+        XCTAssertTrue(model.store.paid)
+        XCTAssertEqual(model.pose, paid)
+    }
+
+    func testAMessageIsShownOnce() async {
+        let model = Phone().open()
+        XCTAssertNil(model.takeProblem())
+        model.problem = "Full"
+        XCTAssertEqual(model.takeProblem(), "Full")
+        XCTAssertNil(model.problem)
+    }
+
     func testCameraPermission() async {
         _ = Phone()
         for (status, want) in [(AVCaptureDevice.Status.authorized, Camera.Permission.allowed), (.notDetermined, .unknown), (.denied, .refused), (.restricted, .refused)] {
@@ -541,6 +590,7 @@ import XCTest
     func testLensesAndFlash() async {
         _ = Phone()
         let camera = Camera()
+        XCTAssertEqual(camera.zooms, [1], "No lens button before the camera runs")
         await camera.start()
         XCTAssertEqual(camera.zoom, 1)
         for want in [2, 0.5, 1, 2] {
@@ -553,6 +603,8 @@ import XCTest
         XCTAssertEqual(camera.zoom, 1)
         XCTAssertEqual(camera.zooms, [1])
         XCTAssertEqual(camera.engine.log.last, "front")
+        camera.nextZoom()
+        XCTAssertEqual(camera.zoom, 1)
         await camera.swap()
         XCTAssertFalse(camera.front)
         XCTAssertFalse(camera.flash)

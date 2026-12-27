@@ -40,7 +40,6 @@ struct ResultView: View {
                             swapping = true
                             Task {
                                 if await model.swapPlaces(after: shot) { dismiss() } else { nobody = true }
-                                swapping = false
                             }
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {

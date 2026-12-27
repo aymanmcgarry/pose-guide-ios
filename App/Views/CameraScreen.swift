@@ -2,7 +2,6 @@ import SwiftUI
 
 struct CameraScreen: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.scenePhase) private var phase
     @State private var listOpen = false
     @Environment(\.layoutDirection) private var reading
     @State private var choosingTimer = false
@@ -44,12 +43,6 @@ struct CameraScreen: View {
         .task {
             await model.camera.start()
             await model.finishWaitingPhoto()
-        }
-        .onChange(of: phase) { _, now in
-            if now == .active { Task { await model.camera.start() } } else if now == .background {
-                model.stopCountdown()
-                model.camera.stop()
-            }
         }
         .fullScreenCover(isPresented: $listOpen) { PoseListView() }
         .fullScreenCover(item: $model.shot) { ResultView(shot: $0) }
@@ -155,8 +148,8 @@ struct CameraScreen: View {
             .onChanged { value in
                 let start = dragStart ?? model.placement.offset
                 dragStart = start
-                model.placement.offset = OutlineLayout.clamp(
-                    CGSize(width: start.width + value.translation.width, height: start.height + value.translation.height), in: size)
+                let moved = CGSize(width: start.width + value.translation.width, height: start.height + value.translation.height)
+                model.placement.offset = OutlineLayout.clamp(moved, in: size)
             }
             .onEnded { _ in dragStart = nil; model.hintDone = true; model.swapHint = false }
     }

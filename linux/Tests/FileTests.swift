@@ -34,6 +34,13 @@ import XCTest
         let broken = String(decoding: whole, as: UTF8.self).replacingOccurrences(of: "\"own-1\"", with: "17")
         try Data(broken.utf8).write(to: file.file)
         XCTAssertEqual(file.load().map(\.id), ["own-0", "own-2", "own-3", "own-4"])
+        // Names with quotes, brackets and slashes in them, the way a person may type them.
+        XCTAssertEqual(OwnOutlines().file.lastPathComponent, "outlines.json")
+        let odd = ["a } b", "a { b", "a \" } b", "a \\", "\\\" {", "plain"].map { Pose(id: $0, title: $0, group: nil, free: false, w: 1, h: 1, outline: "") }
+        try file.save(odd)
+        let half = try Data(contentsOf: file.file)
+        try half.dropLast(2).write(to: file.file)
+        XCTAssertEqual(file.load().map(\.title), odd.map(\.title))
         for text in ["", "null", "}{", "[{\"id\":", "{}", "\u{0}\u{1}", "\"\\", "}}}"] {
             try Data(text.utf8).write(to: file.file)
             XCTAssertEqual(file.load(), [], text)
@@ -79,7 +86,7 @@ import XCTest
         let all = PoseCatalog.shared
         XCTAssertEqual(all.first.count, 100)
         XCTAssertEqual(all.sets.count, 0)
-        XCTAssertEqual(all.poses.prefix(PoseCatalog.freeCount).filter(\.free).count, 10)
+        XCTAssertEqual(all.poses.prefix(10).filter(\.free).count, 10)
         let set = try JSONDecoder().decode(PoseSet.self, from: Data(#"{"theme":"Beach","poses":[]}"#.utf8))
         XCTAssertEqual(set.id, "Beach")
         let more = PoseCatalog(first: all.first, sets: [PoseSet(theme: "A", poses: poses(2)), PoseSet(theme: "B", poses: poses(1))])
@@ -97,7 +104,20 @@ import XCTest
         for pose in all.first { XCTAssertEqual(pose.tips?.count, 2) }
     }
 
+    /// The first update brings `added.json`. Its poses come after the first hundred, the latest theme last.
+    func testPosesAfterAnUpdate() async throws {
+        let folder = Phone().folder.appending(path: "app")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try JSONEncoder().encode(poses(2)).write(to: folder.appending(path: "poses.json"))
+        XCTAssertEqual(PoseCatalog.inside(Bundle(folder: folder)).poses, poses(2))
+        try Data(#"[{"theme":"City walk","poses":[]},{"theme":"By the sea","poses":[]}]"#.utf8).write(to: folder.appending(path: "added.json"))
+        XCTAssertEqual(PoseCatalog.inside(Bundle(folder: folder)).sets.map(\.theme), ["City walk", "By the sea"])
+        XCTAssertEqual(PoseCatalog.inside(Bundle(folder: folder)).first, poses(2))
+        try? FileManager.default.removeItem(at: folder.deletingLastPathComponent())
+    }
+
     func testPathText() async {
+        XCTAssertEqual(SVGPath.write(SVGPath.parse("M0 0C1 1 2 2 3 3 4 4 5 5 6 6Z")), "M0 0C1 1 2 2 3 3C4 4 5 5 6 6Z", "One letter for two curves")
         for text in ["M10 20C30 -40 50 60 70 80L5 6Z", "M0 0L1 1L2 2Z", "M0 0C1 1 2 2 3 3C4 4 5 5 6 6ZM7 7L8 8Z"] { XCTAssertEqual(SVGPath.write(SVGPath.parse(text)), text) }
         XCTAssertEqual(SVGPath.write(SVGPath.parse("M1.4,1.6 L2-3 4 5Z")), "M1 2L2 -3L4 5Z")
         for text in ["", "Z", "M1", "L", "M1 2L3", "C1 2 3", "x"] { _ = SVGPath.write(SVGPath.parse(text)) }
@@ -116,6 +136,8 @@ import XCTest
         XCTAssertEqual(count(square(100, 100, 120) + body), 1, "Whichever comes first")
         XCTAssertEqual(count(body + square(100, 100, 140)), 2, "A useful gap")
         XCTAssertEqual(count(body + square(100, 100, 130)), 1)
+        XCTAssertEqual(count(body + "M100 100L230.5 100L230.5 230.5L100 230.5Z"), 2)
+        XCTAssertEqual(count(body + "M100 100L300 100L300 110L100 110Z"), 2, "A long gap is a useful one")
         XCTAssertEqual(count(body + square(2000, 100, 50)), 2, "A foot on its own")
         XCTAssertEqual(count(body + square(100, 100, 120)), 1, "The same from memory")
         XCTAssertEqual(cache.path(body), SVGPath.parse(body))
@@ -136,6 +158,7 @@ import XCTest
         XCTAssertEqual(OutlineLayout.startScale(pose: wide, in: frame, own: false), 390 * 0.86 / 3000, accuracy: 1e-9)
         XCTAssertEqual(OutlineLayout.startScale(pose: CGSize(width: 780, height: 1000), in: frame, own: true, whole: true), 0.5, accuracy: 1e-9)
         XCTAssertEqual(OutlineLayout.startScale(pose: CGSize(width: 390, height: 1040), in: frame, own: true, whole: true), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(OutlineLayout.startScale(pose: CGSize(width: 1, height: 1), in: frame, own: true), 390 * 0.86, accuracy: 1e-9)
         for none in [CGSize(width: 0, height: 5), CGSize(width: 5, height: 0)] { XCTAssertEqual(OutlineLayout.startScale(pose: none, in: frame, own: false), 1) }
     }
 
@@ -182,6 +205,10 @@ import XCTest
         XCTAssertEqual(pose.h, 1180, accuracy: 0.01)
         XCTAssertEqual(pose.w, 1180.0 / 3, accuracy: 0.01)
         XCTAssertEqual(pose.outline, "M0 0L393 0L393 1180L0 1180Z", "It starts at zero")
+        // An outline that is only a line still gives numbers the camera can use.
+        let flat = OutlineMaker.pose(from: outline(Path(CGRect(x: 0, y: 0, width: 5, height: 0))), number: 1)
+        XCTAssertEqual(flat.w, 5900, accuracy: 0.01); XCTAssertEqual(flat.h, 0)
+        XCTAssertEqual(OutlineMaker.pose(from: outline(Path(CGRect(x: 0, y: 0, width: 5, height: 1.5))), number: 1).h, 1180, accuracy: 0.01)
         let swap = OutlineMaker.swapPose(from: outline())
         XCTAssertTrue(swap.isSwap && swap.isOwn && swap.free)
         XCTAssertEqual(swap.title, "Your turn")
@@ -211,7 +238,7 @@ import XCTest
         XCTAssertEqual(edge.count, 1)
         XCTAssertEqual(edge[0].area, 400, accuracy: 2)
         XCTAssertEqual(picture(20, 20, white: []).loops().count, 0)
-        XCTAssertEqual(picture(20, 20, white: [CGRect(x: 2, y: 2, width: 5, height: 5), CGRect(x: 7, y: 7, width: 5, height: 5)]).loops().map { abs($0.area) }.reduce(0, +), 50, accuracy: 3)
+        XCTAssertEqual(picture(20, 20, white: [CGRect(x: 2, y: 2, width: 5, height: 5), CGRect(x: 7, y: 7, width: 5, height: 5)]).loops().map { ($0.area).rounded() }, [25, 25], "Two white areas that touch at a corner stay two")
         // Half gray lies between the pixels.
         let soft = ContourTracer(pixels: [0, 0, 0, 0, 0, 255, 64, 0, 0, 0, 0, 0], width: 4, height: 3).loops()[0].points.map(\.x)
         XCTAssertEqual(soft.min()!, 0.5, accuracy: 0.001)
@@ -221,6 +248,14 @@ import XCTest
     }
 
     func testCalmLine() async {
+        // Two rounds of "the middle of five" are the same as these nine weights, all the way round.
+        let odd = (0..<23).map { CGPoint(x: CGFloat($0 * $0 % 17), y: CGFloat($0 * 7 % 23)) }, weights: [CGFloat] = [1, 2, 3, 4, 5, 4, 3, 2, 1]
+        let want = [0, 4, 8, 12, 16, 20].map { i in
+            weights.enumerated().reduce(into: CGPoint.zero) { p, w in p.x += odd[(i + w.offset + 19) % 23].x * w.element / 25; p.y += odd[(i + w.offset + 19) % 23].y * w.element / 25 }
+        }
+        let got = ContourTracer.calm(odd, step: 4)
+        XCTAssertEqual(got.count, want.count)
+        for (a, b) in zip(got, want) { XCTAssertEqual(a.x, b.x, accuracy: 1e-9); XCTAssertEqual(a.y, b.y, accuracy: 1e-9) }
         let steps = (0..<40).map { CGPoint(x: CGFloat($0), y: $0 % 2 == 0 ? 0 : 1) }
         let calm = ContourTracer.calm(steps, step: 4)
         XCTAssertEqual(calm.count, 10)
@@ -242,6 +277,9 @@ import XCTest
         XCTAssertEqual(try trace([person, CGRect(x: 140, y: 50, width: 40, height: 110)], []), 2, "A second person")
         XCTAssertEqual(try trace([person, CGRect(x: 140, y: 50, width: 30, height: 100)], []), 1, "Somebody far away")
         XCTAssertEqual(try trace([CGRect(x: 0, y: 0, width: 32, height: 32), CGRect(x: 100, y: 0, width: 24, height: 24)], []), 1, "Under one percent of the picture")
+        XCTAssertEqual(try trace([CGRect(x: 0, y: 0, width: 32, height: 32), CGRect(x: 100, y: 0, width: 26, height: 25)], []), 2, "Just over it")
+        XCTAssertEqual(try trace([person, CGRect(x: 140, y: 50, width: 40, height: 99)], []), 1, "Just under a quarter of the biggest")
+        XCTAssertEqual(try trace([person, CGRect(x: 140, y: 50, width: 40, height: 101)], []), 2, "Just over a quarter")
         XCTAssertThrowsError(try trace([], [])) { XCTAssertEqual($0 as? OutlineError, .nobody) }
         XCTAssertThrowsError(try trace([CGRect(x: 0, y: 0, width: 29, height: 30)], []))
         XCTAssertNoThrow(try trace([CGRect(x: 0, y: 0, width: 31, height: 30)], []))
@@ -249,6 +287,41 @@ import XCTest
         XCTAssertEqual(box.minX, 100, accuracy: 3); XCTAssertEqual(box.maxX, 260, accuracy: 3)
         XCTAssertEqual(box.minY, 100, accuracy: 3); XCTAssertEqual(box.maxY, 500, accuracy: 3)
         XCTAssertEqual(box.midX, 180, accuracy: 0.6); XCTAssertEqual(box.midY, 300, accuracy: 0.6)
+        // Exactly the calm line of the edge, at the size of the photo. A pixel's middle is half a pixel in.
+        let mask = picture(200, 300, white: [person])
+        let line = ContourTracer.calm(mask.loops()[0].points, step: 4).map { CGPoint(x: ($0.x + 0.5) * 2, y: ($0.y + 0.5) * 2) }
+        let ends = try OutlineMaker.trace(mask, size: size).elements.compactMap { if case .curve(let to, _, _) = $0 { to } else { nil } }
+        XCTAssertEqual(ends.count, line.count)
+        for (a, b) in zip(ends, line.dropFirst() + [line[0]]) { XCTAssertEqual(a.x, b.x, accuracy: 1e-6); XCTAssertEqual(a.y, b.y, accuracy: 1e-6) }
+    }
+
+    /// Any picture: the line goes once through every place where two neighbors lie on different sides of half gray, one cell at a time.
+    func testEveryCrossingOnce() async {
+        var seed: UInt64 = 7
+        let random = { () -> Int in seed = seed &* 6364136223846793005 &+ 1442695040888963407; return Int(seed >> 40) }
+        for (w, h) in [(1, 1), (1, 6), (6, 1), (2, 2), (5, 4), (4, 7), (9, 9)] {
+            for _ in 0..<20 {
+                let pixels = (0..<w * h).map { _ in UInt8(random() % 256) }
+                let at = { (x: Int, y: Int) -> CGFloat in (0..<w).contains(x) && (0..<h).contains(y) ? CGFloat(pixels[y * w + x]) : 0 }
+                var want: [CGPoint] = []
+                for y in -1...h { for x in -1...w { for (dx, dy) in [(1, 0), (0, 1)] {
+                    let a = at(x, y), b = at(x + dx, y + dy)
+                    guard (a > 127.5) != (b > 127.5) else { continue }
+                    let t = (127.5 - a) / (b - a)
+                    want.append(CGPoint(x: CGFloat(x) + CGFloat(dx) * t, y: CGFloat(y) + CGFloat(dy) * t))
+                } } }
+                let loops = ContourTracer(pixels: pixels, width: w, height: h).loops()
+                let order = { (a: CGPoint, b: CGPoint) in abs(a.x - b.x) > 1e-6 ? a.x < b.x : a.y < b.y }
+                let got = loops.flatMap(\.points).sorted(by: order)
+                want.sort(by: order)
+                XCTAssertEqual(got.count, want.count)
+                for (a, b) in zip(got, want) { XCTAssertEqual(a.x, b.x, accuracy: 1e-6); XCTAssertEqual(a.y, b.y, accuracy: 1e-6) }
+                for loop in loops { for (a, b) in zip(loop.points, loop.points.dropFirst() + [loop.points[0]]) {
+                    XCTAssertLessThanOrEqual(ceil(max(a.x, b.x) - 1e-9) - floor(min(a.x, b.x) + 1e-9), 1)
+                    XCTAssertLessThanOrEqual(ceil(max(a.y, b.y) - 1e-9) - floor(min(a.y, b.y) + 1e-9), 1)
+                } }
+            }
+        }
     }
 
     func testSmoothLine() async {

@@ -140,6 +140,7 @@ struct MyOutlinesView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var deleting: Pose?
+    @State private var problem: String?
 
     var body: some View {
         let files = model.own.map(OutlineFile.init)
@@ -176,10 +177,12 @@ struct MyOutlinesView: View {
                presenting: deleting) { pose in
             Button("Delete outline", role: .destructive) {
                 model.delete(pose)
-                if model.own.isEmpty { dismiss() }
+                problem = model.takeProblem()
+                if model.own.isEmpty, problem == nil { dismiss() }
             }
             Button("Keep it", role: .cancel) {}
         }
+        .tells($problem)
     }
 }
 

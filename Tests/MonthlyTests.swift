@@ -33,7 +33,7 @@ import XCTest
     func testAnUpdateAddsItsPosesToTheList() {
         let after = PoseCatalog(first: PoseCatalog.shared.first, sets: Array(waiting.prefix(2)))
         XCTAssertEqual(after.poses.count, 120)
-        XCTAssertEqual(after.poses.filter { Access(paid: false, ownOutlinesMade: 0).canUse($0) }.count, PoseCatalog.freeCount)
+        XCTAssertEqual(after.poses.filter { Access(paid: false, ownOutlinesMade: 0).canUse($0) }.count, 10)
         XCTAssertEqual(after.poses.filter { Access(paid: true, ownOutlinesMade: 0).canUse($0) }.count, 120)
     }
 }

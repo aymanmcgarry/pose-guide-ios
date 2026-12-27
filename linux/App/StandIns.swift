@@ -16,12 +16,14 @@ final class CameraEngine: @unchecked Sendable {
 
 enum OutlineMaker {
     nonisolated(unsafe) static var found: Result?
+    nonisolated(unsafe) static var asked: CGFloat = 0
     static func make(from data: Data) async throws -> Result {
         guard let found else { throw OutlineError.nobody }
         return found
     }
     /// "bad" stands for a file that is no picture, "wide" for a photo taken sideways.
     static func downsample(_ data: Data, to side: CGFloat) -> UIImage? {
+        asked = side
         let text = String(decoding: data, as: UTF8.self)
         return text.hasPrefix("bad") ? nil : UIImage(size: text.hasPrefix("wide") ? CGSize(width: 1600, height: 1200) : CGSize(width: 1200, height: 1600))
     }
@@ -30,8 +32,10 @@ enum OutlineMaker {
 /// The files inside the app, read from the repo.
 struct Bundle {
     static let main = Bundle()
+    /// Another folder, for an app as it is after an update.
+    var folder: URL?
     func url(forResource name: String, withExtension type: String) -> URL? {
-        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../App/Resources/\(name).\(type)").standardized
+        let file = folder?.appending(path: "\(name).\(type)") ?? URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../App/Resources/\(name).\(type)").standardized
         return FileManager.default.fileExists(atPath: file.path) ? file : nil
     }
 }

@@ -7,6 +7,9 @@ import Vision
 /// Turns a photo into an outline. Everything happens on the phone.
 enum OutlineMaker {
     static func make(from data: Data) async throws -> Result {
+        #if targetEnvironment(simulator)
+        if let drawn = await SampleScene.found() { return drawn }
+        #endif
         try await Task.detached(priority: .userInitiated) {
             guard let photo = downsample(data, to: 1600), let cg = photo.cgImage else { throw OutlineError.unreadable }
             let mask = try personMask(cg)

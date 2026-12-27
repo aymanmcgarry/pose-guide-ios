@@ -8,6 +8,9 @@ struct PoseStencilApp: App {
         #if DEBUG
         TestSetup.clearIfAsked()
         #endif
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "outlinesFull") { return AppModel(ownFile: OwnOutlines(file: URL(filePath: "/dev/null/x/outlines.json"))) }
+        #endif
         return AppModel()
     }
 
@@ -25,6 +28,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
+        @Bindable var model = model
         Group {
             if !model.started || model.camera.permission == .unknown {
                 WelcomeView()
@@ -35,18 +39,11 @@ struct RootView: View {
             }
         }
         .onChange(of: phase) { _, now in
-            guard now == .active else { return }
-            model.camera.readPermission()
-            Task {
-                await model.store.refresh()
-                model.leaveLockedPose()
-            }
+            Task { await model.scene(now) }
         }
         // A refund or the end of a plan can arrive while the app is open.
         .onChange(of: model.store.paid) { _, paid in if !paid { model.leaveLockedPose() } }
-        .alert("Something went wrong", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(model.problem ?? "") }
+        .tells($model.problem)
         #if DEBUG
         .overlay { ScreenshotJump() }
         #endif

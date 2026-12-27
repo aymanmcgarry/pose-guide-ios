@@ -5,7 +5,7 @@ enum SVGPath {
     static func parse(_ text: String) -> Path {
         var path = Path()
         var numbers: [Double] = []
-        var command: Character = "M"
+        var command: Character = " "
         var token = ""
 
         func flushToken() {
@@ -26,16 +26,14 @@ enum SVGPath {
             case "Z": path.closeSubpath()
             default: break
             }
-            numbers.removeAll(keepingCapacity: true)
+            numbers.removeAll()
         }
 
-        var started = false
         for ch in text {
             switch ch {
             case "M", "L", "C", "Z":
-                if started { run() }
+                run()
                 command = ch
-                started = true
             case " ", ",": flushToken()
             case "-":
                 flushToken()
@@ -43,7 +41,7 @@ enum SVGPath {
             default: token.append(ch)
             }
         }
-        if started { run() }
+        run()
         return path
     }
 

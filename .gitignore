@@ -11,3 +11,4 @@ build/
 App/Info.plist
 out/
 dd/
+.build

@@ -111,6 +111,8 @@ final class WalkthroughTests: XCTestCase {
         let open = app.buttons["Elbows on knees"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 15))
         XCTAssertTrue(app.staticTexts["Every pose is open"].exists)
+        XCTAssertEqual(open.frame.midY, app.frame.midY, accuracy: app.frame.height * 0.3, "The pose they wanted is in the middle")
+        XCTAssertTrue(open.pixel(3, 100).isWhite, "With a border around it")
         picture("paid")
         app.buttons["Two people"].tap()
         picture("list-two")

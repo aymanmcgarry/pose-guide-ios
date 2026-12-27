@@ -136,6 +136,25 @@ final class AppModel {
         select(all[(i + 1) % all.count])
     }
 
+    /// For a screen that lies over the camera: iOS shows a message only on the screen in front, so that screen has to show it.
+    func takeProblem() -> String? {
+        defer { problem = nil }
+        return problem
+    }
+
+    /// The app came to the front or left it.
+    func scene(_ now: ScenePhase) async {
+        if now == .background {
+            stopCountdown()
+            camera.stop()
+        }
+        guard now == .active else { return }
+        camera.readPermission()
+        if started { await camera.start() }
+        await store.refresh()
+        leaveLockedPose()
+    }
+
     func keep(_ result: OutlineMaker.Result) {
         let made = OutlineMaker.pose(from: result, number: ownMade + 1)
         own.insert(made, at: 0)
@@ -164,19 +183,17 @@ final class AppModel {
         guard !capturing else { return }
         capturing = true
         defer { capturing = false }
-        if timer > 0 {
-            countdownStart = .now
-            // Follows the clock, so a slow phone does not stretch the seconds.
-            let clock = ContinuousClock(), start = clock.now
-            for left in stride(from: timer, to: 0, by: -1) {
-                countdown = left
-                UIAccessibility.post(notification: .announcement, argument: "\(left)")
-                try? await clock.sleep(until: start + .seconds(timer - left + 1))
-                // Stopped by hand, by leaving the app, or by a call or heat that took the camera.
-                if countdown == nil || camera.pause != nil { return stopCountdown() }
-            }
-            countdown = nil
+        countdownStart = .now
+        // Follows the clock, so a slow phone does not stretch the seconds.
+        let clock = ContinuousClock(), start = clock.now
+        for left in stride(from: timer, to: 0, by: -1) {
+            countdown = left
+            UIAccessibility.post(notification: .announcement, argument: "\(left)")
+            try? await clock.sleep(until: start + .seconds(timer - left + 1))
+            // Stopped by hand, by leaving the app, or by a call or heat that took the camera.
+            if countdown == nil || camera.pause != nil { return stopCountdown() }
         }
+        countdown = nil
         #if targetEnvironment(simulator)
         let data = await SampleScene.photo(pose: pose, placement: placement)
         #else
