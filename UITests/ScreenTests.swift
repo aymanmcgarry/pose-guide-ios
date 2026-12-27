@@ -260,9 +260,11 @@ extension ExperienceTests {
     @MainActor private func pickAPhoto(_ app: XCUIApplication) {
         let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo, '")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 20), "Apple's photo picker")
-        for _ in 0..<20 where !photo.isHittable { usleep(300_000) }
+        // The picker is another app inside ours. Its photos cannot be tapped as elements, only at their place on the screen.
+        sleep(2)
         Walk.picture("photo-picker")
-        photo.tap()
+        let place = photo.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.midX, dy: place.midY)).tap()
         sleep(2)
         Walk.picture("photo-picked")
     }
