@@ -161,6 +161,8 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(app.buttons["Swap places"].waitForExistence(timeout: 12))
         app.buttons["Swap places"].tap()
         XCTAssertTrue(app.staticTexts["No person was found in this photo, so there is no outline to swap."].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Photo saved"].exists)
+        XCTAssertFalse(app.staticTexts["Nothing to fix"].exists)
         XCTAssertFalse(app.buttons["Swap places"].exists)
         XCTAssertTrue(app.buttons["Again"].exists)
         Walk.picture("nobody")

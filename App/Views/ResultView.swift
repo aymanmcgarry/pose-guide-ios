@@ -19,7 +19,7 @@ struct ResultView: View {
                 .padding(.top, 14)
                 .accessibilityLabel("Your photo")
             VStack(alignment: .leading, spacing: 10) {
-                Headline(shot.saved ? "Nothing to fix" : shot.outcome == .asking ? "Ready to save" : "Not saved yet", 48)
+                Headline(nobody ? "Photo saved" : shot.saved ? "Nothing to fix" : shot.outcome == .asking ? "Ready to save" : "Not saved yet", 48)
                 if shot.saved {
                     Text(nobody ? "No person was found in this photo, so there is no outline to swap." : "Saved to Photos. No watermark.").font(.plain(17)).foregroundStyle(Color(hex: 0xD6EFE5))
                 } else if shot.outcome == .asking {
