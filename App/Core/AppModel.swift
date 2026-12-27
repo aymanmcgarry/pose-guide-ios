@@ -146,7 +146,6 @@ final class AppModel {
 
     func delete(_ target: Pose) {
         own.removeAll { $0.id == target.id }
-        saveOwn()
         if pose == target { select(catalog.poses[0]) }
     }
 
@@ -171,7 +170,7 @@ final class AppModel {
             for left in stride(from: timer, to: 0, by: -1) {
                 countdown = left
                 UIAccessibility.post(notification: .announcement, argument: "\(left)")
-                try? await clock.sleep(until: start + .seconds(timer - left + 1))
+                try? await clock.sleep(until: start + .seconds(timer - left))
                 if countdown == nil { return }
             }
             countdown = nil

@@ -37,13 +37,8 @@ struct RootView: View {
         .onChange(of: phase) { _, now in
             guard now == .active else { return }
             model.camera.readPermission()
-            Task {
-                await model.store.refresh()
-                model.leaveLockedPose()
-            }
+            Task { await model.store.refresh() }
         }
-        // A refund or the end of a plan can arrive while the app is open.
-        .onChange(of: model.store.paid) { _, paid in if !paid { model.leaveLockedPose() } }
         .alert("Something went wrong", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.problem ?? "") }

@@ -93,7 +93,6 @@ final class Store {
         #else
         paid = owned
         #endif
-        lookAgain(at: until)
         await readPlan()
     }
 

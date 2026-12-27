@@ -50,7 +50,7 @@ struct PaywallView: View {
             }
             .buttonStyle(BlockButton(fill: .gold, ink: .navy)).disabled(busy)
             Text((note ?? "Cancel any time in Settings. The 10 gold poses stay free.").local)
-                .font(note == nil ? .plain(14) : .strong(15))
+                .font(note == nil ? .plain(14) : .strong(15)).lineLimit(1)
         }.fixedSize(horizontal: false, vertical: true)
     }
 
