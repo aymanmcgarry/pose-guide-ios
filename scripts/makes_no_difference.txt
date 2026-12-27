@@ -20,3 +20,4 @@ Store.swift | if transaction.revocationDate == nil, let end = transaction.expira
 WaitingPhoto.swift | values.isExcludedFromBackup = true | (left out) | Linux knows no iPhone backup. Noticed on the Mac by SavingTests.testPhotoWaitsUntilItIsSaved.
 WaitingPhoto.swift | values.isExcludedFromBackup = true | values.isExcludedFromBackup = false | The same test on the Mac.
 WaitingPhoto.swift | try? place.setResourceValues(values) | (left out) | The same test on the Mac.
+Says.swift | i += take | (left out) | The list would never end and the app would run out of memory, so this one is only not run.

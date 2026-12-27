@@ -183,7 +183,7 @@ def main():
     if '--list' in args:
         for file, text, c in todo: print(' | '.join(name_of(file, text, c)))
         return print(len(todo), 'changes')
-    skip, free, lock, count = known(), [], threading.Lock(), dict(noticed=0, impossible=0, missed=0, known=0)
+    skip, free, lock, count = known(), [], threading.Lock(), dict(noticed=0, impossible=0, missed=0, known=0, unsure=0)
     root = os.environ.get('SWIFT_ROOT', '')
     base = tempfile.mkdtemp(prefix='lines-', dir=root + '/tmp' if root else None)
     inside = lambda path: path.removeprefix(root)
@@ -194,11 +194,13 @@ def main():
         exe = glob.glob(folder + '/build/debug/*.xctest')[0]
         for suite in suites:
             p = subprocess.Popen(call(folder, inside(exe), 'RuleTests.' + suite), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
-            timer = threading.Timer(120, p.kill); timer.start()
+            late = threading.Event()
+            timer = threading.Timer(120, lambda: (late.set(), p.kill())); timer.start()
             bad = None
             for line in p.stdout:
                 if ' error: ' in line: bad = line.split(' error: ')[1].strip()[:140]; p.kill(); break
             p.wait(); timer.cancel()
+            if not bad and p.returncode == -9 and not late.is_set(): return 'killed'
             if bad or p.returncode: return bad or f'stopped ({p.returncode})'
 
     def setup(i):
@@ -230,11 +232,14 @@ def main():
         try:
             open(path, 'w', encoding='utf-8').write(text[:start] + new + text[end:])
             with building: made = build(folder)
-            if made.returncode: result, note = 'impossible', ''
+            # Only what the compiler refuses is impossible. A build that was stopped, for example without memory, proves nothing.
+            if made.returncode and 'error:' not in made.stdout + made.stderr: sys.stderr.write('A BUILD WAS STOPPED: ' + ' | '.join(name) + '\n'); result, note = 'unsure', ''
+            elif made.returncode: result, note = 'impossible', ''
             else:
                 first = FIRST.get(file, 'FileTests')
                 note = run(folder, [first] + [s for s in SUITES if s != first])
-                result = 'noticed' if note else 'missed'
+                result = 'unsure' if note == 'killed' else 'noticed' if note else 'missed'
+                if result == 'unsure': sys.stderr.write('A TEST WAS STOPPED: ' + ' | '.join(name) + '\n')
         finally:
             open(path, 'w', encoding='utf-8').write(text)
             with lock: free.append(folder)
@@ -249,7 +254,7 @@ def main():
         for name in skip.keys() - used: print('NO LONGER IN THE APP, take it out of makes_no_difference.txt: ' + ' | '.join(name)); count['missed'] += 1
     print(count)
     shutil.rmtree(base, ignore_errors=True)
-    sys.exit(1 if count['missed'] else 0)
+    sys.exit(1 if count['missed'] or count['unsure'] else 0)
 
 
 if __name__ == '__main__': main()

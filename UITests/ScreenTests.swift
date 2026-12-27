@@ -142,7 +142,7 @@ extension ExperienceTests {
         }
         // The last pose of the row is in view at the next start too.
         XCTAssertFalse(last.isEmpty)
-        while !app.buttons[last].isSelected { app.buttons["Next pose"].tap(); usleep(400_000) }
+        for _ in 0..<30 where !(app.buttons[last].exists && app.buttons[last].isSelected) { app.buttons["Next pose"].tap(); usleep(400_000) }
         for _ in 0..<2 { app.buttons["Next pose"].tap(); usleep(400_000) }
         let name = app.buttons.matching(NSPredicate(format: "selected == YES")).firstMatch.label
         app.terminate()
@@ -258,10 +258,13 @@ extension ExperienceTests {
     }
 
     @MainActor private func pickAPhoto(_ app: XCUIApplication) {
-        let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo'")).firstMatch
+        let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo, '")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 20), "Apple's photo picker")
         for _ in 0..<20 where !photo.isHittable { usleep(300_000) }
+        Walk.picture("photo-picker")
         photo.tap()
+        sleep(2)
+        Walk.picture("photo-picked")
     }
 
     /// The simulator has no person finder, so here nobody is ever found. The message has to come up over the list, every time.
@@ -365,11 +368,11 @@ extension ExperienceTests {
         let app = start(["-screen", "settings"])
         XCTAssertTrue(app.buttons["Blue"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["Orange"].isSelected)
-        XCTAssertTrue(app.buttons["Orange"].pixel(3.5, 22).isNavy)
+        XCTAssertTrue(app.buttons["Orange"].pixel(2.5, 22).isNavy)
         app.buttons["Blue"].tap()
         XCTAssertTrue(app.buttons["Blue"].isSelected)
         XCTAssertFalse(app.buttons["Orange"].isSelected)
-        XCTAssertFalse(app.buttons["Orange"].pixel(3.5, 22).isNavy)
+        XCTAssertFalse(app.buttons["Orange"].pixel(2.5, 22).isNavy)
         let problem = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Your last payment did not go through'")).firstMatch
         XCTAssertFalse(problem.exists)
         app.buttons["Privacy"].tap()
