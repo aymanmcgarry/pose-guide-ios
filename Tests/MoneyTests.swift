@@ -166,7 +166,7 @@ import XCTest
         await waitFor(store, "Cancelled") { if case .ends(let day) = $0 { day > .now } else { false } }
         XCTAssertTrue(store.paid)
         try await untilItEnds(store)
-        await waitFor(store, "Ended") { $0 == .ended }
+        await waitFor(store, "Ended", isOver)
         XCTAssertFalse(store.paid)
     }
 
@@ -178,8 +178,12 @@ import XCTest
         try session.disableAutoRenewForTransaction(identifier: numericCast(bought.identifier))
         return store
     }
+    /// Apple's status can still say "cancelled" for minutes after the last day. The poses are closed then, and no screen shows it.
+    private func isOver(_ plan: Store.Plan) -> Bool {
+        if case .ends(let day) = plan { day <= .now } else { plan == .ended }
+    }
     private func untilItEnds(_ store: Store) async throws {
-        for _ in 0..<90 where store.paid || store.plan != .ended {
+        for _ in 0..<90 where store.paid || !isOver(store.plan) {
             try await Task.sleep(for: .seconds(1))
             await store.refresh()
         }
@@ -188,7 +192,7 @@ import XCTest
     func testComingBackAfterThePlanEnded() async throws {
         let store = try await cancelledShortPlan()
         try await untilItEnds(store)
-        await waitFor(store, "Ended") { $0 == .ended }
+        await waitFor(store, "Ended", isOver)
         XCTAssertFalse(store.paid)
         let restored = await store.restore()
         XCTAssertFalse(restored)
