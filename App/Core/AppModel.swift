@@ -139,18 +139,19 @@ final class AppModel {
     func keep(_ result: OutlineMaker.Result) {
         let made = OutlineMaker.pose(from: result, number: ownMade + 1)
         own.insert(made, at: 0)
-        ownMade += 1
+        if !store.paid { ownMade += 1 }
         saveOwn()
         select(made)
     }
 
     func delete(_ target: Pose) {
         own.removeAll { $0.id == target.id }
+        saveOwn()
         if pose == target { select(catalog.poses[0]) }
     }
 
     private func saveOwn() {
-        do { try ownFile.save(own) } catch { problem = String(localized: "Your outline could not be saved. Check that your iPhone has free space.") }
+        try? ownFile.save(own)
     }
 
     func press() async {
@@ -170,8 +171,9 @@ final class AppModel {
             for left in stride(from: timer, to: 0, by: -1) {
                 countdown = left
                 UIAccessibility.post(notification: .announcement, argument: "\(left)")
-                try? await clock.sleep(until: start + .seconds(timer - left))
-                if countdown == nil { return }
+                try? await clock.sleep(until: start + .seconds(timer - left + 1))
+                // Stopped by hand, by leaving the app, or by a call or heat that took the camera.
+                if countdown == nil || camera.pause != nil { return stopCountdown() }
             }
             countdown = nil
         }

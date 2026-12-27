@@ -59,7 +59,7 @@ struct SettingsView: View {
                     } label: { row("Hearts") { Text(model.heartPoses.count.formatted()).font(.strong(18)) } }.buttonStyle(.plain)
                         .accessibilityLabel("Hearts, \(model.heartPoses.count)")
                 }
-                if model.store.paid || model.store.plan != .none {
+                if model.store.paid {
                     Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
                 }
                 Button { restore() } label: { row("Restore purchase") { Image(systemName: "arrow.clockwise") } }.buttonStyle(.plain)

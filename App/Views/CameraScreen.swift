@@ -51,7 +51,6 @@ struct CameraScreen: View {
                 model.camera.stop()
             }
         }
-        .onChange(of: model.camera.pause) { _, now in if now != nil { model.stopCountdown() } }
         .fullScreenCover(isPresented: $listOpen) { PoseListView() }
         .fullScreenCover(item: $model.shot) { ResultView(shot: $0) }
     }

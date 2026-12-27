@@ -1,3 +1,4 @@
+import AVFoundation
 import StoreKitTest
 import SwiftUI
 import XCTest
@@ -213,6 +214,65 @@ final class OutlineTests: XCTestCase {
         again.delete(again.own[0])
         XCTAssertEqual(again.pose, again.catalog.poses[0])
         XCTAssertFalse(again.access.canMakeOwnOutline, "Deleting must not give the free one back")
+    }
+
+    private func emptyModel() throws -> AppModel {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: name) }
+        return AppModel(defaults: defaults, ownFile: OwnOutlines(file: .temporaryDirectory.appending(path: name + ".json")),
+                        waiting: WaitingPhoto(folder: .temporaryDirectory.appending(path: name)))
+    }
+
+    /// Next pose, over and over, never reaches a paid pose.
+    func testNextPoseStaysWithTheFreeOnes() throws {
+        let model = try emptyModel()
+        var seen: Set<String> = []
+        for _ in 0..<25 {
+            model.nextPose()
+            XCTAssertTrue(model.pose.free, model.pose.title)
+            seen.insert(model.pose.id)
+        }
+        XCTAssertEqual(seen.count, 10)
+    }
+
+    /// The seconds from the press to the photo, and every number on the way.
+    func testTheTimerTakesThePhotoOnTime() async throws {
+        for seconds in [3, 10] {
+            let model = try emptyModel()
+            model.timer = seconds
+            let clock = ContinuousClock(), start = clock.now
+            var shown: [Int] = []
+            let press = Task { await model.press() }
+            while model.countdown == nil, clock.now - start < .seconds(5) { try await Task.sleep(for: .milliseconds(10)) }
+            while let left = model.countdown, clock.now - start < .seconds(20) {
+                if shown.last != left { shown.append(left) }
+                XCTAssertNil(model.shot)
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            let waited = clock.now - start
+            print("RANDOM timer of \(seconds): \(waited)")
+            XCTAssertEqual(shown, Array((1...seconds).reversed()))
+            XCTAssertGreaterThan(waited, .seconds(seconds) - .milliseconds(50))
+            XCTAssertLessThan(waited, .seconds(seconds) + .milliseconds(900))
+            await press.value
+            XCTAssertNotNil(model.shot)
+        }
+    }
+
+    /// A call or heat takes the camera while the timer runs. No photo comes, not even later.
+    func testACallStopsTheTimer() async throws {
+        let model = try emptyModel()
+        model.timer = 3
+        let press = Task { await model.press() }
+        for _ in 0..<100 where model.countdown == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertNotNil(model.countdown)
+        NotificationCenter.default.post(name: AVCaptureSession.wasInterruptedNotification, object: model.camera.engine.session, userInfo:
+            [AVCaptureSessionInterruptionReasonKey: AVCaptureSession.InterruptionReason.videoDeviceInUseByAnotherClient.rawValue])
+        XCTAssertNotNil(model.camera.pause)
+        await press.value
+        XCTAssertNil(model.countdown)
+        XCTAssertNil(model.shot)
     }
 
     func testBuyingRestoringAndRefunding() async throws {

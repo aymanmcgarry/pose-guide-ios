@@ -85,6 +85,13 @@ final class ExperienceTests: XCTestCase {
         app.buttons["Delete photo"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["This photo is not saved."].waitForNonExistence(timeout: 5))
+        app.terminate()
+
+        let again = Walk.app()
+        again.launch()
+        XCTAssertTrue(again.buttons["Take photo"].waitForExistence(timeout: 8))
+        sleep(3)
+        XCTAssertFalse(again.images["Your photo"].exists, "A deleted photo must not come back")
     }
 
     /// Rule 52: from the first open to a finished photo within two minutes.
@@ -161,6 +168,8 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(app.buttons["Swap places"].waitForExistence(timeout: 12))
         app.buttons["Swap places"].tap()
         XCTAssertTrue(app.staticTexts["No person was found in this photo, so there is no outline to swap."].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Photo saved"].exists)
+        XCTAssertFalse(app.staticTexts["Nothing to fix"].exists)
         XCTAssertFalse(app.buttons["Swap places"].exists)
         XCTAssertTrue(app.buttons["Again"].exists)
         Walk.picture("nobody")
@@ -202,6 +211,15 @@ final class ExperienceTests: XCTestCase {
             if Walk.purchases || photo == 4 { XCTAssertEqual(question.exists || inside.exists, photo == 5) }
             if photo == 4 { app.buttons["Again"].tap() }
         }
+        app.terminate()
+
+        let again = Walk.app(["-started", "YES", "-sawPrice", "YES"], rating: true)
+        again.launch()
+        XCTAssertTrue(again.buttons["Take photo"].waitForExistence(timeout: 8))
+        again.buttons["Take photo"].tap()
+        XCTAssertTrue(again.staticTexts["Saved to Photos. No watermark."].waitForExistence(timeout: 12))
+        sleep(5)
+        XCTAssertFalse(question.exists || again.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Enjoying'")).firstMatch.exists, "Once only")
     }
 
     /// The phone is full, then the app is closed. The photo is still there at the next start, and saves once there is room.
@@ -280,6 +298,36 @@ final class ExperienceTests: XCTestCase {
         try again.top("Delete outline").tap()
         XCTAssertTrue(again.staticTexts["My outline 3"].waitForNonExistence(timeout: 5))
         XCTAssertTrue(again.staticTexts["My outline 2"].exists)
+        again.terminate()
+
+        let third = Walk.app(["-started", "YES", "-screen", "settings"])
+        third.launch()
+        XCTAssertTrue(third.buttons["My outlines"].waitForExistence(timeout: 8))
+        third.buttons["My outlines"].tap()
+        XCTAssertTrue(third.staticTexts["My outline 2"].waitForExistence(timeout: 5))
+        XCTAssertTrue(third.staticTexts["My outline 1"].exists)
+        XCTAssertFalse(third.staticTexts["My outline 3"].exists, "A deleted outline must not come back")
+    }
+
+    /// The color and width of the line are chosen in Settings and are still there after closing the app.
+    @MainActor func testLineChoicesStayAfterClosing() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-screen", "settings"])
+        app.launch()
+        XCTAssertTrue(app.buttons["Blue"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["Blue"].isSelected)
+        app.buttons["Blue"].tap()
+        let thick = app.switches["Thick outline"].firstMatch
+        XCTAssertEqual(thick.value as? String, "1")
+        // The switch itself is at the right end of the row.
+        thick.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(thick.value as? String, "0")
+        app.terminate()
+
+        let again = Walk.app(["-started", "YES", "-screen", "settings"])
+        again.launch()
+        XCTAssertTrue(again.buttons["Blue"].waitForExistence(timeout: 8))
+        XCTAssertTrue(again.buttons["Blue"].isSelected)
+        XCTAssertEqual(again.switches["Thick outline"].firstMatch.value as? String, "0")
     }
 
     /// Hearts stay after closing the app, fill their own list, lead the row under the camera, and can be sent or removed.
@@ -317,6 +365,12 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(again.buttons["Keep them"].waitForExistence(timeout: 5))
         try again.top("Remove all hearts").tap()
         XCTAssertTrue(again.buttons["Hearts, 1"].waitForNonExistence(timeout: 5))
+        again.terminate()
+
+        let third = Walk.app(["-started", "YES", "-screen", "list"])
+        third.launch()
+        XCTAssertTrue(third.buttons["Heart for Walking"].waitForExistence(timeout: 8))
+        XCTAssertFalse(third.buttons["Hearts"].exists, "Removed hearts must not come back")
     }
 
     /// One free outline from a photo. The next one opens the paid screen, and the first one stays.
@@ -344,6 +398,15 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(again.buttons["Hand on hip"].waitForExistence(timeout: 5))
         sleep(1)
         XCTAssertFalse(again.buttons["My outline 1"].exists)
+        again.terminate()
+
+        // The deleted outline stays away, and deleting it does not give the free one back.
+        let third = Walk.app(["-started", "YES", "-screen", "list"])
+        third.launch()
+        XCTAssertTrue(third.buttons["Copy a pose from my photo"].waitForExistence(timeout: 8))
+        XCTAssertFalse(third.buttons["My outline 1"].exists)
+        third.buttons["Copy a pose from my photo"].tap()
+        XCTAssertTrue(third.buttons["Not now"].waitForExistence(timeout: 5))
     }
 
     @MainActor func testStoreDownAndNothingToRestore() async throws {
@@ -400,6 +463,8 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Renews '")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Manage subscription"].exists)
         Walk.picture("plan-renews")
+        app.buttons["Restore purchase"].tap()
+        XCTAssertTrue(app.staticTexts["Your plan is back. Every pose is open."].waitForExistence(timeout: 20))
         try session.disableAutoRenewForTransaction(identifier: numericCast(XCTUnwrap(session.allTransactions().first).identifier))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Cancelled. Open until '")).firstMatch.waitForExistence(timeout: 15))
         Walk.picture("plan-cancelled")
@@ -408,6 +473,66 @@ final class ExperienceTests: XCTestCase {
         app.activate()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open every pose'")).firstMatch.waitForExistence(timeout: 15))
         Walk.picture("plan-ended")
+    }
+
+    /// Subscribes, and puts a paid pose on the camera.
+    @MainActor private func subscribeAndChoose(_ session: SKTestSession, cancelled: Bool) throws -> XCUIApplication {
+        let app = Walk.app(fresh: true, ["-started", "YES"])
+        app.launch()
+        XCTAssertTrue(app.buttons["All poses"].waitForExistence(timeout: 8))
+        app.buttons["All poses"].tap()
+        XCTAssertTrue(app.buttons["Sitting"].waitForExistence(timeout: 5))
+        app.buttons["Sitting"].tap()
+        app.scroll(to: "Elbows on knees, locked").tap()
+        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Subscribe'")).firstMatch
+        XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        buy.tap()
+        XCTAssertTrue(app.staticTexts["Every pose is open"].waitForExistence(timeout: 15))
+        if cancelled { try session.disableAutoRenewForTransaction(identifier: numericCast(XCTUnwrap(session.allTransactions().first).identifier)) }
+        for _ in 0..<6 where (try? app.top("Elbows on knees")) == nil { app.swipeUp(velocity: .slow) }
+        try app.top("Elbows on knees").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["Camera with the outline: Elbows on knees"].firstMatch.waitForExistence(timeout: 5))
+        return app
+    }
+
+    /// The last day comes while a paid pose is on the camera, and nobody touches the iPhone.
+    @MainActor func testPaidPoseLeavesTheCameraWhenThePlanEnds() throws {
+        try XCTSkipUnless(Walk.purchases)
+        let session = try SKTestSession(configurationFileNamed: "Store")
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        session.timeRate = .oneRenewalEveryThirtySeconds
+        let app = try subscribeAndChoose(session, cancelled: true)
+        XCTAssertTrue(app.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch.waitForExistence(timeout: 90))
+        Walk.picture("plan-ended-on-camera")
+        app.buttons["All poses"].tap()
+        XCTAssertTrue(app.buttons["Sitting"].waitForExistence(timeout: 5))
+        app.buttons["Sitting"].tap()
+        XCTAssertTrue(app.scroll(to: "Elbows on knees, locked").exists)
+    }
+
+    /// Closing the app loses nothing that was paid for. If the plan ends while it is closed, the next start has a free pose.
+    @MainActor func testPlanStaysAfterClosingAndEndsWhileClosed() throws {
+        try XCTSkipUnless(Walk.purchases)
+        let session = try SKTestSession(configurationFileNamed: "Store")
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        let app = try subscribeAndChoose(session, cancelled: false)
+        app.terminate()
+
+        let again = Walk.app(["-started", "YES"])
+        again.launch()
+        XCTAssertTrue(again.buttons["Take photo"].waitForExistence(timeout: 8))
+        sleep(8)
+        XCTAssertTrue(again.descendants(matching: .any)["Camera with the outline: Elbows on knees"].firstMatch.exists)
+        again.terminate()
+        try session.expireSubscription(productIdentifier: "app.posestencil.ios.monthly")
+
+        let third = Walk.app(["-started", "YES"])
+        third.launch()
+        XCTAssertTrue(third.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch.waitForExistence(timeout: 20))
     }
 
     @MainActor func testWaitingForAParent() throws {

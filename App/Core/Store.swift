@@ -24,6 +24,8 @@ final class Store {
     private(set) var loading = false
     private var updates: [Task<Void, Never>] = []
     private var atExpiry: Task<Void, Never>?
+    /// Apple's answer about the plan. The tests put a silent one in its place.
+    @ObservationIgnored var askApple: @MainActor (String) async -> [Product.SubscriptionInfo.Status]? = { try? await Product.SubscriptionInfo.status(for: $0) }
     /// The look at the plan that began last, and one that has not begun yet.
     private var looking: Task<Void, Never>?
     private var waiting: Task<Void, Never>?
@@ -83,8 +85,8 @@ final class Store {
         // iOS 27 also lists a purchase that a parent refused, and a month whose payment failed after any extra days.
         // Only the state of the plan gives them away. The refused one has 0, which is none of Apple's real states.
         // No answer, for example offline, never locks out somebody who pays.
-        if owned, let group, let known = await states(of: group), !known.isEmpty,
-           known.allSatisfy({ $0.rawValue == 0 || $0 == .inBillingRetryPeriod }) {
+        if owned, let group, let known = await statuses(of: group), !known.isEmpty,
+           known.allSatisfy({ $0.state.rawValue == 0 || $0.state == .inBillingRetryPeriod }) {
             owned = false
             until = nil
         }
@@ -93,15 +95,17 @@ final class Store {
         #else
         paid = owned
         #endif
+        lookAgain(at: until)
         await readPlan()
     }
 
     /// Apple's own words about the plan, or nil when they take longer than three seconds.
-    private func states(of group: String) async -> [Product.SubscriptionInfo.RenewalState]? {
+    /// Looks wait for each other, so one without a limit could hold up every later one, and buying with it.
+    private func statuses(of group: String) async -> [Product.SubscriptionInfo.Status]? {
         let first = FirstAnswer()
         return await withCheckedContinuation { waiting in
             first.waiting = waiting
-            Task { @MainActor in first.give(try? await Product.SubscriptionInfo.status(for: group).map(\.state)) }
+            Task { @MainActor in first.give(await askApple(group)) }
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(3))
                 first.give(nil)
@@ -110,7 +114,7 @@ final class Store {
     }
 
     private func readPlan() async {
-        guard let statuses = try? await product?.subscription?.status, let status = statuses.first,
+        guard let group = product?.subscription?.subscriptionGroupID, let status = await statuses(of: group)?.first,
               case .verified(let renewal) = status.renewalInfo, case .verified(let last) = status.transaction else {
             if !paid { plan = .none }
             return
@@ -197,10 +201,10 @@ final class Store {
 
 /// Hands on the first of two answers and ignores the other.
 @MainActor private final class FirstAnswer {
-    var waiting: CheckedContinuation<[Product.SubscriptionInfo.RenewalState]?, Never>?
+    var waiting: CheckedContinuation<[Product.SubscriptionInfo.Status]?, Never>?
 
-    func give(_ states: [Product.SubscriptionInfo.RenewalState]?) {
-        waiting?.resume(returning: states)
+    func give(_ statuses: [Product.SubscriptionInfo.Status]?) {
+        waiting?.resume(returning: statuses)
         waiting = nil
     }
 }
