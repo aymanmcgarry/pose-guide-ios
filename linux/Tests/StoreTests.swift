@@ -321,6 +321,15 @@ import XCTest
         XCTAssertEqual(outcome, .failed)
     }
 
+    /// The switch for our own store pictures. It is not in the app that customers get.
+    func testPretendingForPictures() async {
+        let store = shop()
+        store.setPaidForScreenshots()
+        XCTAssertTrue(store.paid)
+        await store.refresh()
+        XCTAssertTrue(store.paid)
+    }
+
     // MARK: Restore and news
 
     func testRestore() async {

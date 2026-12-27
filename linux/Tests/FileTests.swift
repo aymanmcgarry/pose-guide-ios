@@ -304,6 +304,7 @@ import XCTest
         XCTAssertEqual(try trace([person], []), 1)
         XCTAssertEqual(try trace([person], [CGRect(x: 80, y: 100, width: 10, height: 10)]), 2, "The gap between arm and body")
         XCTAssertEqual(try trace([person], [CGRect(x: 80, y: 100, width: 7, height: 7)]), 1, "Too small a gap")
+        XCTAssertEqual(try trace([person], [CGRect(x: 80, y: 100, width: 9, height: 9)]), 2, "Just big enough")
         XCTAssertEqual(try trace([person, CGRect(x: 140, y: 50, width: 40, height: 110)], []), 2, "A second person")
         XCTAssertEqual(try trace([person, CGRect(x: 140, y: 50, width: 30, height: 100)], []), 1, "Somebody far away")
         XCTAssertEqual(try trace([CGRect(x: 0, y: 0, width: 32, height: 32), CGRect(x: 100, y: 0, width: 24, height: 24)], []), 1, "Under one percent of the picture")
