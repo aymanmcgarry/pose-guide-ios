@@ -233,7 +233,13 @@ extension ExperienceTests {
         app.swipeUp(velocity: .slow)
         let locked = app.scroll(to: "Hands in hair, locked").exists ? app.buttons["Hands in hair, locked"].firstMatch : app.buttons.matching(NSPredicate(format: "label ENDSWITH ', locked'")).firstMatch
         XCTAssertLessThan(locked.frame.width, wide)
-        if app.frame.width > 390 { XCTAssertFalse(Look(locked).isPlain(CGRect(x: 158, y: 48, width: 38, height: 26)), "The lock") }
+        if app.frame.width > 390 {
+            // One that is in view from top to bottom.
+            let area = CGRect(x: 0, y: app.buttons["Sitting"].frame.maxY, width: wide, height: app.frame.maxY - app.buttons["Sitting"].frame.maxY)
+            let clear = { app.buttons.matching(NSPredicate(format: "label ENDSWITH ', locked'")).allElementsBoundByIndex.first { $0.frame.width < wide - 1 && area.contains($0.frame) } }
+            for _ in 0..<4 where clear() == nil { app.swipeUp(velocity: .slow) }
+            XCTAssertFalse(Look(try XCTUnwrap(clear())).isPlain(CGRect(x: 158, y: 48, width: 38, height: 26)), "The lock")
+        }
         app.swipeUp()
         app.buttons["Two people"].tap()
         XCTAssertTrue(app.buttons["Two people"].isSelected)
