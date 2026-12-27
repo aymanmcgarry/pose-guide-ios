@@ -172,7 +172,8 @@ final class AppModel {
                 countdown = left
                 UIAccessibility.post(notification: .announcement, argument: "\(left)")
                 try? await clock.sleep(until: start + .seconds(timer - left + 1))
-                if countdown == nil { return }
+                // Stopped by hand, by leaving the app, or by a call or heat that took the camera.
+                if countdown == nil || camera.pause != nil { return stopCountdown() }
             }
             countdown = nil
         }

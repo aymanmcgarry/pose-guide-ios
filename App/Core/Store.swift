@@ -24,6 +24,8 @@ final class Store {
     private(set) var loading = false
     private var updates: [Task<Void, Never>] = []
     private var atExpiry: Task<Void, Never>?
+    /// Apple's answer about the plan. The tests put a silent one in its place.
+    @ObservationIgnored var askApple: @MainActor (String) async -> [Product.SubscriptionInfo.Status]? = { try? await Product.SubscriptionInfo.status(for: $0) }
     /// The look at the plan that began last, and one that has not begun yet.
     private var looking: Task<Void, Never>?
     private var waiting: Task<Void, Never>?
@@ -103,7 +105,7 @@ final class Store {
         let first = FirstAnswer()
         return await withCheckedContinuation { waiting in
             first.waiting = waiting
-            Task { @MainActor in first.give(try? await Product.SubscriptionInfo.status(for: group)) }
+            Task { @MainActor in first.give(await askApple(group)) }
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(3))
                 first.give(nil)

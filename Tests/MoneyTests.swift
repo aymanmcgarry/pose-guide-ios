@@ -189,6 +189,71 @@ import XCTest
         }
     }
 
+    /// Nobody asks for a new look here, and Apple sends no message on the last day. The app has to look by itself.
+    func testThePosesCloseByThemselvesOnTheLastDay() async throws {
+        session.timeRate = .oneRenewalEveryThirtySeconds
+        let store = Store()
+        await store.loadProduct()
+        for _ in 0..<40 where store.product == nil { try await Task.sleep(for: .milliseconds(250)); await store.loadProduct() }
+        let outcome = await store.buy()
+        XCTAssertEqual(outcome, .bought)
+        let bought = try XCTUnwrap(session.allTransactions().first)
+        try session.disableAutoRenewForTransaction(identifier: numericCast(bought.identifier))
+        XCTAssertTrue(store.paid)
+        for _ in 0..<90 where store.paid { try await Task.sleep(for: .seconds(1)) }
+        XCTAssertFalse(store.paid)
+    }
+
+    /// Looks wait for each other. If Apple never answers one, buying and every later look must still go on.
+    func testNoAnswerFromAppleHoldsNothingUp() async throws {
+        let store = await readyStore()
+        store.askApple = { _ in
+            try? await Task.sleep(for: .seconds(600))
+            return nil
+        }
+        var outcome: Store.Outcome?
+        let buying = Task { outcome = await store.buy() }
+        for _ in 0..<200 where outcome == nil { try await Task.sleep(for: .milliseconds(200)) }
+        buying.cancel()
+        XCTAssertEqual(outcome, .bought)
+        XCTAssertTrue(store.paid, "No answer never locks out somebody who pays")
+    }
+
+    /// Apple sends a purchase again at every start until the app says it is finished.
+    func testEveryPurchaseIsFinished() async throws {
+        let store = await subscribe()
+        XCTAssertTrue(store.paid)
+        await nothingUnfinished()
+    }
+    func testApprovedPurchaseIsFinished() async throws {
+        session.askToBuyEnabled = true
+        let store = await readyStore()
+        _ = await store.buy()
+        let asked = try XCTUnwrap(session.allTransactions().first)
+        try session.approveAskToBuyTransaction(identifier: numericCast(asked.identifier))
+        await settle(store, paid: true)
+        await nothingUnfinished()
+    }
+    private func nothingUnfinished() async {
+        var left = 1
+        for _ in 0..<20 where left > 0 {
+            left = 0
+            for await _ in StoreKit.Transaction.unfinished { left += 1 }
+            if left > 0 { try? await Task.sleep(for: .milliseconds(250)) }
+        }
+        XCTAssertEqual(left, 0)
+    }
+
+    /// Restore on a phone that has not looked at the plan yet.
+    func testRestoreFindsARunningPlan() async throws {
+        _ = await subscribe()
+        let other = Store()
+        XCTAssertFalse(other.paid)
+        let found = await other.restore()
+        XCTAssertTrue(found)
+        XCTAssertTrue(other.paid)
+    }
+
     func testComingBackAfterThePlanEnded() async throws {
         let store = try await cancelledShortPlan()
         try await untilItEnds(store)

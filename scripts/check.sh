@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the app, tests it, and takes a picture of every screen. Results go to out/.
-# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | arabic | store | release | phones | sizes | older | texts
+# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | arabic | store | release | broken | phones | sizes | older | texts
 #   main     iPhone 17 on iOS 26.2: every test and test purchase
 #   small    the smallest iPhone      ios18  iPhone 16 on iOS 18
 #   ios27    iPhone 17 on iOS 27      large, ipad, duo  the other sizes on iOS 27
@@ -8,6 +8,7 @@
 #   arabic   every screen in Arabic, right to left, on the smallest iPhone and on an iPhone 17
 #   store    the screens for the App Store pictures, in every language (then see scripts/store-pictures.mjs)
 #   release  the build customers would get
+#   broken   breaks the app one line at a time and expects a test to fail each time (see scripts/broken.py)
 #   Together, with one build: phones = main small, sizes = ipad large duo, older = ios18 release, texts = store languages arabic
 # ONLY="<test> <test>" runs only these tests. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
 set -uo pipefail
@@ -16,6 +17,7 @@ mkdir -p "$OUT"
 which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
 SPEC=project.yml; [[ "$MODE" = languages || "$MODE" = arabic || "$MODE" = store || "$MODE" = texts ]] && SPEC=project-languages.yml
 xcodegen generate -q --spec $SPEC || exit 1
+[ "$MODE" = broken ] && { python3 scripts/broken.py apply || exit 1; }
 { xcodebuild -version; xcrun simctl list runtimes; } | tee "$OUT/versions.txt"
 
 [ "$MODE" = release ] || xcodebuild build-for-testing -scheme PoseStencil -destination "generic/platform=iOS Simulator" -derivedDataPath dd ARCHS=arm64 > "$OUT/build.txt" 2>&1 \
@@ -120,6 +122,22 @@ large) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 18 Pro Max" 27 $WALK ;;
 ipad) export TEST_RUNNER_NO_PURCHASES=1; run "iPad (A16)" 27 $WALK ;;
 duo) device duo "iPhone Duo" 27 && shots duo $ALL ;;
 languages) export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ExperienceTests/testEveryLanguage run "iPhone SE (3rd generation)" 26.2 ;;
+broken)
+  device broken "iPhone 17" 26.2 || exit 1
+  LIST=$OUT/broken.txt; python3 scripts/broken.py list | grep -E "${ONLY:-.}" > "$LIST"
+  # First everything whole: a test that already fails proves nothing about a broken line.
+  ALL_TESTS=(); for t in $(cut -d' ' -f2 "$LIST" | sort -u); do ALL_TESTS+=("-only-testing:$t"); done
+  tests whole "${ALL_TESTS[@]}"
+  [ $FAILED -eq 0 ] || echo "SOME TESTS FAIL WITHOUT ANY BROKEN LINE" | tee -a "$OUT/summary.txt"
+  while read -r name test on; do
+    xcrun simctl terminate "$DEV" $ID 2>/dev/null
+    TEST_RUNNER_BROKEN="$on" xcodebuild test-without-building -scheme PoseStencil -destination "id=$DEV" -derivedDataPath dd -parallel-testing-enabled NO "-only-testing:$test" > "$OUT/broken-$name.txt" 2>&1 </dev/null
+    if grep -qE "Test Case .* failed" "$OUT/broken-$name.txt"; then
+      echo "noticed: $name | $(grep -m1 "error:" "$OUT/broken-$name.txt" | sed 's/.*error: //' | cut -c1-220)"
+    else echo "NOT NOTICED: $name by $test"; FAILED=1; fi | tee -a "$OUT/summary.txt"
+  done < "$LIST"
+  grep -q "^NOT NOTICED" "$OUT/summary.txt" && FAILED=1
+  xcrun simctl shutdown "$DEV" ;;
 arabic)
   export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ArabicTests
   run "iPhone SE (3rd generation)" 26.2; mv "$OUT/arabic" "$OUT/arabic-small"
