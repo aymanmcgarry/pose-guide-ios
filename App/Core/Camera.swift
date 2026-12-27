@@ -80,8 +80,9 @@ final class Camera {
     func ask() async {
         #if targetEnvironment(simulator)
         asked = true
-        #endif
+        #else
         if permission == .unknown { _ = await AVCaptureDevice.requestAccess(for: .video) }
+        #endif
         readPermission()
     }
 

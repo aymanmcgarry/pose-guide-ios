@@ -221,8 +221,8 @@ extension ExperienceTests {
         XCTAssertFalse(app.staticTexts["Every pose is open"].exists)
         // A wide card has the person at the side and the name in large letters at the bottom.
         if app.frame.width > 390 {
-            let look = Look(card), shirt = card.pixel(284, 110)
-            XCTAssertTrue(shirt.r > 200 && shirt.b < 90, "\(shirt)")
+            let look = Look(card), shirt = card.pixel(290, 112)
+            XCTAssertTrue(shirt.r > 180 && shirt.g < 110 && shirt.b < 90, "\(shirt)")
             XCTAssertGreaterThan(look.share(CGRect(x: 18, y: 120, width: 110, height: 70), \.isWhite), 0.15)
             XCTAssertGreaterThan(app.buttons["Copy a pose from my photo"].frame.width, 110, "A picture and words")
             // Only a pose of the plan has a lock under its heart.
@@ -384,7 +384,7 @@ extension ExperienceTests {
         let app = start(["-screen", "list"]), high = app.frame.height
         XCTAssertTrue(app.buttons["Sitting"].waitForExistence(timeout: 8))
         app.buttons["Sitting"].tap()
-        let card = app.scroll(to: "Elbows on knees, locked")
+        let card = app.scroll(to: "Side on a bench, locked")
         // To the bottom edge first.
         let from = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
         from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: high * 0.9 - card.frame.midY)), withVelocity: .slow, thenHoldForDuration: 0.4)
@@ -393,7 +393,7 @@ extension ExperienceTests {
         let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Subscribe'")).firstMatch
         XCTAssertTrue(buy.waitForExistence(timeout: 10))
         buy.tap()
-        let open = app.buttons["Elbows on knees"].firstMatch
+        let open = app.buttons["Side on a bench"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 15))
         sleep(2)
         XCTAssertLessThan(open.frame.midY, high * 0.7)
@@ -467,8 +467,8 @@ extension ExperienceTests {
         let app = start(["-screen", "settings"])
         XCTAssertTrue(app.buttons["Blue"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["Orange"].isSelected)
-        let drawn = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open every pose'")).firstMatch.pixel(286, 97)
-        if app.frame.width > 390 { XCTAssertTrue(drawn.r > 200 && drawn.b < 90, "Somebody stands in the banner: \(drawn)") }
+        let drawn = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open every pose'")).firstMatch.pixel(286, 112)
+        if app.frame.width > 390 { XCTAssertTrue(drawn.r > 180 && drawn.g < 110 && drawn.b < 90, "Somebody stands in the banner: \(drawn)") }
         XCTAssertTrue(app.buttons["Orange"].pixel(2.5, 22).isNavy)
         app.buttons["Blue"].tap()
         XCTAssertTrue(app.buttons["Blue"].isSelected)

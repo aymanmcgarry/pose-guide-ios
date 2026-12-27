@@ -500,6 +500,8 @@ import XCTest
         XCTAssertEqual(model.timerWords.shown, "Timer"); XCTAssertEqual(model.timerWords.read, "Timer, off")
         model.timer = 3
         XCTAssertEqual(model.timerWords.shown, "3 s"); XCTAssertEqual(model.timerWords.read, "Timer, 3 seconds")
+        model.timer = 1
+        XCTAssertEqual(model.timerWords.shown, "1 s")
         XCTAssertEqual([0, 3, 10].map(model.timerChoice), ["No timer", "3 seconds", "10 seconds"])
         XCTAssertEqual([camera.flashIcon, camera.flashWords, camera.switchWords], ["bolt.slash", "Flash, off", "Use the front camera"])
         camera.toggleFlash()

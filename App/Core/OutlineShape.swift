@@ -22,7 +22,7 @@ extension OutlineMaker {
     static func trace(_ tracer: ContourTracer, size: CGSize) throws -> Path {
         let loops = tracer.loops()
         let whole = CGFloat(tracer.width * tracer.height)
-        guard let largest = loops.first, largest.area > whole * 0.015 else { throw OutlineError.nobody }
+        guard let largest = loops.first, largest.area > whole * 0.015, isBody(largest) else { throw OutlineError.nobody }
         let scale = CGAffineTransform(scaleX: size.width / CGFloat(tracer.width), y: size.height / CGFloat(tracer.height))
             .translatedBy(x: 0.5, y: 0.5)
         var path = Path()
@@ -31,6 +31,15 @@ extension OutlineMaker {
             path.addPath(smooth(ContourTracer.calm(loop.points, step: 4)).applying(scale))
         }
         return path
+    }
+
+    /// In a photo of flowers or a room Apple's person finder can mark a thin strip along the edge. No body is that thin:
+    /// of our 160 poses an arabesque fills the least of the box around it, 16 percent.
+    static func isBody(_ loop: ContourTracer.Loop) -> Bool {
+        let x = loop.points.map(\.x), y = loop.points.map(\.y)
+        guard let left = x.min(), let right = x.max(), let top = y.min(), let bottom = y.max() else { return false }
+        let w = right - left, h = bottom - top
+        return loop.area > w * h * 0.1 && min(w, h) > max(w, h) * 0.1
     }
 
     /// A closed curve through every point.

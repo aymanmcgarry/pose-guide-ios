@@ -326,6 +326,21 @@ import XCTest
         for (a, b) in zip(ends, line.dropFirst() + [line[0]]) { XCTAssertEqual(a.x, b.x, accuracy: 1e-6); XCTAssertEqual(a.y, b.y, accuracy: 1e-6) }
     }
 
+    /// Apple's person finder marked the edge of a photo of flowers, and the app called it an outline (seen in a picture, December 27).
+    func testAStripAlongTheEdgeIsNobody() async throws {
+        let trace = { (w: [CGRect]) in try OutlineMaker.trace(self.picture(200, 200, white: w), size: CGSize(width: 200, height: 200)) }
+        let corner = { (thick: CGFloat) in [CGRect(x: 0, y: 200 - thick, width: 200, height: thick), CGRect(x: 200 - thick, y: 0, width: thick, height: 200)] }
+        XCTAssertThrowsError(try trace(corner(6))) { XCTAssertEqual($0 as? OutlineError, .nobody) }
+        XCTAssertThrowsError(try trace(corner(9)))
+        XCTAssertNoThrow(try trace(corner(12)), "An arm and a leg stretched out")
+        XCTAssertThrowsError(try trace([CGRect(x: 0, y: 182, width: 200, height: 18)]), "Along the bottom")
+        XCTAssertThrowsError(try trace([CGRect(x: 90, y: 0, width: 18, height: 200)]), "Or up the side")
+        XCTAssertNoThrow(try trace([CGRect(x: 0, y: 170, width: 200, height: 23)]), "Somebody lying down")
+        XCTAssertNoThrow(try trace([CGRect(x: 90, y: 0, width: 23, height: 200)]))
+        XCTAssertNoThrow(try trace([CGRect(x: 168, y: 0, width: 32, height: 200)]), "Somebody at the edge")
+        XCTAssertFalse(OutlineMaker.isBody(.init(points: [], area: 5)))
+    }
+
     /// Any picture: the line goes once through every place where two neighbors lie on different sides of half gray, one cell at a time.
     func testEveryCrossingOnce() async {
         var seed: UInt64 = 7
