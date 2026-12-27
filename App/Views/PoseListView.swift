@@ -137,29 +137,16 @@ struct PoseListView: View {
         .accessibilityAddTraits(tab == value ? .isSelected : [])
     }
 
-    // One wide card, then two rows of two, over and over.
-    struct Item { let pose: Pose; let index: Int }
-    private var rows: [[Item]] {
+    private var rows: [[PoseCard]] {
         switch tab {
-        case .all: rows(of: model.poses)
-        case .hearts: rows(of: model.heartPoses)
-        case .new: model.catalog.sets.reversed().flatMap { rows(of: $0.poses) }
-        case .group(let group): rows(of: model.poses.filter { $0.group == group })
+        case .all: PoseCard.rows(of: model.poses)
+        case .hearts: PoseCard.rows(of: model.heartPoses)
+        case .new: model.catalog.sets.reversed().flatMap { PoseCard.rows(of: $0.poses) }
+        case .group(let group): PoseCard.rows(of: model.poses.filter { $0.group == group })
         }
     }
 
-    private func rows(of poses: [Pose]) -> [[Item]] {
-        let items = poses.enumerated().map { Item(pose: $1, index: $0) }
-        var out: [[Item]] = [], i = 0
-        while i < items.count {
-            let take = i % 5 == 0 ? 1 : 2
-            out.append(Array(items[i..<min(i + take, items.count)]))
-            i += take
-        }
-        return out
-    }
-
-    @ViewBuilder private func rowView(_ row: [Item]) -> some View {
+    @ViewBuilder private func rowView(_ row: [PoseCard]) -> some View {
         if row.count == 1, let item = row.first {
             card(item, wide: true)
         } else {
@@ -167,7 +154,7 @@ struct PoseListView: View {
         }
     }
 
-    private func card(_ item: Item, wide: Bool) -> some View {
+    private func card(_ item: PoseCard, wide: Bool) -> some View {
         let look = Outfit.at(item.index), open = model.access.canUse(item.pose), standing = item.pose.h > 1000
         let left = item.index % 2 == 1
         return Button { choose(item.pose) } label: {
@@ -226,7 +213,7 @@ struct PoseListView: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.navy)
-            ForEach(rows(of: added.poses), id: \.first!.pose.id) { row in rowView(row) }
+            ForEach(PoseCard.rows(of: added.poses), id: \.first!.pose.id) { row in rowView(row) }
         }
     }
 
@@ -264,10 +251,7 @@ struct PoseListView: View {
     }
 
     private func choose(_ pose: Pose) {
-        if model.access.canUse(pose) {
-            model.select(pose)
-            dismiss()
-        } else {
+        if model.choose(pose) { dismiss() } else {
             tapped = pose
             paywall = true
         }

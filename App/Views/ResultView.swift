@@ -19,18 +19,13 @@ struct ResultView: View {
                 .padding(.top, 14)
                 .accessibilityLabel("Your photo")
             VStack(alignment: .leading, spacing: 10) {
-                Headline(nobody ? "Photo saved" : shot.saved ? "Nothing to fix" : shot.outcome == .asking ? "Ready to save" : "Not saved yet", 48)
-                if shot.saved {
-                    Text(nobody ? "No person was found in this photo, so there is no outline to swap." : "Saved to Photos. No watermark.").font(.plain(17)).foregroundStyle(Color(hex: 0xD6EFE5))
-                } else if shot.outcome == .asking {
-                    Text("Your iPhone asks next if the app may add photos. It cannot see your other photos.").font(.plain(17))
-                } else if shot.outcome == .failed {
-                    Text("The photo could not be saved. Check that your iPhone has free space.").font(.plain(17))
+                Headline(shot.headline(nobody: nobody), 48)
+                Text(shot.message(nobody: nobody).local).font(.plain(17)).foregroundStyle(shot.saved ? Color(hex: 0xD6EFE5) : .white)
+                if shot.outcome == .failed {
                     Button { Task { await model.save(shot) } } label: {
                         Text("Try again").underline().frame(minHeight: 44).contentShape(Rectangle())
                     }.font(.strong(17))
-                } else {
-                    Text("Adding to Photos is turned off. You can still share this photo.").font(.plain(17))
+                } else if shot.outcome == .refused {
                     Button {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     } label: { Text("Turn it on in Settings").underline().frame(minHeight: 44).contentShape(Rectangle()) }
@@ -63,8 +58,11 @@ struct ResultView: View {
                     }
                     HStack(spacing: 10) {
                         Button("Again") {
-                            // A photo that is not in Photos is never thrown away without asking.
-                            if !shot.saved { leaving = true } else if model.shouldShowPrice(after: shot) { paywall = true } else { close() }
+                            switch model.again(after: shot) {
+                            case .warn: leaving = true
+                            case .price: paywall = true
+                            case .close: close()
+                            }
                         }.buttonStyle(BlockButton(fill: .white, ink: .navy))
                         share.buttonStyle(BlockButton(fill: .navy, ink: .white)).frame(width: 136)
                     }.padding(.top, shot.canSwap && !nobody ? 0 : 8)

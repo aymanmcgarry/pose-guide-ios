@@ -55,11 +55,7 @@ struct CameraScreen: View {
         .fullScreenCover(item: $model.shot) { ResultView(shot: $0) }
     }
 
-    private var hint: String? {
-        if tipsOpen { return nil }
-        if model.swapHint { return String(localized: "Hand over the phone, then stand in the outline") }
-        return model.hintDone || hintOver ? nil : String(localized: "Drag or pinch the outline")
-    }
+    private var hint: String? { model.hint(tipsOpen: tipsOpen, over: hintOver)?.local }
 
     private var viewfinder: some View {
         GeometryReader { geo in

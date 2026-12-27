@@ -110,14 +110,7 @@ struct PaywallView: View {
         busy = true
         note = nil
         Task {
-            switch await model.store.buy() {
-            case .bought, .cancelled: break
-            case .waiting: note = "Waiting for approval. The poses open as soon as it is approved."
-            case .failed:
-                note = model.store.product == nil
-                    ? "The App Store could not be reached. Check your connection and try again."
-                    : "The purchase did not finish. If Apple shows a charge, tap Restore."
-            }
+            note = model.store.note(after: await model.store.buy())
             busy = false
         }
     }

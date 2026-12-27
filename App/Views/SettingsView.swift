@@ -28,7 +28,7 @@ struct SettingsView: View {
                         banner(.burgundy, .white, "Open every pose", model.store.product.map { String(localized: "\($0.displayPrice) a month") } ?? "A monthly plan")
                     }.buttonStyle(.plain)
                 }
-                if !model.store.paid, model.store.plan == .paymentProblem {
+                if model.store.closedByPayment {
                     Text("Your last payment did not go through, so the paid poses are closed. You can fix it under Manage subscription.")
                         .font(.strong(16)).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
                 }
@@ -59,7 +59,7 @@ struct SettingsView: View {
                     } label: { row("Hearts") { Text(model.heartPoses.count.formatted()).font(.strong(18)) } }.buttonStyle(.plain)
                         .accessibilityLabel("Hearts, \(model.heartPoses.count)")
                 }
-                if model.store.paid || model.store.plan != .none {
+                if model.store.canManage {
                     Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
                 }
                 Button { restore() } label: { row("Restore purchase") { Image(systemName: "arrow.clockwise") } }.buttonStyle(.plain)
@@ -127,13 +127,7 @@ struct SettingsView: View {
     }()
 
     private var planLine: String {
-        let day = { (date: Date) in date.formatted(Self.dates.month(.wide).day()) }
-        return switch model.store.plan {
-        case .renews(let date): String(localized: "Renews \(day(date))")
-        case .ends(let date): String(localized: "Cancelled. Open until \(day(date))")
-        case .paymentProblem: "The last payment failed. Check it under Manage subscription."
-        case .none, .ended: "Thank you"
-        }
+        model.store.planLine { $0.formatted(Self.dates.month(.wide).day()) }
     }
 
     private func restore() {
