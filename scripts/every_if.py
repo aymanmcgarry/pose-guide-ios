@@ -5,6 +5,7 @@ every_if.py apply                       puts a switch at each of them. Only for 
 every_if.py drop <build.txt>            takes the switches out of lines that did not build. Prints how many
 every_if.py plan <reached> <test.txt>   for each switch: its name and the tests that pass by it, the quickest first
 
+who_looks.txt says which test to ask first, screens_no_difference.txt what changes nothing, with the reason.
 Nothing is chosen by hand: every `if`, every choice between two texts and every action in App/Views and PoseStencilApp.swift is used.
 One build then holds every mistake, and BROKEN=<name> turns one of them on. See `check.sh screens`. The rules themselves are in every_line.py.
 """
@@ -140,9 +141,13 @@ elif args[0] == 'plan':
     log = open(args[2], errors='replace').read()
     took = {n: float(s) for n, s in re.findall(r"Test Case '-\[([^\]]+)\]' passed \(([\d.]+) seconds\)", log)}
     limit = float(os.environ.get('SECONDS_EACH', '240'))
+    rows = lambda f: dict(re.split(r' \| | ', l.strip(), maxsplit=1) for l in open(os.path.join(HERE, f)) if l.strip() and l[0] != '#')
+    first, fine = rows('who_looks.txt'), rows('screens_no_difference.txt')
+    for name in [n for n in [*first, *fine] if n not in {t['name'] for t in todo}]: print('no longer in the app:', name, file=sys.stderr)
     for t in todo:
+        if t['name'] in fine: continue
         tests, spent = [], 0
-        for name in sorted((n for n in took if os.path.exists(f'{args[1]}/{n.split()[1]}/{t["name"]}')), key=took.get):
+        for name in sorted((n for n in took if os.path.exists(f'{args[1]}/{n.split()[1]}/{t["name"]}')), key=lambda n: (n.split()[1] != first.get(t['name']), took[n])):
             if tests and spent + took[name] > limit: break
             tests.append(name.replace('.', '/').replace(' ', '/')); spent += took[name]
         print(t['name'], *tests)

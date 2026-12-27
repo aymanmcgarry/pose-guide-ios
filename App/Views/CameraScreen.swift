@@ -120,7 +120,7 @@ struct CameraScreen: View {
             }
             Spacer()
             if !tipsOpen {
-                IconButton(icon: model.camera.flash ? "bolt.fill" : "bolt.slash", label: model.camera.flash ? "Flash, on" : "Flash, off", fill: .white) {
+                IconButton(icon: model.camera.flashIcon, label: model.camera.flashWords, fill: .white) {
                     model.camera.toggleFlash()
                 }
             }
@@ -174,10 +174,10 @@ struct CameraScreen: View {
                     Spacer(minLength: 4)
                     Button { withAnimation(.easeOut(duration: 0.15)) { choosingTimer = true } } label: {
                         // A chosen time takes the place of the word.
-                        tool("timer", model.timer > 0 ? "\(model.timer) s" : "Timer")
+                        tool("timer", model.timerWords.shown)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(model.timer > 0 ? "Timer, \(model.timer) seconds" : "Timer, off")
+                    .accessibilityLabel(model.timerWords.read.local)
                     Button { model.placement.flipped.toggle() } label: {
                         tool("arrow.left.and.right.righttriangle.left.righttriangle.right", "Mirror")
                     }
@@ -188,8 +188,8 @@ struct CameraScreen: View {
                         tool("arrow.triangle.2.circlepath.camera", "Switch")
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(model.camera.front ? "Use the back camera" : "Use the front camera")
-                    .accessibilityInputLabels([Text("Switch"), Text(model.camera.front ? "Use the back camera" : "Use the front camera")])
+                    .accessibilityLabel(model.camera.switchWords.local)
+                    .accessibilityInputLabels([Text("Switch"), Text(model.camera.switchWords.local)])
                 }
             }
             .frame(height: 44)
@@ -208,10 +208,10 @@ struct CameraScreen: View {
     }
 
     /// A small picture with its name under it, because the pictures alone are easy to mix up.
-    private func tool(_ icon: String, _ word: LocalizedStringKey) -> some View {
+    private func tool(_ icon: String, _ word: String) -> some View {
         VStack(spacing: 3) {
             Image(systemName: icon).font(.system(size: 20, weight: .semibold)).frame(height: 24)
-            Text(word).font(.strong(12)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(word.local).font(.strong(12)).lineLimit(1).minimumScaleFactor(0.8)
         }.frame(width: 56).frame(minHeight: 44).contentShape(Rectangle())
     }
 
@@ -222,7 +222,7 @@ struct CameraScreen: View {
                     model.timer = seconds
                     withAnimation(.easeOut(duration: 0.15)) { choosingTimer = false }
                 } label: {
-                    Text(seconds == 0 ? "No timer" : "\(seconds) seconds")
+                    Text(model.timerChoice(seconds).local)
                         .font(.strong(16))
                         .foregroundStyle(model.timer == seconds ? Color.white : Color.navy)
                         .frame(maxWidth: .infinity, minHeight: 44)

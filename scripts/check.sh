@@ -150,7 +150,7 @@ screens)
     while kill -0 $RUN 2>/dev/null; do sleep 1; grep -qE "Test Case .* failed|Restarting after" "$LOG" && { kill -INT $RUN 2>/dev/null; break; }; done
     wait $RUN 2>/dev/null
     if grep -qE "Test Case .* failed|Restarting after" "$LOG"; then
-      echo "noticed: $name | $(grep -m1 -oE "\.test[A-Za-z0-9]+|[A-Za-z]+Tests test[A-Za-z0-9]+" "$LOG" | tail -1) | $(grep -m1 "error:" "$LOG" | sed 's/.*error: //' | cut -c1-160)"
+      echo "noticed: $name | $(grep -m1 "error:\|failed" "$LOG" | sed 's/.*PoseStencilUITests\.//' | cut -c1-200)"
     elif grep -qE "Test Case .* passed" "$LOG"; then echo "NOT NOTICED: $name by $(echo "$list" | wc -w | xargs) tests"
     else echo "NO RESULT: $name"; cp "$LOG" "$OUT/no-result-$RANDOM.txt"; fi | tee -a "$OUT/summary.txt"
   done < "$OUT/todo.txt"

@@ -54,6 +54,43 @@ struct Pixel: CustomStringConvertible {
     var description: String { "\(r) \(g) \(b)" }
 }
 
+/// One look at an element, for counting colors in it.
+struct Look {
+    let width: Int, height: Int, scale: CGFloat
+    private var bytes: [UInt8]
+
+    @MainActor init(_ element: XCUIElement) {
+        let image = element.screenshot().image, cg = image.cgImage!
+        width = cg.width; height = cg.height; scale = CGFloat(cg.width) / image.size.width
+        bytes = [UInt8](repeating: 0, count: width * height * 4)
+        CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+    }
+
+    /// How much of a place in the element has this kind of color, from 0 to 1.
+    func share(_ place: CGRect, _ fits: (Pixel) -> Bool) -> Double {
+        var hits = 0, all = 0
+        for y in stride(from: Int(place.minY * scale), to: min(Int(place.maxY * scale), height), by: 2) {
+            for x in stride(from: Int(place.minX * scale), to: min(Int(place.maxX * scale), width), by: 2) {
+                let i = (y * width + x) * 4
+                all += 1
+                if fits(Pixel(r: Int(bytes[i]), g: Int(bytes[i + 1]), b: Int(bytes[i + 2]))) { hits += 1 }
+            }
+        }
+        return all == 0 ? 0 : Double(hits) / Double(all)
+    }
+
+    /// One color and nothing drawn on it.
+    func isPlain(_ place: CGRect) -> Bool {
+        var first: Pixel?
+        return share(place) { p in
+            let q = first ?? p
+            first = q
+            return abs(p.r - q.r) + abs(p.g - q.g) + abs(p.b - q.b) < 24
+        } > 0.99
+    }
+}
+
 extension XCUIElement {
     /// The color at a place in the element, in points. Below zero counts from the right or the bottom.
     @MainActor func pixel(_ x: CGFloat, _ y: CGFloat) -> Pixel {

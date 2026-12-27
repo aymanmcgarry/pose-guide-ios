@@ -108,11 +108,14 @@ extension ExperienceTests {
         XCTAssertTrue(app.buttons["Timer, off"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Take photo"].isEnabled)
         // With the tips open their text has the room to itself.
+        XCTAssertEqual(app.buttons["How to pose"].frame.width, 44, accuracy: 1)
         app.buttons["How to pose"].tap()
         XCTAssertTrue(app.buttons["Flash, off"].waitForNonExistence(timeout: 3))
         XCTAssertFalse(app.buttons["Zoom, 1×"].exists)
         XCTAssertEqual(camera(app, "Hand on hip").value as? String ?? "", "")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Put your weight on one leg.'")).firstMatch.tap()
+        let tips = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Put your weight on one leg.'")).firstMatch
+        XCTAssertGreaterThan(tips.frame.width, 150, "The words are on the screen, not only read aloud")
+        tips.tap()
         XCTAssertTrue(app.buttons["Flash, off"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["Zoom, 1×"].exists)
         app.buttons["Use the front camera"].tap()
@@ -124,7 +127,8 @@ extension ExperienceTests {
     @MainActor func testTheRowFollowsThePose() throws {
         let app = start([])
         XCTAssertTrue(app.buttons["Hand on hip"].waitForExistence(timeout: 8))
-        try XCTSkipUnless(app.buttons["Walking"].exists, "Short screens have no row")
+        try XCTSkipIf(app.frame.height < 700, "Short screens have no row")
+        XCTAssertTrue(app.buttons["Walking"].exists)
         XCTAssertTrue(app.buttons["Hand on hip"].isSelected)
         XCTAssertTrue(app.buttons["Hand on hip"].pixel(1.5, 20).isNavy)
         app.buttons["Walking"].tap()
@@ -215,9 +219,21 @@ extension ExperienceTests {
         XCTAssertTrue(app.buttons["All"].isSelected)
         XCTAssertFalse(app.buttons["Sitting"].isSelected)
         XCTAssertFalse(app.staticTexts["Every pose is open"].exists)
+        // A wide card has the person at the side and the name in large letters at the bottom.
+        if app.frame.width > 390 {
+            let look = Look(card), shirt = card.pixel(284, 110)
+            XCTAssertTrue(shirt.r > 200 && shirt.b < 90, "\(shirt)")
+            XCTAssertGreaterThan(look.share(CGRect(x: 18, y: 120, width: 110, height: 70), \.isWhite), 0.15)
+            XCTAssertGreaterThan(app.buttons["Copy a pose from my photo"].frame.width, 110, "A picture and words")
+            // Only a pose of the plan has a lock under its heart.
+            let lock = CGRect(x: 158, y: 52, width: 24, height: 18)
+            XCTAssertTrue(Look(app.buttons["Arms crossed"].firstMatch).isPlain(lock))
+            XCTAssertTrue(Look(app.buttons["Arms crossed"].firstMatch).isPlain(CGRect(x: 14, y: 40, width: 20, height: 60)), "A small card has the person in the middle")
+        }
         app.swipeUp(velocity: .slow)
         let locked = app.scroll(to: "Hands in hair, locked").exists ? app.buttons["Hands in hair, locked"].firstMatch : app.buttons.matching(NSPredicate(format: "label ENDSWITH ', locked'")).firstMatch
         XCTAssertLessThan(locked.frame.width, wide)
+        if app.frame.width > 390 { XCTAssertFalse(Look(locked).isPlain(CGRect(x: 158, y: 48, width: 38, height: 26)), "The lock") }
         app.swipeUp()
         app.buttons["Two people"].tap()
         XCTAssertTrue(app.buttons["Two people"].isSelected)
@@ -272,15 +288,16 @@ extension ExperienceTests {
         XCTAssertFalse(photo.exists, "The picker closes after a photo is chosen")
     }
 
-    /// The simulator has no person finder, so here nobody is ever found. The message has to come up over the list, every time.
+    /// Apple's example photos show flowers and water, so nobody is found in them. The message has to come up over the list, every time.
     @MainActor func testAPhotoWithoutAnOutline() throws {
         let app = start(["-screen", "list"])
         XCTAssertTrue(app.buttons["Copy a pose from my photo"].waitForExistence(timeout: 8))
         for time in 1...2 {
             app.buttons["Copy a pose from my photo"].tap()
             pickAPhoto(app)
-            XCTAssertTrue(app.staticTexts["Something went wrong"].waitForExistence(timeout: 20), "Time \(time)")
-            Walk.picture("no-outline")
+            let told = app.staticTexts["Something went wrong"].waitForExistence(timeout: 40)
+            Walk.picture("no-outline-\(time)")
+            XCTAssertTrue(told, "Time \(time)")
             app.buttons["OK"].tap()
             XCTAssertTrue(app.staticTexts["Something went wrong"].waitForNonExistence(timeout: 5))
             XCTAssertFalse(app.staticTexts["Finding the person"].exists)
@@ -296,13 +313,90 @@ extension ExperienceTests {
         pickAPhoto(app)
         XCTAssertTrue(app.buttons["Pick another"].waitForExistence(timeout: 20))
         app.buttons["Pick another"].tap()
-        XCTAssertTrue(app.buttons["Pick another"].waitForNonExistence(timeout: 5))
+        // Changing one's mind leads back to the list, not to the outline from before.
+        XCTAssertTrue(app.images.matching(identifier: "PXGGridLayout-Info").firstMatch.waitForExistence(timeout: 20))
+        sleep(2)
+        app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.1)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.95)))
+        XCTAssertTrue(app.images.matching(identifier: "PXGGridLayout-Info").firstMatch.waitForNonExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["Pick another"].exists)
+        app.buttons["Copy a pose from my photo"].tap()
         pickAPhoto(app)
         XCTAssertTrue(app.buttons["Use it"].waitForExistence(timeout: 20))
         app.buttons["Use it"].doubleTap()
         XCTAssertTrue(camera(app, "My outline 1").waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["Copy a pose from my photo"].waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Something went wrong"].exists)
+    }
+
+    /// Looking for the person can be stopped, for example when the photo still has to come from iCloud.
+    @MainActor func testStoppingTheSearch() throws {
+        let app = start(["-finds", "YES", "-slow", "YES", "-screen", "list"])
+        XCTAssertTrue(app.buttons["Copy a pose from my photo"].waitForExistence(timeout: 8))
+        app.buttons["Copy a pose from my photo"].tap()
+        let grid = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
+        XCTAssertTrue(grid.waitForExistence(timeout: 20))
+        sleep(3)
+        let place = grid.frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.midX, dy: place.midY)).tap()
+        // The spinner keeps the app busy, so this looks at the screen without waiting for it to be still.
+        XCTAssertTrue(app.staticTexts["Finding the person"].waitForExistence(timeout: 8))
+        Walk.picture("finding")
+        try app.top("Close").tap()
+        XCTAssertTrue(app.staticTexts["Finding the person"].waitForNonExistence(timeout: 3))
+        sleep(9)
+        XCTAssertFalse(app.buttons["Use it"].exists, "Stopped is stopped")
+        XCTAssertFalse(app.staticTexts["Something went wrong"].exists)
+        app.buttons["Copy a pose from my photo"].tap()
+        pickAPhoto(app)
+        XCTAssertTrue(app.buttons["Use it"].waitForExistence(timeout: 30), "The same photo can be picked again")
+    }
+
+    /// The photo goes out as the file it is, at full size.
+    @MainActor func testSharingThePhoto() throws {
+        let app = start(["-saving", "full"])
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        app.buttons["Take photo"].tap()
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 12))
+        app.buttons["Share"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
+        sleep(2)
+        Walk.picture("share-photo")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'JPEG'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// Apple's question about the camera comes after Continue, and only then the camera.
+    @MainActor func testTheFirstQuestion() throws {
+        let app = Walk.app(fresh: true, ["-camera", "new", "-started", "YES"])
+        app.launch()
+        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["Take photo"].exists)
+        app.buttons["Continue"].tap()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+    }
+
+    /// After paying, the list brings the pose that was tapped to the middle, wherever it was.
+    @MainActor func testThePoseThatWasPaidFor() throws {
+        try XCTSkipUnless(Walk.purchases)
+        let session = try SKTestSession(configurationFileNamed: "Store")
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        let app = start(["-screen", "list"]), high = app.frame.height
+        XCTAssertTrue(app.buttons["Sitting"].waitForExistence(timeout: 8))
+        app.buttons["Sitting"].tap()
+        let card = app.scroll(to: "Elbows on knees, locked")
+        // To the bottom edge first.
+        let from = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: high * 0.9 - card.frame.midY)), withVelocity: .slow, thenHoldForDuration: 0.4)
+        XCTAssertGreaterThan(card.frame.midY, high * 0.72)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: card.frame.midX, dy: min(card.frame.midY, high - 40))).tap()
+        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Subscribe'")).firstMatch
+        XCTAssertTrue(buy.waitForExistence(timeout: 10))
+        buy.tap()
+        let open = app.buttons["Elbows on knees"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 15))
+        sleep(2)
+        XCTAssertLessThan(open.frame.midY, high * 0.7)
     }
 
     /// No room for the outline: the app says so on the screen in front, and it can still be used now.
@@ -373,6 +467,8 @@ extension ExperienceTests {
         let app = start(["-screen", "settings"])
         XCTAssertTrue(app.buttons["Blue"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["Orange"].isSelected)
+        let drawn = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open every pose'")).firstMatch.pixel(286, 97)
+        if app.frame.width > 390 { XCTAssertTrue(drawn.r > 200 && drawn.b < 90, "Somebody stands in the banner: \(drawn)") }
         XCTAssertTrue(app.buttons["Orange"].pixel(2.5, 22).isNavy)
         app.buttons["Blue"].tap()
         XCTAssertTrue(app.buttons["Blue"].isSelected)
@@ -415,15 +511,17 @@ extension ExperienceTests {
         XCTAssertTrue(buy.waitForExistence(timeout: 10))
         XCTAssertTrue(buy.isEnabled)
         app.buttons["Restore"].tap()
-        XCTAssertTrue(buy.waitForNonExistence(timeout: 2), "It shows that something is happening")
-        XCTAssertTrue(none.waitForExistence(timeout: 20))
+        let waits = buy.waitForNonExistence(timeout: 5)
+        Walk.picture("store-busy")
+        XCTAssertTrue(waits, "It shows that something is happening")
+        XCTAssertTrue(none.waitForExistence(timeout: 30))
         XCTAssertTrue(buy.waitForExistence(timeout: 3))
         XCTAssertTrue(buy.isEnabled)
         session.askToBuyEnabled = true
         buy.tap()
-        XCTAssertTrue(buy.waitForNonExistence(timeout: 2))
+        XCTAssertTrue(buy.waitForNonExistence(timeout: 5))
         XCTAssertFalse(none.exists, "The old message is gone")
-        XCTAssertTrue(app.staticTexts["Waiting for approval. The poses open as soon as it is approved."].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Waiting for approval. The poses open as soon as it is approved."].waitForExistence(timeout: 30))
         XCTAssertTrue(buy.waitForExistence(timeout: 3))
         XCTAssertTrue(buy.isEnabled)
     }

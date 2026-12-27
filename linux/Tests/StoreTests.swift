@@ -209,6 +209,16 @@ import XCTest
 
     // MARK: The price
 
+    func testWordsWhileThereIsNoPrice() async {
+        let store = shop()
+        XCTAssertEqual([store.noPrice, store.buyIcon], ["The price did not load", "arrow.clockwise"])
+        let load = Task { await store.loadProduct() }
+        await until { store.loading }
+        XCTAssertEqual(store.noPrice, "Getting the price")
+        await load.value
+        XCTAssertEqual(store.buyIcon, "arrow.forward")
+    }
+
     func testLoadingThePrice() async {
         let store = shop()
         Shop.open = false

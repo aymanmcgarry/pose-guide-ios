@@ -1,0 +1,2 @@
+# Changes in the screens that no test can notice, looked at one by one. every_if.py skips them.
+CameraScreen:model-placement-setScale-model-placement-scale-dir:skip | VoiceOver's up and down swipes on the camera. No test can make them. What setScale does is tested in FileTests, and this line has to be tried by hand on an iPhone.

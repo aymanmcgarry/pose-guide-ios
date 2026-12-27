@@ -495,6 +495,18 @@ import XCTest
         XCTAssertNil(model.hint(tipsOpen: false, over: false))
     }
 
+    func testWordsOnTheCameraButtons() async {
+        let model = Phone().open(), camera = model.camera
+        XCTAssertEqual(model.timerWords.shown, "Timer"); XCTAssertEqual(model.timerWords.read, "Timer, off")
+        model.timer = 3
+        XCTAssertEqual(model.timerWords.shown, "3 s"); XCTAssertEqual(model.timerWords.read, "Timer, 3 seconds")
+        XCTAssertEqual([0, 3, 10].map(model.timerChoice), ["No timer", "3 seconds", "10 seconds"])
+        XCTAssertEqual([camera.flashIcon, camera.flashWords, camera.switchWords], ["bolt.slash", "Flash, off", "Use the front camera"])
+        camera.toggleFlash()
+        await camera.swap()
+        XCTAssertEqual([camera.flashIcon, camera.flashWords, camera.switchWords], ["bolt.fill", "Flash, on", "Use the back camera"])
+    }
+
     func testLineColors() async {
         XCTAssertEqual(LineColor.allCases.map(\.color), [.vermilion, .gold, .cobalt, .white])
         XCTAssertEqual(LineColor.allCases.map(\.edge), [.white, .navy, .white, .navy])

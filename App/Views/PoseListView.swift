@@ -12,7 +12,8 @@ struct PoseListView: View {
     @State private var justPaid: Bool
     @State private var picking = false
     @State private var picked: PhotosPickerItem?
-    @State private var making = false
+    /// Looking for the person in the photo. A photo that still has to come from iCloud can take long, so it can be stopped.
+    @State private var making: Task<Void, Never>?
     @State private var made: MadeOutline?
     @State private var problem: String?
 
@@ -49,7 +50,7 @@ struct PoseListView: View {
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .steadyText()
-        .overlay { if making { working } }
+        .overlay { if making != nil { working } }
         .onChange(of: model.hearts) { if tab == .hearts, model.heartPoses.isEmpty { tab = .all } }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .onChange(of: picked) { _, item in if let item { make(item) } }
@@ -249,7 +250,11 @@ struct PoseListView: View {
         VStack(spacing: 16) {
             ProgressView().controlSize(.large).tint(.white)
             Text("Finding the person").font(.strong(18))
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.navy.opacity(0.92).ignoresSafeArea())
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.navy.opacity(0.92).ignoresSafeArea())
+        .overlay(alignment: .topTrailing) {
+            IconButton(icon: "xmark", label: "Close", fill: .navyLight, ink: .white) { stopMaking() }.padding(.horizontal, 20).padding(.top, 8)
+        }
     }
 
     private func choose(_ pose: Pose) {
@@ -272,16 +277,27 @@ struct PoseListView: View {
     }
 
     private func make(_ item: PhotosPickerItem) {
-        making = true
-        Task {
-            defer { making = false; picked = nil }
+        making = Task {
             do {
+                #if DEBUG
+                await TestSetup.wait()
+                #endif
                 guard let data = try await item.loadTransferable(type: Data.self) else { throw OutlineError.unreadable }
-                made = MadeOutline(result: try await OutlineMaker.make(from: data))
+                let result = try await OutlineMaker.make(from: data)
+                if Task.isCancelled { return }
+                made = MadeOutline(result: result)
             } catch {
+                if Task.isCancelled { return }
                 problem = (error as? OutlineError)?.errorDescription ?? OutlineError.unreadable.errorDescription
             }
+            stopMaking()
         }
+    }
+
+    private func stopMaking() {
+        making?.cancel()
+        making = nil
+        picked = nil
     }
 }
 

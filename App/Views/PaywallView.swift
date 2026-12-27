@@ -45,7 +45,7 @@ struct PaywallView: View {
                     Text(model.store.product.map { String(localized: "Subscribe for \($0.displayPrice) a month") } ?? "Try again".local)
                         .multilineTextAlignment(.leading)
                     Spacer()
-                    Image(systemName: model.store.product == nil ? "arrow.clockwise" : "arrow.forward")
+                    Image(systemName: model.store.buyIcon)
                 }
             }
             .buttonStyle(BlockButton(fill: .gold, ink: .navy)).disabled(busy)
@@ -70,7 +70,7 @@ struct PaywallView: View {
                 }
                 Text("Renews every month until you cancel.").font(.plain(15))
             } else {
-                Text(model.store.loading ? "Getting the price" : "The price did not load").font(.strong(20))
+                Text(model.store.noPrice.local).font(.strong(20))
             }
         }.accessibilityElement(children: .combine)
     }

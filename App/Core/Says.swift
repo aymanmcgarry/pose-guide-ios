@@ -47,7 +47,26 @@ extension AppModel {
     }
 }
 
+/// The words on the buttons of the camera: what is written there, and what VoiceOver reads.
+extension AppModel {
+    var timerWords: (shown: String, read: String) {
+        timer > 0 ? (String(localized: "\(timer) s"), String(localized: "Timer, \(timer) seconds")) : ("Timer", "Timer, off")
+    }
+    func timerChoice(_ seconds: Int) -> String { seconds == 0 ? "No timer" : String(localized: "\(seconds) seconds") }
+}
+
+extension Camera {
+    var flashIcon: String { flash ? "bolt.fill" : "bolt.slash" }
+    var flashWords: String { flash ? "Flash, on" : "Flash, off" }
+    var switchWords: String { front ? "Use the back camera" : "Use the front camera" }
+}
+
 extension Store {
+    /// In place of the price, while there is none.
+    var noPrice: String { loading ? "Getting the price" : "The price did not load" }
+    /// Without a price the button asks Apple again.
+    var buyIcon: String { product == nil ? "arrow.clockwise" : "arrow.forward" }
+
     /// Paid once, but Apple could not take the last payment.
     var closedByPayment: Bool { !paid && plan == .paymentProblem }
     /// Also after a plan ended or a payment failed, because Apple's own page is where to fix that.

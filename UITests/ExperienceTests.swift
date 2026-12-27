@@ -38,12 +38,17 @@ final class ExperienceTests: XCTestCase {
     }
 
     @MainActor func testDoubleTapTakesOnePhotoAndKeepsTheTimer() throws {
-        let app = Walk.app(fresh: true, ["-timer", "3"])
+        let app = Walk.app(fresh: true, ["-timer", "10"])
         app.launch()
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Take photo"].pixel(18, 38).isWhite, "A round button")
+        let view = app.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch, middle = CGRect(x: view.frame.width / 2 - 70, y: view.frame.height / 2 - 60, width: 140, height: 120)
+        let before = Look(view).share(middle, \.isWhite)
         app.buttons["Take photo"].doubleTap()
         XCTAssertTrue(app.buttons["Stop the timer"].waitForExistence(timeout: 2))
+        XCTAssertGreaterThan(Look(view).share(middle, \.isWhite), before + 0.08, "Large numbers on the picture")
+        XCTAssertFalse(app.buttons["Stop the timer"].pixel(18, 38).isWhite, "A square")
         app.buttons["Stop the timer"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 3))
         XCTAssertFalse(app.buttons["Again"].exists)
@@ -159,15 +164,17 @@ final class ExperienceTests: XCTestCase {
     }
 
     @MainActor func testSwapWithNobodyInThePhoto() throws {
-        let app = Walk.app(fresh: true, ["-started", "YES", "-nobody", "YES"])
+        let app = Walk.app(fresh: true, ["-started", "YES", "-nobody", "YES", "-slow", "YES"])
         app.resetAuthorizationStatus(for: .photos)
         app.launch()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
         app.buttons["Take photo"].tap()
         app.answerPhotoQuestion(allow: true)
         XCTAssertTrue(app.buttons["Swap places"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.buttons["Swap places"].isEnabled)
         app.buttons["Swap places"].tap()
-        XCTAssertTrue(app.staticTexts["No person was found in this photo, so there is no outline to swap."].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["Swap places"].isEnabled, "Only once")
+        XCTAssertTrue(app.staticTexts["No person was found in this photo, so there is no outline to swap."].waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["Photo saved"].exists)
         XCTAssertFalse(app.staticTexts["Nothing to fix"].exists)
         XCTAssertFalse(app.buttons["Swap places"].exists)
@@ -272,6 +279,7 @@ final class ExperienceTests: XCTestCase {
             let view = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
             XCTAssertTrue(view.waitForExistence(timeout: 8))
             XCTAssertFalse(app.buttons["Take photo"].isEnabled)
+            XCTAssertTrue(view.pixel(6, 120).isNavy, "The picture is covered")
             Walk.picture("paused-" + reason)
         }
     }
@@ -307,6 +315,9 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(third.staticTexts["My outline 2"].waitForExistence(timeout: 5))
         XCTAssertTrue(third.staticTexts["My outline 1"].exists)
         XCTAssertFalse(third.staticTexts["My outline 3"].exists, "A deleted outline must not come back")
+        try third.top("Close").tap()
+        XCTAssertTrue(third.staticTexts["My outline 2"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(third.buttons["Restore purchase"].isHittable)
     }
 
     /// The color and width of the line are chosen in Settings and are still there after closing the app.
@@ -336,8 +347,11 @@ final class ExperienceTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Heart for Walking"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["Hearts"].exists)
+        XCTAssertFalse(app.buttons["Heart for Walking"].pixel(22, 23).isNavy)
         app.buttons["Heart for Walking"].tap()
         XCTAssertTrue(app.buttons["Hearts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Heart for Walking"].pixel(22, 23).isNavy, "The heart is filled")
+        XCTAssertFalse(app.buttons["Hearts"].pixel(18, 23).isWhite)
         XCTAssertTrue(app.buttons["Heart for Walking"].isSelected)
         Walk.picture("heart-in-list")
         app.terminate()
@@ -347,6 +361,7 @@ final class ExperienceTests: XCTestCase {
         again.buttons["Hearts"].tap()
         XCTAssertTrue(again.buttons["Walking"].waitForExistence(timeout: 5))
         XCTAssertFalse(again.buttons["Hand on hip"].isHittable)
+        XCTAssertTrue(again.buttons["Hearts"].pixel(18, 23).isWhite, "The heart of the open tab is filled")
         Walk.picture("hearts")
         again.buttons["Settings"].tap()
         XCTAssertTrue(again.buttons["Hearts, 1"].waitForExistence(timeout: 5))
@@ -388,6 +403,17 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(again.buttons["Copy a pose from my photo"].waitForExistence(timeout: 5))
         XCTAssertFalse(again.buttons["My outline 2"].exists)
         Walk.picture("own-in-list")
+        // From another pose back to the own one.
+        try again.top("Hand on hip").tap()
+        XCTAssertTrue(again.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch.waitForExistence(timeout: 5))
+        again.buttons["All poses"].tap()
+        XCTAssertTrue(again.buttons["Copy a pose from my photo"].waitForExistence(timeout: 5))
+        sleep(1)
+        try again.top("My outline 1").tap()
+        XCTAssertTrue(again.descendants(matching: .any)["Camera with the outline: My outline 1"].firstMatch.waitForExistence(timeout: 5))
+        again.buttons["All poses"].tap()
+        XCTAssertTrue(again.buttons["Copy a pose from my photo"].waitForExistence(timeout: 5))
+        sleep(1)
         again.buttons["Copy a pose from my photo"].tap()
         XCTAssertTrue(again.buttons["Not now"].waitForExistence(timeout: 5))
         again.buttons["Not now"].tap()
@@ -527,6 +553,7 @@ final class ExperienceTests: XCTestCase {
         XCTAssertTrue(again.buttons["Take photo"].waitForExistence(timeout: 8))
         sleep(8)
         XCTAssertTrue(again.descendants(matching: .any)["Camera with the outline: Elbows on knees"].firstMatch.exists)
+        if again.frame.height > 700 { XCTAssertTrue(again.frame.contains(again.buttons["Elbows on knees"].firstMatch.frame), "The row shows the paid pose once the plan is confirmed") }
         again.terminate()
         try session.expireSubscription(productIdentifier: "app.posestencil.ios.monthly")
 
@@ -563,6 +590,9 @@ final class ExperienceTests: XCTestCase {
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8))
             sleep(1)
             Walk.picture("largest-" + screen)
+            if screen == "list" {
+                for name in ["Copy a pose from my photo", "Settings", "Close"] { XCTAssertTrue(app.frame.contains(try app.top(name).frame), name) }
+            }
             if screen == "paywall" { for name in ["Not now", "Restore", "Terms", "Privacy", "Close"] { XCTAssertNotNil(try app.top(name)) } }
         }
     }

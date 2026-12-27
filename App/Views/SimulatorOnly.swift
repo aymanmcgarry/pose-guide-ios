@@ -46,7 +46,7 @@ struct SampleScene: View {
 /// `-fresh YES` starts like a new install, so every tap-through begins at the first open.
 enum TestSetup {
     /// `-slow YES` keeps the App Store busy for a while, so a test can look at the screen in the meantime.
-    static func wait() async { if UserDefaults.standard.bool(forKey: "slow") { try? await Task.sleep(for: .seconds(4)) } }
+    static func wait() async { if UserDefaults.standard.bool(forKey: "slow") { try? await Task.sleep(for: .seconds(8)) } }
 
     static func clearIfAsked() {
         guard UserDefaults.standard.bool(forKey: "fresh"), let id = Bundle.main.bundleIdentifier else { return }

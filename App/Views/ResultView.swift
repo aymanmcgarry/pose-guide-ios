@@ -4,7 +4,6 @@ import SwiftUI
 struct ResultView: View {
     let shot: Shot
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.requestReview) private var requestReview
     @State private var paywall = false
@@ -39,7 +38,11 @@ struct ResultView: View {
                         Button {
                             swapping = true
                             Task {
-                                if await model.swapPlaces(after: shot) { dismiss() } else { nobody = true }
+                                #if DEBUG
+                                await TestSetup.wait()
+                                #endif
+                                // It works out: the photo closes, and the camera is there for the other person.
+                                if await !model.swapPlaces(after: shot) { nobody = true }
                             }
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
@@ -60,7 +63,7 @@ struct ResultView: View {
                             switch model.again(after: shot) {
                             case .warn: leaving = true
                             case .price: paywall = true
-                            case .close: close()
+                            case .close: model.closeShot()
                             }
                         }.buttonStyle(BlockButton(fill: .white, ink: .navy))
                         share.buttonStyle(BlockButton(fill: .navy, ink: .white)).frame(width: 136)
@@ -86,7 +89,7 @@ struct ResultView: View {
             requestReview()
         }
         .alert("This photo is not saved.", isPresented: $leaving) {
-            Button("Delete photo", role: .destructive) { close() }
+            Button("Delete photo", role: .destructive) { model.closeShot() }
             Button("Keep it", role: .cancel) {}
         }
     }
@@ -100,9 +103,4 @@ struct ResultView: View {
 
     /// One word, so it gets smaller instead of breaking in two.
     private var shareWord: some View { Text("Share").lineLimit(1).minimumScaleFactor(0.6) }
-
-    private func close() {
-        model.closeShot()
-        dismiss()
-    }
 }

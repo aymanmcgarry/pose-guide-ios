@@ -58,7 +58,11 @@ final class Camera {
 
     func readPermission() {
         #if targetEnvironment(simulator)
-        permission = UserDefaults.standard.string(forKey: "camera") == "refused" ? .refused : .allowed
+        permission = switch UserDefaults.standard.string(forKey: "camera") {
+        case "refused": .refused
+        case "new" where !asked: .unknown
+        default: .allowed
+        }
         #else
         permission = switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: .allowed
@@ -68,7 +72,15 @@ final class Camera {
         #endif
     }
 
+    #if targetEnvironment(simulator)
+    /// `-camera new`: nobody has answered Apple's question yet. The simulator itself never asks it.
+    private var asked = false
+    #endif
+
     func ask() async {
+        #if targetEnvironment(simulator)
+        asked = true
+        #endif
         if permission == .unknown { _ = await AVCaptureDevice.requestAccess(for: .video) }
         readPermission()
     }

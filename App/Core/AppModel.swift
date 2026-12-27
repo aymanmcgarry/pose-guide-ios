@@ -265,6 +265,7 @@ extension AppModel {
     func addOutlinesForScreenshots() {
         guard own.isEmpty else { return }
         for pose in catalog.poses.prefix(3) { keep(.init(photo: UIImage(), path: SVGPath.parse(pose.outline))) }
+        problem = nil
     }
 }
 #endif
