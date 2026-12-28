@@ -85,6 +85,16 @@ shots() {
     ls "$dir/$s"*.jpg >/dev/null 2>&1 || { echo "NO PICTURE: $s" | tee -a "$OUT/summary.txt"; FAILED=1; }
   done
 }
+# broken <switch> <test>...: runs these tests with one thing broken. One failure is enough.
+BAD="Test Case .* failed|Restarting after"
+broken() {
+  local name=$1 ones=() t; shift; for t in "$@"; do ones+=("-only-testing:$t"); done
+  xcrun simctl terminate "$DEV" $ID 2>/dev/null
+  TEST_RUNNER_BROKEN="$name" xcodebuild test-without-building -scheme PoseStencil -destination "id=$DEV" -derivedDataPath dd -parallel-testing-enabled NO "${ones[@]}" > "$LOG" 2>&1 </dev/null &
+  local run=$!
+  while kill -0 $run 2>/dev/null; do sleep 1; grep -qE "$BAD" "$LOG" && { kill -INT $run 2>/dev/null; break; }; done
+  wait $run 2>/dev/null
+}
 ALL="welcome camera list new paywall settings privacy refused asking result own paidlist paidsettings outlines"
 WALK=PoseStencilUITests/WalkthroughTests
 export TEST_RUNNER_RANDOM_SECONDS=${RANDOM_TAPS:-0}
@@ -132,24 +142,33 @@ duo) device duo "iPhone Duo" 27 && shots duo $ALL ;;
 languages) export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ExperienceTests/testEveryLanguage run "iPhone SE (3rd generation)" 26.2 ;;
 screens)
   device screens "iPhone 17" 26.2 || exit 1
-  # First everything whole. Each switch writes down which test came by it.
-  export TEST_RUNNER_REACHED=/tmp/reached; rm -rf /tmp/reached
-  tests whole "-only-testing:PoseStencilUITests/WalkthroughTests" "-only-testing:PoseStencilUITests/ExperienceTests"
-  unset TEST_RUNNER_REACHED
-  [ $FAILED -eq 0 ] || echo "SOME TESTS FAIL WITH NOTHING BROKEN. They are left out below." | tee -a "$OUT/summary.txt"
-  python3 scripts/every_if.py plan /tmp/reached "$OUT/whole/test.txt" > "$OUT/plan.txt"
+  if [ -n "${ONLY:-}" ]; then
+    # Only some of them again: just the test that should notice, without the long pass before it.
+    python3 scripts/every_if.py first > "$OUT/plan.txt"
+  else
+    # First everything whole. Each switch writes down which test came by it.
+    export TEST_RUNNER_REACHED=/tmp/reached; rm -rf /tmp/reached
+    tests whole "-only-testing:PoseStencilUITests/WalkthroughTests" "-only-testing:PoseStencilUITests/ExperienceTests"
+    unset TEST_RUNNER_REACHED
+    [ $FAILED -eq 0 ] || echo "SOME TESTS FAIL WITH NOTHING BROKEN. They are left out below." | tee -a "$OUT/summary.txt"
+    python3 scripts/every_if.py plan /tmp/reached "$OUT/whole/test.txt" > "$OUT/plan.txt"
+  fi
   case ${ONLY:-} in "") cat "$OUT/plan.txt" ;; [0-9]*-[0-9]*) sed -n "${ONLY/-/,}p" "$OUT/plan.txt" ;; *) grep -E "$ONLY" "$OUT/plan.txt" ;; esac > "$OUT/todo.txt"
+  if [ -n "${ONLY:-}" ]; then
+    # A test that fails with nothing broken proves nothing.
+    tests whole $(awk 'NF > 1 {print "-only-testing:" $2}' "$OUT/todo.txt" | sort -u)
+    for bad in $(grep -oE "Test Case .* failed" "$OUT/whole/test.txt" | grep -oE "test[A-Za-z0-9]+\]" | tr -d ']' | sort -u); do
+      echo "FAILS WITH NOTHING BROKEN: $bad" | tee -a "$OUT/summary.txt"; sed -i '' -E "s| [^ ]*/$bad\$||" "$OUT/todo.txt"
+    done
+  fi
   while read -r name list; do
     [ -n "$list" ] || { echo "NOT REACHED: $name" | tee -a "$OUT/summary.txt"; continue; }
     [ $SECONDS -lt 18600 ] || { echo "NO TIME: $name" | tee -a "$OUT/summary.txt"; continue; }
-    ONES=(); for t in $list; do ONES+=("-only-testing:$t"); done
-    LOG=$OUT/one.txt; xcrun simctl terminate "$DEV" $ID 2>/dev/null
-    TEST_RUNNER_BROKEN="$name" xcodebuild test-without-building -scheme PoseStencil -destination "id=$DEV" -derivedDataPath dd -parallel-testing-enabled NO "${ONES[@]}" > "$LOG" 2>&1 </dev/null &
-    RUN=$!
-    # One failure is enough.
-    while kill -0 $RUN 2>/dev/null; do sleep 1; grep -qE "Test Case .* failed|Restarting after" "$LOG" && { kill -INT $RUN 2>/dev/null; break; }; done
-    wait $RUN 2>/dev/null
-    if grep -qE "Test Case .* failed|Restarting after" "$LOG"; then
+    LOG=$OUT/one.txt
+    # Xcode runs the tests in its own order, so the one that should notice goes by itself, and the others only when it did not.
+    broken "$name" "${list%% *}"
+    if grep -qE "Test Case .* passed" "$LOG" && ! grep -qE "$BAD" "$LOG" && [ "$list" != "${list#* }" ]; then broken "$name" ${list#* }; fi
+    if grep -qE "$BAD" "$LOG"; then
       echo "noticed: $name | $(grep -m1 "error:\|failed" "$LOG" | sed 's/.*PoseStencilUITests\.//' | cut -c1-200)"
     elif grep -qE "Test Case .* passed" "$LOG"; then echo "NOT NOTICED: $name by $(echo "$list" | wc -w | xargs) tests"
     else echo "NO RESULT: $name"; cp "$LOG" "$OUT/no-result-$RANDOM.txt"; fi | tee -a "$OUT/summary.txt"

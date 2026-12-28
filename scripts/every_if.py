@@ -4,6 +4,7 @@ every_if.py list                        what would be broken
 every_if.py apply                       puts a switch at each of them. Only for a throwaway copy on the test Mac, never commit the result
 every_if.py drop <build.txt>            takes the switches out of lines that did not build. Prints how many
 every_if.py plan <reached> <test.txt>   for each switch: its name and the tests that pass by it, the quickest first
+every_if.py first                       for each switch: its name and the test from who_looks.txt
 
 who_looks.txt says which test to ask first, screens_no_difference.txt what changes nothing, with the reason.
 Nothing is chosen by hand: every `if`, every choice between two texts and every action in App/Views and PoseStencilApp.swift is used.
@@ -136,9 +137,9 @@ elif args[0] == 'drop':
     json.dump([left, originals], open(STATE, 'w'))
     write(left, originals)
     print(len(todo) - len(left))
-elif args[0] == 'plan':
+elif args[0] in ('plan', 'first'):
     todo, _ = json.load(open(STATE))
-    log = open(args[2], errors='replace').read()
+    log = open(args[2], errors='replace').read() if args[0] == 'plan' else ''
     took = {n: float(s) for n, s in re.findall(r"Test Case '-\[([^\]]+)\]' passed \(([\d.]+) seconds\)", log)}
     limit = float(os.environ.get('SECONDS_EACH', '240'))
     rows = lambda f: dict(re.split(r' \| | ', l.strip(), maxsplit=1) for l in open(os.path.join(HERE, f)) if l.strip() and l[0] != '#')
@@ -146,6 +147,10 @@ elif args[0] == 'plan':
     for name in [n for n in [*first, *fine] if n not in {t['name'] for t in todo}]: print('no longer in the app:', name, file=sys.stderr)
     for t in todo:
         if t['name'] in fine: continue
+        if args[0] == 'first':
+            test = first.get(t['name'], '')
+            print(t['name'], test and f"PoseStencilUITests/{'Walkthrough' if test == 'testFromFirstOpenToFullSet' else 'Experience'}Tests/{test}")
+            continue
         tests, spent = [], 0
         for name in sorted((n for n in took if os.path.exists(f'{args[1]}/{n.split()[1]}/{t["name"]}')), key=lambda n: (n.split()[1] != first.get(t['name']), took[n])):
             if tests and spent + took[name] > limit: break

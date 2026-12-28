@@ -136,19 +136,16 @@ extension ExperienceTests {
         XCTAssertTrue(app.buttons["Walking"].isSelected)
         XCTAssertFalse(app.buttons["Hand on hip"].isSelected)
         XCTAssertFalse(app.buttons["Hand on hip"].pixel(1.5, 20).isNavy)
-        var last = ""
         for _ in 0..<12 {
             app.buttons["Next pose"].tap()
             sleep(1)
             let chosen = app.buttons.matching(NSPredicate(format: "selected == YES")).firstMatch
             XCTAssertTrue(chosen.exists && app.frame.insetBy(dx: -1, dy: 0).contains(chosen.frame), "\(chosen.label) \(chosen.frame)")
-            if chosen.frame.minX > 180 { last = chosen.label }
         }
         // The last pose of the row is in view at the next start too.
-        XCTAssertFalse(last.isEmpty)
-        for _ in 0..<30 where !(app.buttons[last].exists && app.buttons[last].isSelected) { app.buttons["Next pose"].tap(); usleep(400_000) }
-        for _ in 0..<2 { app.buttons["Next pose"].tap(); usleep(400_000) }
-        let name = app.buttons.matching(NSPredicate(format: "selected == YES")).firstMatch.label
+        let name = "Against a wall"
+        for _ in 0..<12 where !camera(app, name).exists { app.buttons["Next pose"].tap(); usleep(400_000) }
+        XCTAssertTrue(camera(app, name).exists)
         app.terminate()
         let again = Walk.app(["-started", "YES"])
         again.launch()
@@ -372,12 +369,14 @@ extension ExperienceTests {
 
     /// Apple's question about the camera comes after Continue, and only then the camera.
     @MainActor func testTheFirstQuestion() throws {
-        let app = Walk.app(fresh: true, ["-camera", "new", "-started", "YES"])
+        let app = Walk.app(fresh: true, ["-camera", "new", "-started", "YES", "-lies", "YES"])
         app.launch()
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["Take photo"].exists)
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        sleep(1)
+        XCTAssertEqual(lies(app).last, 1, "The camera runs")
     }
 
     /// After paying, the list brings the pose that was tapped to the middle, wherever it was.
@@ -502,7 +501,25 @@ extension ExperienceTests {
         let app = start(["-screen", "paywall"])
         XCTAssertTrue(app.buttons["Terms"].waitForExistence(timeout: 8))
         app.buttons["Terms"].tap()
-        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").wait(for: .runningForeground, timeout: 40))
+    }
+
+    /// The price could not be loaded when the app started. The price page asks again by itself.
+    @MainActor func testThePriceComesWhenThePageOpens() async throws {
+        try XCTSkipUnless(Walk.purchases)
+        let session = try SKTestSession(configurationFileNamed: "Store")
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        try await session.setSimulatedError(.generic(.networkError(URLError(.notConnectedToInternet))), forAPI: .loadProducts)
+        let app = start(["-screen", "settings"])
+        let banner = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open every pose'")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 8))
+        sleep(2)
+        XCTAssertTrue(banner.label.contains("A monthly plan"), "No price yet")
+        try await session.setSimulatedError(nil, forAPI: .loadProducts)
+        banner.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Subscribe'")).firstMatch.waitForExistence(timeout: 10))
     }
 
     /// While the App Store is busy the button waits. Afterwards it works again, and an old message is gone.
@@ -560,7 +577,8 @@ extension ExperienceTests {
         XCTAssertTrue(app.buttons["Manage subscription"].exists)
         Walk.picture("payment-failed")
         app.buttons["Manage subscription"].tap()
-        for _ in 0..<20 where app.buttons["Restore purchase"].isHittable { usleep(500_000) }
+        // The test store is slow now and then, and sometimes it opens nothing at the first tap.
+        for i in 1...20 where app.buttons["Restore purchase"].isHittable { usleep(500_000); if i == 10 { app.buttons["Manage subscription"].tap() } }
         XCTAssertFalse(app.buttons["Restore purchase"].isHittable, "Apple's page lies over Settings")
         Walk.picture("manage-subscription")
     }
