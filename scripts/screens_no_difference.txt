@@ -2,3 +2,6 @@
 CameraScreen:model-placement-setScale-model-placement-scale-dir:skip | VoiceOver's up and down swipes on the camera. No test can make them. What setScale does is tested in FileTests, and this line has to be tried by hand on an iPhone.
 PoseListView:words:not | Whether the title may get smaller. All three rows fit on the iPhone 17 this runs on, also with the largest letters, so both ways look the same. On the iPhone SE testLargestText checks that the buttons beside it stay on the screen.
 SettingsView:await-model-store-refresh:skip | A second look after Apple's own page closes. Apple normally sends the news itself (testPlanEndsWhileTheAppIsOpen), and a test cannot close Apple's page.
+PoseListView:problem-model-takeProblem:skip | The page then leaves the message to the first screen of the app, which on iOS 26 shows the same words over the page (seen on December 28: the test still found them). Each page tells it itself so that this does not depend on iOS.
+PoseListView:problem-model-takeProblem:skip:2 | The same, for keeping a new outline.
+SettingsView:problem-model-takeProblem:skip | The same, for deleting in My outlines.

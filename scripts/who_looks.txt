@@ -124,7 +124,6 @@ PoseListView:dismiss:skip:3 testFreeOutlineLimitAndDelete
 PoseListView:tapped-pose:skip testThePoseThatWasPaidFor
 PoseListView:paywall-true:skip testNewPosesAfterAnUpdate
 PoseListView:model-delete-pose:skip testFreeOutlineLimitAndDelete
-PoseListView:problem-model-takeProblem:skip testAnOutlineThatCannotBeKept
 PoseListView:model-access-canMakeOwnOutline:not testFreeOutlineLimitAndDelete
 PoseListView:picking-true:skip testFromAPhotoToAnOutline
 PoseListView:tapped-nil:skip testPayingForMyPhotos
@@ -138,7 +137,6 @@ PoseListView:picked-nil:skip testAPhotoWithoutAnOutline
 PoseListView:used:not testFromAPhotoToAnOutline
 PoseListView:used-true:skip testFreeOutlineLimitAndDelete
 PoseListView:model-keep-result:skip testFreeOutlineLimitAndDelete
-PoseListView:problem-model-takeProblem:skip:2 testAnOutlineThatCannotBeKept
 PoseListView:problem-nil:not testFromAPhotoToAnOutline
 PoseListView:done-false:skip testFromAPhotoToAnOutline
 PoseListView:done-true:skip testFromAPhotoToAnOutline
@@ -188,7 +186,6 @@ SettingsView:deleting-file-pose:skip testDeletingEveryOutline
 SettingsView:0:not testDeletingEveryOutline
 SettingsView:deleting-nil:skip testDeletingEveryOutline
 SettingsView:model-delete-pose:skip testDeletingEveryOutline
-SettingsView:problem-model-takeProblem:skip testAnOutlineThatCannotBeKept
 SettingsView:model-own-isEmpty:not:2 testDeletingEveryOutline
 SettingsView:problem-nil:not testDeletingEveryOutline
 SettingsView:dismiss:skip:3 testDeletingEveryOutline
