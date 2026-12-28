@@ -61,7 +61,9 @@ import XCTest
         XCTAssertTrue(model.own.allSatisfy(model.access.canUse))
         let next = phone.open()
         XCTAssertFalse(next.access.canMakeOwnOutline)
-        XCTAssertEqual(next.own.count, 3)
+        XCTAssertEqual(next.own.map(\.title), ["My outline 4", "My outline 3", "My outline 1"], "In the same order")
+        next.keep(outline())
+        XCTAssertEqual(next.own[0].title, "My outline 5", "The count goes on, it does not jump")
     }
 
     func testChoosingAPose() async {
@@ -413,6 +415,7 @@ import XCTest
         OutlineMaker.found = outline()
         worked = await model.swapPlaces(after: shot)
         XCTAssertTrue(worked)
+        XCTAssertEqual(OutlineMaker.looked, Data("photo".utf8), "It looks at the photo that was just taken")
         XCTAssertTrue(model.pose.isSwap && model.swapHint)
         XCTAssertNil(model.shot)
         XCTAssertTrue(model.access.canUse(model.pose), "Free")

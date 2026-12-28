@@ -17,7 +17,9 @@ final class CameraEngine: @unchecked Sendable {
 enum OutlineMaker {
     nonisolated(unsafe) static var found: Result?
     nonisolated(unsafe) static var asked: CGFloat = 0
+    nonisolated(unsafe) static var looked: Data?
     static func make(from data: Data) async throws -> Result {
+        looked = data
         guard let found else { throw OutlineError.nobody }
         return found
     }

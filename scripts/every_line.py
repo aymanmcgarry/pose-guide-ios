@@ -1,6 +1,6 @@
 """Breaks every line of the app's rules, one small change at a time, and lists the changes that no test notices.
 
-every_line.py [-j 8] [--only Store.swift ...] [--list] [--values]
+every_line.py [-j 8] [--only Store.swift ...] [--list] [--values] [--like=<words>]
 
 Nothing is chosen by hand: every line of every file that linux/App links to is used. Needs Swift (Linux or Mac), no simulator.
 SWIFT_ROOT=<folder> uses the Swift for Linux that was unpacked there (the official Docker image).
@@ -224,6 +224,8 @@ def main():
         text, _, found = changes(file)
         todo += [(file, text, c) for c in found]
     if '--values' in args: todo = [t for t in todo if t[2][2].startswith('Other.of(')]
+    # --like=<words>: only the changes that look like this.
+    for like in [a[7:] for a in args if a.startswith('--like=')]: todo = [t for t in todo if re.search(like, ' | '.join(name_of(*t)))]
     if '--list' in args:
         for file, text, c in todo: print(' | '.join(name_of(file, text, c)))
         return print(len(todo), 'changes')
@@ -301,7 +303,7 @@ def main():
 
     used = set()
     with ThreadPoolExecutor(jobs) as pool: list(pool.map(one, todo))
-    if only == FILES:
+    if only == FILES and not any(a.startswith(('--values', '--like')) for a in args):
         for name in skip.keys() - used: print('NO LONGER IN THE APP, take it out of makes_no_difference.txt: ' + ' | '.join(name)); count['missed'] += 1
     print(count)
     shutil.rmtree(base, ignore_errors=True)

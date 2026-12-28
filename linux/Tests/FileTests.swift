@@ -60,6 +60,7 @@ import XCTest
         XCTAssertEqual(place.find()?.file, file)
         let moved = place.release(file)
         XCTAssertNotEqual(moved, file)
+        XCTAssertEqual(moved.lastPathComponent, "Photo.jpg", "The name others see when it is shared")
         XCTAssertEqual(try Data(contentsOf: moved), jpeg)
         XCTAssertNil(place.find())
         // The next photo with the same name takes its place there.
@@ -90,9 +91,9 @@ import XCTest
         XCTAssertEqual(all.poses.prefix(10).filter(\.free).count, 10)
         let set = try JSONDecoder().decode(PoseSet.self, from: Data(#"{"theme":"Beach","poses":[]}"#.utf8))
         XCTAssertEqual(set.id, "Beach")
-        let more = PoseCatalog(first: all.first, sets: [PoseSet(theme: "A", poses: poses(2)), PoseSet(theme: "B", poses: poses(1))])
-        XCTAssertEqual(more.poses.count, 103)
-        XCTAssertEqual(more.poses[100].id, "own-0")
+        let more = PoseCatalog(first: all.first, sets: [PoseSet(theme: "A", poses: poses(2)), PoseSet(theme: "B", poses: poses(3))])
+        XCTAssertEqual(more.poses.count, 105)
+        XCTAssertEqual(more.poses[100...].map(\.id), ["own-0", "own-1", "own-0", "own-1", "own-2"], "Set after set")
         XCTAssertEqual(PoseGroup.allCases.map(\.title), ["Standing", "Sitting", "Moving", "Two"])
         XCTAssertEqual(PoseGroup.allCases.map(\.id), ["standing", "sitting", "moving", "two"])
         XCTAssertEqual(Tip.allCases.map(\.text) + PoseGroup.allCases.map(\.photographer), [
@@ -164,6 +165,7 @@ import XCTest
         let count = { (text: String) in cache.line(text).elements.filter { $0 == .closeSubpath }.count }
         XCTAssertEqual(count(body + square(100, 100, 120)), 1, "A small gap")
         XCTAssertEqual(count(square(100, 100, 120) + body), 1, "Whichever comes first")
+        XCTAssertEqual(count(body + square(850, 100, 120)), 1, "Also near the right edge")
         XCTAssertEqual(count(body + square(100, 100, 140)), 2, "A useful gap")
         XCTAssertEqual(count(body + square(100, 100, 130)), 1)
         XCTAssertEqual(count(body + "M100 100L230.5 100L230.5 230.5L100 230.5Z"), 2)
@@ -209,6 +211,8 @@ import XCTest
         XCTAssertEqual(corner(Placement()).x, start.minX, accuracy: 1e-6)
         XCTAssertEqual(corner(Placement(flipped: true)).x, start.maxX, accuracy: 1e-6)
         XCTAssertEqual(corner(Placement(flipped: true)).y, start.minY, accuracy: 1e-6)
+        let broad = CGSize(width: 1200, height: 400)
+        XCTAssertEqual(CGRect(origin: .zero, size: broad).applying(OutlineLayout.transform(pose: broad, in: frame, placement: Placement(), own: true)).width, 390 * 0.86, accuracy: 1e-6, "A broad one fits between the sides")
         let same = CGRect(x: 0, y: 0, width: 1200, height: 1600).applying(OutlineLayout.transform(pose: CGSize(width: 1200, height: 1600), in: CGSize(width: 300, height: 400), placement: Placement(), own: true, whole: true))
         XCTAssertEqual(same, CGRect(x: 0, y: 0, width: 300, height: 400), "Swap places: exactly where the person stood")
     }
@@ -269,6 +273,7 @@ import XCTest
         XCTAssertEqual(edge[0].area, 400, accuracy: 2)
         XCTAssertEqual(picture(20, 20, white: []).loops().count, 0)
         XCTAssertEqual(picture(20, 20, white: [CGRect(x: 2, y: 2, width: 5, height: 5), CGRect(x: 7, y: 7, width: 5, height: 5)]).loops().map { ($0.area).rounded() }, [25, 25], "Two white areas that touch at a corner stay two")
+        for loop in loops { XCTAssertEqual(loop.area, -ContourTracer.area(loop.points), accuracy: 1e-9, "The area is that of the whole line") }
         // Half gray lies between the pixels.
         let soft = ContourTracer(pixels: [0, 0, 0, 0, 0, 255, 64, 0, 0, 0, 0, 0], width: 4, height: 3).loops()[0].points.map(\.x)
         XCTAssertEqual(soft.min()!, 0.5, accuracy: 0.001)
@@ -328,6 +333,10 @@ import XCTest
 
     /// Apple's person finder marked the edge of a photo of flowers, and the app called it an outline (seen in a picture, December 27).
     func testAStripAlongTheEdgeIsNobody() async throws {
+        // The last point of the line counts too, sideways and downward.
+        let corners = [CGPoint.zero, CGPoint(x: 5, y: 100), CGPoint(x: 100, y: 50)]
+        XCTAssertTrue(OutlineMaker.isBody(.init(points: corners, area: 2000)))
+        XCTAssertTrue(OutlineMaker.isBody(.init(points: corners.map { CGPoint(x: $0.y, y: $0.x) }, area: 2000)))
         let trace = { (w: [CGRect]) in try OutlineMaker.trace(self.picture(200, 200, white: w), size: CGSize(width: 200, height: 200)) }
         let corner = { (thick: CGFloat) in [CGRect(x: 0, y: 200 - thick, width: 200, height: thick), CGRect(x: 200 - thick, y: 0, width: thick, height: 200)] }
         XCTAssertThrowsError(try trace(corner(6))) { XCTAssertEqual($0 as? OutlineError, .nobody) }

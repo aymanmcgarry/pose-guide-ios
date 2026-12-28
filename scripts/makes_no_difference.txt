@@ -21,3 +21,24 @@ WaitingPhoto.swift | values.isExcludedFromBackup = true | (left out) | Linux kno
 WaitingPhoto.swift | values.isExcludedFromBackup = true | values.isExcludedFromBackup = false | The same test on the Mac.
 WaitingPhoto.swift | try? place.setResourceValues(values) | (left out) | The same test on the Mac.
 Says.swift | i += take | (left out) | The list would never end and the app would run out of memory, so this one is only not run.
+AppModel.swift | pose = (saved + PoseCatalog.shared.poses).first { $0.id == last } ?? PoseCatalog.shared.poses[0] | pose = (Other.of(saved) + PoseCatalog.shared.poses).first { $0.id == last } ?? PoseCatalog.shared.poses[0] | The one too many is a pose that is in the second list anyway.
+ContourTracer.swift | let w = width + 2 | let w = Other.of(width) + 2 | Only numbers the cells, so any width from two more on gives the same line.
+ContourTracer.swift | let base = y * w + x | let base = Other.of(y) * w + x | Numbers the cells from another start. Every cell keeps its own number.
+ContourTracer.swift | let base = y * w + x | let base = y * w + Other.of(x) | The same.
+ContourTracer.swift | out.append(Loop(points: points, area: -Self.area(points))) | out.append(Loop(points: Other.of(points, turned: true), area: -Self.area(points))) | The same closed line, walked the other way round. It is drawn the same.
+ContourTracer.swift | return stride(from: 0, to: n - step / 2, by: step).map { q[$0] } | return stride(from: 0, to: n - Other.of(step) / 2, by: step).map { q[$0] } | 5 / 2 and 4 / 2 are both 2 in whole numbers.
+OutlineShape.swift | let whole = CGFloat(tracer.width * tracer.height) | let whole = CGFloat(Other.of(tracer.width) * tracer.height) | The smallest person that counts gets bigger by one line of pixels of the whole picture, less than one percent.
+OutlineShape.swift | let whole = CGFloat(tracer.width * tracer.height) | let whole = CGFloat(tracer.width * Other.of(tracer.height)) | The same.
+OutlineShape.swift | let x = loop.points.map(\.x), y = loop.points.map(\.y) | let x = Other.of(loop.points.map(\.x), turned: true), y = loop.points.map(\.y) | The smallest and the largest of a list do not depend on its order.
+OutlineShape.swift | let x = loop.points.map(\.x), y = loop.points.map(\.y) | let x = loop.points.map(\.x), y = Other.of(loop.points.map(\.y), turned: true) | The same.
+OwnOutlines.swift | return Self.salvage(data) | return Self.salvage(Other.of(data)) | The last letter of the file only closes the list around the outlines, never an outline.
+OwnOutlines.swift | let bytes = [UInt8](data) | let bytes = [UInt8](Other.of(data)) | The same.
+Pose.swift | func hash(into hasher: inout Hasher) { hasher.combine(id) } | func hash(into hasher: inout Hasher) { hasher.combine(Other.of(id)) } | Sets of poses get slower, not different.
+Pose.swift | else { fatalError("poses.json is missing or damaged") } | else { Other.of(fatalError("poses.json is missing or damaged")) } | The app has stopped by then.
+Pose.swift | else { fatalError("poses.json is missing or damaged") } | else { Other.of(fatalError("poses.json is missing or damaged"), turned: true) } | The app has stopped by then.
+Pose.swift | let key = "line" + text | let key = "line" + Other.of(text) | Every line begins with M, so without it the names are still different.
+Pose.swift | if let hit = store[key] { return hit } | if let hit = store[Other.of(key)] { return hit } | It is remembered under a name nobody looks for, so the same line is worked out again. Slower, not different.
+Pose.swift | store[key] = made | store[Other.of(key)] = made | It is remembered under a name nobody looks for, so the same line is worked out again. Slower, not different.
+Pose.swift | if let hit = store[text] { return hit } | if let hit = store[Other.of(text)] { return hit } | It is remembered under a name nobody looks for, so the same line is worked out again. Slower, not different.
+Pose.swift | store[text] = made | store[Other.of(text)] = made | It is remembered under a name nobody looks for, so the same line is worked out again. Slower, not different.
+WaitingPhoto.swift | var place = folder, values = URLResourceValues() | var place = Other.of(folder), values = URLResourceValues() | Linux knows no iPhone backup. Noticed on the Mac by SavingTests.testPhotoWaitsUntilItIsSaved.
