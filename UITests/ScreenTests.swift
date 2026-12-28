@@ -126,7 +126,7 @@ extension ExperienceTests {
     /// The row under the camera marks the pose in use and brings it into view.
     @MainActor func testTheRowFollowsThePose() throws {
         let app = start([])
-        XCTAssertTrue(app.buttons["Hand on hip"].waitForExistence(timeout: 8))
+        XCTAssertTrue(camera(app, "Hand on hip").waitForExistence(timeout: 8))
         try XCTSkipIf(app.frame.height < 700, "Short screens have no row")
         XCTAssertTrue(app.buttons["Walking"].exists)
         XCTAssertTrue(app.buttons["Hand on hip"].isSelected)
@@ -319,7 +319,8 @@ extension ExperienceTests {
         // Changing one's mind leads back to the list, not to the outline from before.
         XCTAssertTrue(app.images.matching(identifier: "PXGGridLayout-Info").firstMatch.waitForExistence(timeout: 20))
         sleep(2)
-        app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.1)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.95)))
+        // By the edge above its buttons, which is higher up on a small iPhone.
+        app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: app.frame.height < 700 ? 0.07 : 0.1)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(app.images.matching(identifier: "PXGGridLayout-Info").firstMatch.waitForNonExistence(timeout: 8))
         XCTAssertFalse(app.buttons["Pick another"].exists)
         app.buttons["Copy a pose from my photo"].tap()
