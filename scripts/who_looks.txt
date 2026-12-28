@@ -97,7 +97,6 @@ PoseListView:made-nil:skip testFromAPhotoToAnOutline
 PoseListView:again:not testFromAPhotoToAnOutline
 PoseListView:startPicking:skip testFromAPhotoToAnOutline
 PoseListView:dismiss:skip testFromAPhotoToAnOutline
-PoseListView:words:not testLargestText
 PoseListView:icon:not testTheListOfPoses
 PoseListView:words:not:2 testTheListOfPoses
 PoseListView:settings-true:skip testHearts
@@ -195,7 +194,7 @@ SettingsView:problem-nil:not testDeletingEveryOutline
 SettingsView:dismiss:skip:3 testDeletingEveryOutline
 SettingsView:dismiss:skip:4 testTheButtonsInSettings
 WelcomeView:await-model-camera-ask:skip testTheFirstQuestion
-WelcomeView:model-started-true:skip testTheFirstQuestion
+WelcomeView:model-started-true:skip testClosingTheAppKeepsThePlace
 WelcomeView:URL-string-UIApplication-openSettingsURLString:none testTheWaysToSettings
 WelcomeView:openURL-url:skip testTheWaysToSettings
 WelcomeView:browsing-true:skip testRefusedCameraIsNotADeadEnd

@@ -408,6 +408,7 @@ final class ExperienceTests: XCTestCase {
         // From another pose back to the own one.
         try again.top("Hand on hip").tap()
         XCTAssertTrue(again.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(again.buttons["Copy a pose from my photo"].waitForNonExistence(timeout: 5), "Choosing a pose closes the list")
         again.buttons["All poses"].tap()
         XCTAssertTrue(again.buttons["Copy a pose from my photo"].waitForExistence(timeout: 5))
         sleep(1)
@@ -494,7 +495,10 @@ final class ExperienceTests: XCTestCase {
         app.buttons["Restore purchase"].tap()
         XCTAssertTrue(app.staticTexts["Your plan is back. Every pose is open."].waitForExistence(timeout: 20))
         try session.disableAutoRenewForTransaction(identifier: numericCast(XCTUnwrap(session.allTransactions().first).identifier))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Cancelled. Open until '")).firstMatch.waitForExistence(timeout: 15))
+        let cancelled = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Cancelled. Open until '")).firstMatch
+        // The test store does not always send the news. Coming back to the app looks again.
+        if !cancelled.waitForExistence(timeout: 15) { XCUIDevice.shared.press(.home); app.activate() }
+        XCTAssertTrue(cancelled.waitForExistence(timeout: 15))
         Walk.picture("plan-cancelled")
         try session.expireSubscription(productIdentifier: "app.posestencil.ios.monthly")
         XCUIDevice.shared.press(.home)

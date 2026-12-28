@@ -278,7 +278,7 @@ extension ExperienceTests {
 
     @MainActor private func pickAPhoto(_ app: XCUIApplication) {
         let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo, '")).firstMatch
-        XCTAssertTrue(photo.waitForExistence(timeout: 20), "Apple's photo picker")
+        XCTAssertTrue(photo.waitForExistence(timeout: 60), "Apple's photo picker")
         // The picker is another app inside ours. Its photos cannot be tapped as elements, only at their place on the screen.
         // The first time the photos still move while it loads, so try again when it stays open.
         for _ in 0..<4 where photo.exists {

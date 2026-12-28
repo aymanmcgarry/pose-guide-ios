@@ -78,6 +78,8 @@ struct SettingsView: View {
         .preferredColorScheme(.light)
         .fullScreenCover(isPresented: $paywall) { PaywallView {} }
         .manageSubscriptionsSheet(isPresented: $managing)
+        // Whoever cancelled on Apple's page sees it here at once, even when Apple's own news comes late.
+        .onChange(of: managing) { Task { await model.store.refresh() } }
         .sheet(isPresented: $privacy) { PrivacyView() }
         .sheet(isPresented: $outlines) { MyOutlinesView() }
         .alert("Remove all hearts? They cannot be brought back.", isPresented: $clearing) {
