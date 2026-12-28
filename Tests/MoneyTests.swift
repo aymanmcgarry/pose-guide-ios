@@ -15,6 +15,14 @@ import XCTest
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
+        // The test store can hold on to the purchase of the test before this one for a moment.
+        for _ in 0..<20 {
+            var left = 0
+            for await _ in StoreKit.Transaction.currentEntitlements { left += 1 }
+            if left == 0, session.allTransactions().isEmpty { return }
+            session.clearTransactions()
+            try await Task.sleep(for: .milliseconds(250))
+        }
     }
 
     override func tearDown() async throws {

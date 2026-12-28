@@ -48,7 +48,8 @@ for (const lang of readdirSync(from).filter(l => languages.includes(l))) {
       h1 { font: inherit; position: absolute; left: 84px; right: 84px; top: 96px; height: 420px; display: flex; flex-direction: column; justify-content: center; word-break: keep-all }
       b { display: block; width: max-content; font-size: 190px; line-height: ${lang === 'ar' ? 1.36 : 1.08}; color: ${p.key} }
       .screen { position: absolute; left: 110px; top: 600px; width: 1100px; border-radius: 96px; display: block }
-      .photo { position: absolute; right: 48px; top: 1880px; width: 500px; border: 20px solid #fff; transform: rotate(4deg) }
+      /* In Arabic the pose's name sits at the right, so the print goes to the left. */
+      .photo { position: absolute; ${lang === 'ar' ? 'left' : 'right'}: 48px; top: 1880px; width: 500px; border: 20px solid #fff; transform: rotate(${lang === 'ar' ? -4 : 4}deg) }
     </style><h1>${caption}</h1><img class="screen" src="${file(screen)}">${photo ? `<canvas class="photo"></canvas>` : ''}</html>`)
     await page.evaluate(async photo => {
       await Promise.all(['Archivo', 'Alexandria'].map(f => document.fonts.load(`800 90px ${f}`, 'Aع'))); await document.fonts.ready

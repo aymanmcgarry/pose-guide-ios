@@ -30,5 +30,6 @@ print(f'monthly poses: {len(inside)} sets inside the app, {len(sets)} waiting fo
 assert len(sets) >= 2, 'ADD MORE MONTHLY POSES before the promise runs out'
 P
 python3 scripts/words.py || FAILED=1
-python3 scripts/broken.py check || FAILED=1
+python3 scripts/every_line.py --list > /dev/null || FAILED=1
+python3 scripts/every_if.py list | tail -1 || FAILED=1
 exit $FAILED

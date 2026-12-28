@@ -1,0 +1,4 @@
+# Changes in the screens that no test can notice, looked at one by one. every_if.py skips them.
+CameraScreen:model-placement-setScale-model-placement-scale-dir:skip | VoiceOver's up and down swipes on the camera. No test can make them. What setScale does is tested in FileTests, and this line has to be tried by hand on an iPhone.
+PoseListView:words:not | Whether the title may get smaller. All three rows fit on the iPhone 17 this runs on, also with the largest letters, so both ways look the same. On the iPhone SE testLargestText checks that the buttons beside it stay on the screen.
+SettingsView:await-model-store-refresh:skip | A second look after Apple's own page closes. Apple normally sends the news itself (testPlanEndsWhileTheAppIsOpen), and a test cannot close Apple's page.

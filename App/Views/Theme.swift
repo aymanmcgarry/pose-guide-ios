@@ -124,3 +124,12 @@ extension String {
     /// which SwiftUI does not look up by itself.
     var local: String { Bundle.main.localizedString(forKey: self, value: nil, table: nil) }
 }
+
+extension View {
+    /// Says what went wrong. iOS shows a message only on the screen in front, so every screen where something can go wrong has its own.
+    func tells(_ problem: Binding<String?>, then: @escaping () -> Void = {}) -> some View {
+        alert("Something went wrong", isPresented: Binding(get: { problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } })) {
+            Button("OK", role: .cancel, action: then)
+        } message: { Text(problem.wrappedValue ?? "") }
+    }
+}

@@ -52,10 +52,12 @@ struct PoseCatalog {
     let first: [Pose]
     let sets: [PoseSet]
     var poses: [Pose] { first + sets.flatMap(\.poses) }
-    static let freeCount = 10
 
-    static let shared: PoseCatalog = {
-        guard let url = Bundle.main.url(forResource: "poses", withExtension: "json"),
+    static let shared = inside(.main)
+
+    /// `poses.json`, and `added.json` from the first update on.
+    static func inside(_ app: Bundle) -> PoseCatalog {
+        guard let url = app.url(forResource: "poses", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let poses = try? JSONDecoder().decode([Pose].self, from: data)
         else { fatalError("poses.json is missing or damaged") }
@@ -63,9 +65,9 @@ struct PoseCatalog {
         // Tests show the app the way it looks after the next updates.
         if let folder = ProcessInfo.processInfo.environment["NEXT_POSES"] { return PoseCatalog(first: poses, sets: sets(in: URL(filePath: folder))) }
         #endif
-        let added = Bundle.main.url(forResource: "added", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
+        let added = app.url(forResource: "added", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
         return PoseCatalog(first: poses, sets: added.flatMap { try? JSONDecoder().decode([PoseSet].self, from: $0) } ?? [])
-    }()
+    }
 
     #if DEBUG
     static func sets(in folder: URL) -> [PoseSet] {

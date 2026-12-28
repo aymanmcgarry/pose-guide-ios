@@ -28,7 +28,7 @@ struct SettingsView: View {
                         banner(.burgundy, .white, "Open every pose", model.store.product.map { String(localized: "\($0.displayPrice) a month") } ?? "A monthly plan")
                     }.buttonStyle(.plain)
                 }
-                if !model.store.paid, model.store.plan == .paymentProblem {
+                if model.store.closedByPayment {
                     Text("Your last payment did not go through, so the paid poses are closed. You can fix it under Manage subscription.")
                         .font(.strong(16)).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
                 }
@@ -59,7 +59,7 @@ struct SettingsView: View {
                     } label: { row("Hearts") { Text(model.heartPoses.count.formatted()).font(.strong(18)) } }.buttonStyle(.plain)
                         .accessibilityLabel("Hearts, \(model.heartPoses.count)")
                 }
-                if model.store.paid {
+                if model.store.canManage {
                     Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
                 }
                 Button { restore() } label: { row("Restore purchase") { Image(systemName: "arrow.clockwise") } }.buttonStyle(.plain)
@@ -78,6 +78,8 @@ struct SettingsView: View {
         .preferredColorScheme(.light)
         .fullScreenCover(isPresented: $paywall) { PaywallView {} }
         .manageSubscriptionsSheet(isPresented: $managing)
+        // Whoever cancelled on Apple's page sees it here at once, even when Apple's own news comes late.
+        .onChange(of: managing) { Task { await model.store.refresh() } }
         .sheet(isPresented: $privacy) { PrivacyView() }
         .sheet(isPresented: $outlines) { MyOutlinesView() }
         .alert("Remove all hearts? They cannot be brought back.", isPresented: $clearing) {
@@ -120,16 +122,14 @@ struct SettingsView: View {
     }
 
     /// Ordinary months, whichever calendar the iPhone shows, with names in the language of the app.
-    private static let dates = Date.FormatStyle(locale: Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"), calendar: Calendar(identifier: .gregorian))
+    /// The iPhone's own region decides the order and the digits when it speaks the same language, so Saudi Arabia gets its digits everywhere.
+    private static let dates: Date.FormatStyle = {
+        let app = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"), phone = Locale.current
+        return Date.FormatStyle(locale: phone.language.languageCode == app.language.languageCode ? phone : app, calendar: Calendar(identifier: .gregorian))
+    }()
 
     private var planLine: String {
-        let day = { (date: Date) in date.formatted(Self.dates.month(.wide).day()) }
-        return switch model.store.plan {
-        case .renews(let date): String(localized: "Renews \(day(date))")
-        case .ends(let date): String(localized: "Cancelled. Open until \(day(date))")
-        case .paymentProblem: "The last payment failed. Check it under Manage subscription."
-        case .none, .ended: "Thank you"
-        }
+        model.store.planLine { $0.formatted(Self.dates.month(.wide).day()) }
     }
 
     private func restore() {
@@ -142,6 +142,7 @@ struct MyOutlinesView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var deleting: Pose?
+    @State private var problem: String?
 
     var body: some View {
         let files = model.own.map(OutlineFile.init)
@@ -160,7 +161,7 @@ struct MyOutlinesView: View {
                             Figure(pose: file.pose, outfit: .at(0)).frame(width: 52, height: 76)
                             Text(file.pose.title).font(.strong(18)).padding(.leading, 8)
                             Spacer(minLength: 0)
-                            ShareLink(item: file, preview: SharePreview(file.pose.title)) {
+                            ShareLink(item: files[0], preview: SharePreview(file.pose.title)) {
                                 Image(systemName: "square.and.arrow.up").font(.system(size: 20, weight: .semibold)).frame(width: 44, height: 44)
                             }.accessibilityLabel("Send outline")
                             IconButton(icon: "trash", label: "Delete outline") { deleting = file.pose }
@@ -178,10 +179,12 @@ struct MyOutlinesView: View {
                presenting: deleting) { pose in
             Button("Delete outline", role: .destructive) {
                 model.delete(pose)
-                if model.own.isEmpty { dismiss() }
+                problem = model.takeProblem()
+                if model.own.isEmpty, problem == nil { dismiss() }
             }
             Button("Keep it", role: .cancel) {}
         }
+        .tells($problem)
     }
 }
 

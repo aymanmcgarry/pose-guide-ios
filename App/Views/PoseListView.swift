@@ -12,8 +12,10 @@ struct PoseListView: View {
     @State private var justPaid: Bool
     @State private var picking = false
     @State private var picked: PhotosPickerItem?
-    @State private var making = false
+    /// Looking for the person in the photo. A photo that still has to come from iCloud can take long, so it can be stopped.
+    @State private var making: Task<Void, Never>?
     @State private var made: MadeOutline?
+    @State private var problem: String?
 
     init(justPaid: Bool = false, tapped: Pose? = nil, tab: Tab = .all) {
         _tab = State(initialValue: tab)
@@ -48,7 +50,7 @@ struct PoseListView: View {
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .steadyText()
-        .overlay { if making { working } }
+        .overlay { if making != nil { working } }
         .onChange(of: model.hearts) { if tab == .hearts, model.heartPoses.isEmpty { tab = .all } }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .onChange(of: picked) { _, item in if let item { make(item) } }
@@ -60,6 +62,7 @@ struct PoseListView: View {
             }
         }
         .sheet(isPresented: $settings) { SettingsView() }
+        .tells($problem)
     }
 
     private func titleRow(_ size: CGFloat, icon: Bool = true, words: Bool = true) -> some View {
@@ -89,38 +92,47 @@ struct PoseListView: View {
                 titleRow(27, icon: false)
                 titleRow(32, words: false)
             }
-            HStack {
-                tabButton("All", .all)
-                if !model.heartPoses.isEmpty {
-                    Spacer(minLength: 0)
-                    Button { tab = .hearts } label: {
-                        Image(systemName: tab == .hearts ? "heart.fill" : "heart").font(.system(size: 19, weight: .semibold))
-                            .frame(minWidth: 36, minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Hearts")
-                    .accessibilityAddTraits(tab == .hearts ? .isSelected : [])
-                }
-                // Built in from the first update on, when next-month.py turns it on. Version 1 has no list to show.
-                #if DEBUG || ADDED_POSES
-                if !model.catalog.sets.isEmpty {
-                    Spacer(minLength: 0)
-                    tabButton("New", .new, spoken: "New each month")
-                }
-                #endif
-                ForEach(PoseGroup.allCases) { g in
-                    Spacer(minLength: 0)
-                    tabButton(g.title, .group(g))
-                }
+            // Smaller letters when the words would touch.
+            ViewThatFits(in: .horizontal) {
+                tabs(17)
+                tabs(15)
+                tabs(13)
             }
         }
         .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
     }
 
-    private func tabButton(_ title: String, _ value: Tab, spoken: String? = nil) -> some View {
+    private func tabs(_ size: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            tabButton("All", .all, size)
+            if !model.heartPoses.isEmpty {
+                Spacer(minLength: 8)
+                Button { tab = .hearts } label: {
+                    Image(systemName: tab == .hearts ? "heart.fill" : "heart").font(.system(size: 19, weight: .semibold))
+                        .frame(minWidth: 36, minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Hearts")
+                .accessibilityAddTraits(tab == .hearts ? .isSelected : [])
+            }
+            // Built in from the first update on, when next-month.py turns it on. Version 1 has no list to show.
+            #if DEBUG || ADDED_POSES
+            if !model.catalog.sets.isEmpty {
+                Spacer(minLength: 8)
+                tabButton("New", .new, size, spoken: "New each month")
+            }
+            #endif
+            ForEach(PoseGroup.allCases) { g in
+                Spacer(minLength: 8)
+                tabButton(g.title, .group(g), size)
+            }
+        }
+    }
+
+    private func tabButton(_ title: String, _ value: Tab, _ size: CGFloat, spoken: String? = nil) -> some View {
         Button { tab = value } label: {
-            Text(title.local).font(tab == value ? .strong(17) : .plain(17)).opacity(tab == value ? 1 : 0.78)
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(title.local).font(tab == value ? .strong(size) : .plain(size)).opacity(tab == value ? 1 : 0.78)
+                .lineLimit(1).fixedSize()
                 .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -128,29 +140,16 @@ struct PoseListView: View {
         .accessibilityAddTraits(tab == value ? .isSelected : [])
     }
 
-    // One wide card, then two rows of two, over and over.
-    struct Item { let pose: Pose; let index: Int }
-    private var rows: [[Item]] {
+    private var rows: [[PoseCard]] {
         switch tab {
-        case .all: rows(of: model.poses)
-        case .hearts: rows(of: model.heartPoses)
-        case .new: model.catalog.sets.reversed().flatMap { rows(of: $0.poses) }
-        case .group(let group): rows(of: model.poses.filter { $0.group == group })
+        case .all: PoseCard.rows(of: model.poses)
+        case .hearts: PoseCard.rows(of: model.heartPoses)
+        case .new: model.catalog.sets.reversed().flatMap { PoseCard.rows(of: $0.poses) }
+        case .group(let group): PoseCard.rows(of: model.poses.filter { $0.group == group })
         }
     }
 
-    private func rows(of poses: [Pose]) -> [[Item]] {
-        let items = poses.enumerated().map { Item(pose: $1, index: $0) }
-        var out: [[Item]] = [], i = 0
-        while i < items.count {
-            let take = i % 5 == 0 ? 1 : 2
-            out.append(Array(items[i..<min(i + take, items.count)]))
-            i += take
-        }
-        return out
-    }
-
-    @ViewBuilder private func rowView(_ row: [Item]) -> some View {
+    @ViewBuilder private func rowView(_ row: [PoseCard]) -> some View {
         if row.count == 1, let item = row.first {
             card(item, wide: true)
         } else {
@@ -158,7 +157,7 @@ struct PoseListView: View {
         }
     }
 
-    private func card(_ item: Item, wide: Bool) -> some View {
+    private func card(_ item: PoseCard, wide: Bool) -> some View {
         let look = Outfit.at(item.index), open = model.access.canUse(item.pose), standing = item.pose.h > 1000
         let left = item.index % 2 == 1
         return Button { choose(item.pose) } label: {
@@ -217,7 +216,7 @@ struct PoseListView: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.navy)
-            ForEach(rows(of: added.poses), id: \.first!.pose.id) { row in rowView(row) }
+            ForEach(PoseCard.rows(of: added.poses), id: \.first!.pose.id) { row in rowView(row) }
         }
     }
 
@@ -240,8 +239,8 @@ struct PoseListView: View {
                         }.padding(12).frame(width: 140, height: 170).background(i % 2 == 0 ? Color.white : Color.blush)
                     }
                     .buttonStyle(.plain)
-                    .contextMenu { Button("Delete outline", systemImage: "trash", role: .destructive) { model.delete(pose) } }
-                    .accessibilityAction(named: "Delete outline") { model.delete(pose) }
+                    .contextMenu { Button("Delete outline", systemImage: "trash", role: .destructive) { delete(pose) } }
+                    .accessibilityAction(named: "Delete outline") { delete(pose) }
                 }
             }
         }
@@ -251,17 +250,23 @@ struct PoseListView: View {
         VStack(spacing: 16) {
             ProgressView().controlSize(.large).tint(.white)
             Text("Finding the person").font(.strong(18))
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.navy.opacity(0.92).ignoresSafeArea())
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.navy.opacity(0.92).ignoresSafeArea())
+        .overlay(alignment: .topTrailing) {
+            IconButton(icon: "xmark", label: "Close", fill: .navyLight, ink: .white) { stopMaking() }.padding(.horizontal, 20).padding(.top, 8)
+        }
     }
 
     private func choose(_ pose: Pose) {
-        if model.access.canUse(pose) {
-            model.select(pose)
-            dismiss()
-        } else {
+        if model.choose(pose) { dismiss() } else {
             tapped = pose
             paywall = true
         }
+    }
+
+    private func delete(_ pose: Pose) {
+        model.delete(pose)
+        problem = model.takeProblem()
     }
 
     private func startPicking() {
@@ -272,16 +277,27 @@ struct PoseListView: View {
     }
 
     private func make(_ item: PhotosPickerItem) {
-        making = true
-        Task {
-            defer { making = false; picked = nil }
+        making = Task {
             do {
+                #if DEBUG
+                await TestSetup.wait()
+                #endif
                 guard let data = try await item.loadTransferable(type: Data.self) else { throw OutlineError.unreadable }
-                made = MadeOutline(result: try await OutlineMaker.make(from: data))
+                let result = try await OutlineMaker.make(from: data)
+                if Task.isCancelled { return }
+                made = MadeOutline(result: result)
             } catch {
-                model.problem = (error as? OutlineError)?.errorDescription ?? OutlineError.unreadable.errorDescription
+                if Task.isCancelled { return }
+                problem = (error as? OutlineError)?.errorDescription ?? OutlineError.unreadable.errorDescription
             }
+            stopMaking()
         }
+    }
+
+    private func stopMaking() {
+        making?.cancel()
+        making = nil
+        picked = nil
     }
 }
 
@@ -291,6 +307,7 @@ struct OwnOutlineView: View {
     let done: (_ again: Bool) -> Void
     @Environment(AppModel.self) private var model
     @State private var used = false
+    @State private var problem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -314,7 +331,8 @@ struct OwnOutlineView: View {
                         guard !used else { return }
                         used = true
                         model.keep(result)
-                        done(false)
+                        problem = model.takeProblem()
+                        if problem == nil { done(false) }
                     }.buttonStyle(BlockButton(fill: .navy, ink: .white))
                     Button("Pick another") { done(true) }.buttonStyle(BlockButton(fill: .white, ink: .navy))
                 }.padding(.top, 8)
@@ -325,6 +343,8 @@ struct OwnOutlineView: View {
         .foregroundStyle(Color.navy)
         .belowWindowButtons()
         .background(Color.lilac.ignoresSafeArea())
+        // It is on the camera now, only not kept for the next start.
+        .tells($problem) { done(false) }
         .steadyText()
     }
 }

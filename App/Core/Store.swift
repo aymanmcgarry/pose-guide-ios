@@ -85,16 +85,12 @@ final class Store {
         // iOS 27 also lists a purchase that a parent refused, and a month whose payment failed after any extra days.
         // Only the state of the plan gives them away. The refused one has 0, which is none of Apple's real states.
         // No answer, for example offline, never locks out somebody who pays.
-        if owned, let group, let known = await statuses(of: group), !known.isEmpty,
+        if let group, let known = await statuses(of: group), !known.isEmpty,
            known.allSatisfy({ $0.state.rawValue == 0 || $0.state == .inBillingRetryPeriod }) {
             owned = false
             until = nil
         }
-        #if DEBUG
         paid = owned || pretendPaid
-        #else
-        paid = owned
-        #endif
         lookAgain(at: until)
         await readPlan()
     }
@@ -139,15 +135,15 @@ final class Store {
     }
 
     func buy() async -> Outcome {
-        if product == nil { await loadProduct() }
+        await loadProduct()
         guard let product else { return .failed }
         do {
-            for again in [false, true] {
+            for _ in 0..<2 {
                 switch try await product.purchase() {
                 case .success(.verified(let transaction)):
                     await transaction.finish()
                     // To somebody whose plan ended, iOS 27 can hand back the old month instead of selling a new one. Nothing was paid, so ask once more.
-                    if !again, let end = transaction.expirationDate, end <= .now { continue }
+                    if let end = transaction.expirationDate, end <= .now { continue }
                     return await opens(after: transaction) ? .bought : .failed
                 case .success(.unverified): return .failed
                 case .userCancelled: return .cancelled
@@ -173,7 +169,7 @@ final class Store {
             try? await Task.sleep(for: .milliseconds(300))
             await refresh()
         }
-        if !paid, transaction.revocationDate == nil, let end = transaction.expirationDate, end > .now {
+        if transaction.revocationDate == nil, let end = transaction.expirationDate, end > .now {
             paid = true
             lookAgain(at: end)
         }
@@ -190,7 +186,9 @@ final class Store {
         return paid
     }
 
-    #if DEBUG
+    #if !DEBUG
+    private let pretendPaid = false
+    #else
     private var pretendPaid = false
     func setPaidForScreenshots() {
         pretendPaid = true

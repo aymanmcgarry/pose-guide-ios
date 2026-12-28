@@ -25,7 +25,9 @@ final class ArabicTests: XCTestCase {
 
     @MainActor private func check(_ app: XCUIApplication, _ name: String) {
         let screen = app.windows.firstMatch.frame
-        for item in app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex where item.exists && item.isHittable {
+        for item in app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex where item.exists {
+            // The row of poses runs past the edge, and iOS cannot say whether a button out there can be tapped.
+            guard !item.frame.isEmpty, screen.contains(CGPoint(x: item.frame.midX, y: item.frame.midY)), item.isHittable else { continue }
             XCTAssertFalse(english(in: item.label), "\(name): English text left: \(item.label)")
             // Rows that scroll sideways may run past the edge.
             if item.elementType == .staticText {

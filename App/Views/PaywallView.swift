@@ -42,10 +42,10 @@ struct PaywallView: View {
             price.padding(.top, 4)
             Button(action: buy) {
                 if busy { ProgressView().tint(Color.navy) } else {
-                    Text(model.store.product.map { String(localized: "Subscribe for \($0.displayPrice) a month") } ?? "Try again".local)
+                    Text(model.store.product.map { String(localized: "Subscribe for \($0.price.formatted()) a month") } ?? "Try again".local)
                         .multilineTextAlignment(.leading)
                     Spacer()
-                    Image(systemName: model.store.product == nil ? "arrow.clockwise" : "arrow.forward")
+                    Image(systemName: model.store.buyIcon)
                 }
             }
             .buttonStyle(BlockButton(fill: .gold, ink: .navy)).disabled(busy)
@@ -70,43 +70,49 @@ struct PaywallView: View {
                 }
                 Text("Renews every month until you cancel.").font(.plain(15))
             } else {
-                Text(model.store.loading ? "Getting the price" : "The price did not load").font(.strong(20))
+                Text(model.store.noPrice.local).font(.strong(20))
             }
         }.accessibilityElement(children: .combine)
     }
 
+    /// Long words get smaller letters, and then a second row. They are never broken in two.
     private var links: some View {
-        HStack {
-            link("Not now") { dismiss() }
-            Spacer()
-            link("Restore") { restore() }
-            Spacer()
-            link("Terms") { openURL(Web.terms) }
-            Spacer()
-            link("Privacy") { privacy = true }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) { firstLinks(15); Spacer(minLength: 12); lastLinks(15) }
+            HStack(spacing: 0) { firstLinks(13); Spacer(minLength: 12); lastLinks(13) }
+            VStack(spacing: 0) {
+                HStack(spacing: 0) { firstLinks(15) }
+                HStack(spacing: 0) { lastLinks(15) }
+            }
         }
     }
 
-    private func link(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title.local).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
-            .font(.strong(15)).buttonStyle(.plain)
+    @ViewBuilder private func firstLinks(_ size: CGFloat) -> some View {
+        link("Not now", size) { dismiss() }
+        Spacer(minLength: 12)
+        link("Restore", size) { restore() }
+    }
+    @ViewBuilder private func lastLinks(_ size: CGFloat) -> some View {
+        link("Terms", size) { openURL(Web.terms) }
+        Spacer(minLength: 12)
+        link("Privacy", size) { privacy = true }
+    }
+
+    private func link(_ title: String, _ size: CGFloat, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title.local).lineLimit(1).fixedSize().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+            .font(.strong(size)).buttonStyle(.plain)
     }
 
     private func finish() { bought(); dismiss() }
 
     private func buy() {
-        guard !busy else { return }
         busy = true
         note = nil
         Task {
-            switch await model.store.buy() {
-            case .bought, .cancelled: break
-            case .waiting: note = "Waiting for approval. The poses open as soon as it is approved."
-            case .failed:
-                note = model.store.product == nil
-                    ? "The App Store could not be reached. Check your connection and try again."
-                    : "The purchase did not finish. If Apple shows a charge, tap Restore."
-            }
+            #if DEBUG
+            await TestSetup.wait()
+            #endif
+            note = model.store.note(after: await model.store.buy())
             busy = false
         }
     }
@@ -114,6 +120,9 @@ struct PaywallView: View {
     private func restore() {
         busy = true
         Task {
+            #if DEBUG
+            await TestSetup.wait()
+            #endif
             if await !model.store.restore() { note = "No running plan was found for this Apple Account." }
             busy = false
         }

@@ -1,8 +1,7 @@
-import CoreTransferable
-import UniformTypeIdentifiers
+import Foundation
 
 /// One of the user's own outlines as a normal picture file that other apps can open.
-struct OutlineFile: Transferable, Identifiable {
+struct OutlineFile: Identifiable {
     let pose: Pose
     var id: String { pose.id }
 
@@ -13,10 +12,5 @@ struct OutlineFile: Transferable, Identifiable {
         width="\(w + edge * 2)" height="\(h + edge * 2)">\
         <path d="\(pose.outline)" fill="none" stroke="black" stroke-width="10" stroke-linejoin="round"/></svg>
         """
-    }
-
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .svg) { Data($0.svg.utf8) }
-            .suggestedFileName { $0.pose.title + ".svg" }
     }
 }

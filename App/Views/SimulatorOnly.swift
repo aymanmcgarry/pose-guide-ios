@@ -28,7 +28,14 @@ struct SampleScene: View {
         return .init(photo: photo, path: SVGPath.parse(pose.outline).applying(move))
     }
 
+    /// `-finds YES`: whatever photo is picked, there is somebody in it.
+    @MainActor static func found() async -> OutlineMaker.Result? {
+        guard UserDefaults.standard.bool(forKey: "finds"), let data = await photo(pose: PoseCatalog.shared.poses[1], placement: Placement()), let image = UIImage(data: data) else { return nil }
+        return traced(pose: PoseCatalog.shared.poses[1], placement: Placement(), photo: image)
+    }
+
     @MainActor static func photo(pose: Pose, placement: Placement) async -> Data? {
+        if UserDefaults.standard.string(forKey: "photo") == "none" { return nil }
         let view = SampleScene(pose: pose, placement: Placement(flipped: placement.flipped)).frame(width: 900, height: 1200)
         return ImageRenderer(content: view).uiImage?.jpegData(compressionQuality: 0.95)
     }
@@ -38,6 +45,9 @@ struct SampleScene: View {
 #if DEBUG
 /// `-fresh YES` starts like a new install, so every tap-through begins at the first open.
 enum TestSetup {
+    /// `-slow YES` keeps the App Store busy for a while, so a test can look at the screen in the meantime.
+    static func wait() async { if UserDefaults.standard.bool(forKey: "slow") { try? await Task.sleep(for: .seconds(8)) } }
+
     static func clearIfAsked() {
         guard UserDefaults.standard.bool(forKey: "fresh"), let id = Bundle.main.bundleIdentifier else { return }
         UserDefaults.standard.removePersistentDomain(forName: id)
@@ -54,6 +64,7 @@ struct ScreenshotJump: View {
 
     var body: some View {
         Color.clear.allowsHitTesting(false)
+            .overlay(alignment: .bottom) { if UserDefaults.standard.bool(forKey: "lies") { lies } }
             .onAppear {
                 guard let screen else { return }
                 if !["welcome", "camera", "tips", "swap"].contains(screen) { open = true }
@@ -73,6 +84,13 @@ struct ScreenshotJump: View {
         model.swapHint = false
     }
     #endif
+
+    /// `-lies YES` tells a test where the outline lies and what the camera does.
+    private var lies: some View {
+        let p = model.placement
+        return Text(verbatim: "\(Int(p.offset.width.rounded())) \(Int(p.offset.height.rounded())) \(Int((p.scale * 100).rounded())) \(p.flipped ? 1 : 0) \(model.camera.ready ? 1 : 0)")
+            .font(.system(size: 6)).allowsHitTesting(false).accessibilityIdentifier("lies")
+    }
 
     @ViewBuilder private var content: some View {
         switch screen {

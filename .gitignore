@@ -11,3 +11,5 @@ build/
 App/Info.plist
 out/
 dd/
+.build
+__pycache__

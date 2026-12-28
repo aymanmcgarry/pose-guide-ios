@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the app, tests it, and takes a picture of every screen. Results go to out/.
-# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | arabic | store | release | broken | phones | sizes | older | texts
+# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | arabic | store | release | screens | phones | sizes | older | texts
 #   main     iPhone 17 on iOS 26.2: every test and test purchase
 #   small    the smallest iPhone      ios18  iPhone 16 on iOS 18
 #   ios27    iPhone 17 on iOS 27      large, ipad, duo  the other sizes on iOS 27
@@ -8,7 +8,8 @@
 #   arabic   every screen in Arabic, right to left, on the smallest iPhone and on an iPhone 17
 #   store    the screens for the App Store pictures, in every language (then see scripts/store-pictures.mjs)
 #   release  the build customers would get
-#   broken   breaks the app one line at a time and expects a test to fail each time (see scripts/broken.py)
+#   screens  breaks every decision and every action in the screens, one at a time, and lists what no test notices (see scripts/every_if.py).
+#            ONLY="40-90" takes only those of the list, ONLY="Paywall" only those with this in the name
 #   Together, with one build: phones = main small, sizes = ipad large duo, older = ios18 release, texts = store languages arabic
 # ONLY="<test> <test>" runs only these tests. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
 set -uo pipefail
@@ -17,9 +18,16 @@ mkdir -p "$OUT"
 which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
 SPEC=project.yml; [[ "$MODE" = languages || "$MODE" = arabic || "$MODE" = store || "$MODE" = texts ]] && SPEC=project-languages.yml
 xcodegen generate -q --spec $SPEC || exit 1
-[ "$MODE" = broken ] && { python3 scripts/broken.py apply || exit 1; }
+if [ "$MODE" = screens ]; then python3 scripts/every_if.py apply && xcodegen generate -q --spec $SPEC || exit 1; fi
 { xcodebuild -version; xcrun simctl list runtimes; } | tee "$OUT/versions.txt"
 
+if [ "$MODE" = screens ]; then
+  # A few places cannot take a switch. The build says which, and they are listed.
+  for try in 1 2 3 4 5 6 7 8; do
+    xcodebuild build-for-testing -scheme PoseStencil -destination "generic/platform=iOS Simulator" -derivedDataPath dd ARCHS=arm64 > "$OUT/build-$try.txt" 2>&1 && break
+    [ "$(python3 scripts/every_if.py drop "$OUT/build-$try.txt" 2>> "$OUT/summary.txt")" != 0 ] || break
+  done
+fi
 [ "$MODE" = release ] || xcodebuild build-for-testing -scheme PoseStencil -destination "generic/platform=iOS Simulator" -derivedDataPath dd ARCHS=arm64 > "$OUT/build.txt" 2>&1 \
   || { grep -E "error:" "$OUT/build.txt" | sort -u | head -60; tail -30 "$OUT/build.txt"; exit 1; }
 [ "$MODE" = release ] || grep -E "warning:" "$OUT/build.txt" | grep "/App/" | sort -u | head -40
@@ -77,6 +85,16 @@ shots() {
     ls "$dir/$s"*.jpg >/dev/null 2>&1 || { echo "NO PICTURE: $s" | tee -a "$OUT/summary.txt"; FAILED=1; }
   done
 }
+# broken <switch> <test>...: runs these tests with one thing broken. One failure is enough.
+BAD="Test Case .* failed|Restarting after"
+broken() {
+  local name=$1 ones=() t; shift; for t in "$@"; do ones+=("-only-testing:$t"); done
+  xcrun simctl terminate "$DEV" $ID 2>/dev/null
+  TEST_RUNNER_BROKEN="$name" xcodebuild test-without-building -scheme PoseStencil -destination "id=$DEV" -derivedDataPath dd -parallel-testing-enabled NO "${ones[@]}" > "$LOG" 2>&1 </dev/null &
+  local run=$!
+  while kill -0 $run 2>/dev/null; do sleep 1; grep -qE "$BAD" "$LOG" && { kill -INT $run 2>/dev/null; break; }; done
+  wait $run 2>/dev/null
+}
 ALL="welcome camera list new paywall settings privacy refused asking result own paidlist paidsettings outlines"
 WALK=PoseStencilUITests/WalkthroughTests
 export TEST_RUNNER_RANDOM_SECONDS=${RANDOM_TAPS:-0}
@@ -122,21 +140,40 @@ large) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 18 Pro Max" 27 $WALK ;;
 ipad) export TEST_RUNNER_NO_PURCHASES=1; run "iPad (A16)" 27 $WALK ;;
 duo) device duo "iPhone Duo" 27 && shots duo $ALL ;;
 languages) export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ExperienceTests/testEveryLanguage run "iPhone SE (3rd generation)" 26.2 ;;
-broken)
-  device broken "iPhone 17" 26.2 || exit 1
-  LIST=$OUT/broken.txt; python3 scripts/broken.py list | grep -E "${ONLY:-.}" > "$LIST"
-  # First everything whole: a test that already fails proves nothing about a broken line.
-  ALL_TESTS=(); for t in $(cut -d' ' -f2 "$LIST" | sort -u); do ALL_TESTS+=("-only-testing:$t"); done
-  tests whole "${ALL_TESTS[@]}"
-  [ $FAILED -eq 0 ] || echo "SOME TESTS FAIL WITHOUT ANY BROKEN LINE" | tee -a "$OUT/summary.txt"
-  while read -r name test on; do
-    xcrun simctl terminate "$DEV" $ID 2>/dev/null
-    TEST_RUNNER_BROKEN="$on" xcodebuild test-without-building -scheme PoseStencil -destination "id=$DEV" -derivedDataPath dd -parallel-testing-enabled NO "-only-testing:$test" > "$OUT/broken-$name.txt" 2>&1 </dev/null
-    if grep -qE "Test Case .* failed" "$OUT/broken-$name.txt"; then
-      echo "noticed: $name | $(grep -m1 "error:" "$OUT/broken-$name.txt" | sed 's/.*error: //' | cut -c1-220)"
-    else echo "NOT NOTICED: $name by $test"; FAILED=1; fi | tee -a "$OUT/summary.txt"
-  done < "$LIST"
-  grep -q "^NOT NOTICED" "$OUT/summary.txt" && FAILED=1
+screens)
+  device screens "iPhone 17" 26.2 || exit 1
+  if [ -n "${ONLY:-}" ]; then
+    # Only some of them again: just the test that should notice, without the long pass before it.
+    python3 scripts/every_if.py first > "$OUT/plan.txt"
+  else
+    # First everything whole. Each switch writes down which test came by it.
+    export TEST_RUNNER_REACHED=/tmp/reached; rm -rf /tmp/reached
+    tests whole "-only-testing:PoseStencilUITests/WalkthroughTests" "-only-testing:PoseStencilUITests/ExperienceTests"
+    unset TEST_RUNNER_REACHED
+    [ $FAILED -eq 0 ] || echo "SOME TESTS FAIL WITH NOTHING BROKEN. They are left out below." | tee -a "$OUT/summary.txt"
+    python3 scripts/every_if.py plan /tmp/reached "$OUT/whole/test.txt" > "$OUT/plan.txt"
+  fi
+  case ${ONLY:-} in "") cat "$OUT/plan.txt" ;; [0-9]*-[0-9]*) sed -n "${ONLY/-/,}p" "$OUT/plan.txt" ;; *) grep -E "$ONLY" "$OUT/plan.txt" ;; esac > "$OUT/todo.txt"
+  if [ -n "${ONLY:-}" ]; then
+    # A test that fails with nothing broken proves nothing.
+    tests whole $(awk 'NF > 1 {print "-only-testing:" $2}' "$OUT/todo.txt" | sort -u)
+    for bad in $(grep -oE "Test Case .* failed" "$OUT/whole/test.txt" | grep -oE "test[A-Za-z0-9]+\]" | tr -d ']' | sort -u); do
+      echo "FAILS WITH NOTHING BROKEN: $bad" | tee -a "$OUT/summary.txt"; sed -i '' -E "s| [^ ]*/$bad\$||" "$OUT/todo.txt"
+    done
+  fi
+  while read -r name list; do
+    [ -n "$list" ] || { echo "NOT REACHED: $name" | tee -a "$OUT/summary.txt"; continue; }
+    [ $SECONDS -lt 18600 ] || { echo "NO TIME: $name" | tee -a "$OUT/summary.txt"; continue; }
+    LOG=$OUT/one.txt
+    # Xcode runs the tests in its own order, so the one that should notice goes by itself, and the others only when it did not.
+    broken "$name" "${list%% *}"
+    if grep -qE "Test Case .* passed" "$LOG" && ! grep -qE "$BAD" "$LOG" && [ "$list" != "${list#* }" ]; then broken "$name" ${list#* }; fi
+    if grep -qE "$BAD" "$LOG"; then
+      echo "noticed: $name | $(grep -m1 "error:\|failed" "$LOG" | sed 's/.*PoseStencilUITests\.//' | cut -c1-200)"
+    elif grep -qE "Test Case .* passed" "$LOG"; then echo "NOT NOTICED: $name by $(echo "$list" | wc -w | xargs) tests"
+    else echo "NO RESULT: $name"; cp "$LOG" "$OUT/no-result-$RANDOM.txt"; fi | tee -a "$OUT/summary.txt"
+  done < "$OUT/todo.txt"
+  grep -qE "^(NOT NOTICED|NOT REACHED|NO RESULT|NO TIME)" "$OUT/summary.txt" && FAILED=1
   xcrun simctl shutdown "$DEV" ;;
 arabic)
   export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ArabicTests
