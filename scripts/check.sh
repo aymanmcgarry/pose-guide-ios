@@ -142,7 +142,9 @@ duo) device duo "iPhone Duo" 27 && shots duo $ALL ;;
 languages) export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ExperienceTests/testEveryLanguage run "iPhone SE (3rd generation)" 26.2 ;;
 screens)
   device screens "iPhone 17" 26.2 || exit 1
-  if [ -n "${ONLY:-}" ]; then
+  # "~words" does the long pass and then only the changes with these words in their name.
+  LONG=; case ${ONLY:-} in "~"*) LONG=1; ONLY=${ONLY#"~"} ;; esac
+  if [ -n "${ONLY:-}" ] && [ -z "$LONG" ]; then
     # Only some of them again: just the test that should notice, without the long pass before it.
     python3 scripts/every_if.py first > "$OUT/plan.txt"
   else
@@ -154,7 +156,7 @@ screens)
     python3 scripts/every_if.py plan /tmp/reached "$OUT/whole/test.txt" > "$OUT/plan.txt"
   fi
   case ${ONLY:-} in "") cat "$OUT/plan.txt" ;; [0-9]*-[0-9]*) sed -n "${ONLY/-/,}p" "$OUT/plan.txt" ;; *) grep -E "$ONLY" "$OUT/plan.txt" ;; esac > "$OUT/todo.txt"
-  if [ -n "${ONLY:-}" ]; then
+  if [ -n "${ONLY:-}" ] && [ -z "$LONG" ]; then
     # A test that fails with nothing broken proves nothing.
     tests whole $(awk 'NF > 1 {print "-only-testing:" $2}' "$OUT/todo.txt" | sort -u)
     for bad in $(grep -oE "Test Case .* failed" "$OUT/whole/test.txt" | grep -oE "test[A-Za-z0-9]+\]" | tr -d ']' | sort -u); do

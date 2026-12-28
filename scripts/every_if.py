@@ -14,12 +14,17 @@ import glob, json, os, re, sys
 sys.argv, args = [sys.argv[0], '--list', 'none.swift'], sys.argv[1:]
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from every_line import closing, masked, split
+from every_line import closing, masked, split, values
 
 STATE = 'every_if.json'
 FILES = ['App/PoseStencilApp.swift'] + sorted(f for f in glob.glob('App/Views/*.swift') if not f.endswith(('SimulatorOnly.swift', 'Theme.swift', 'Figure.swift')))
 # What an action looks like. Everything else in a screen describes how it looks.
 ACTION = r'(?:_ = )?(?:await )?(?:[\w.]+(?: = (?!\{)[^;{}\n]+|\.toggle\(\))|(?:dismiss|close|finish|bought|restore|startPicking|requestReview)\(\)|(?:done|choose|make|openURL)\([^{}\n]*\)|(?:model|proxy)\.[\w.]+\([^{}\n]*\))'
+
+# How something is drawn, and actions, which are left out above. A person looks at the pictures.
+NOT_VALUES = r'(?:(?:geo|size|cell|start|value|look|proxy|withAnimation|firstLinks|lastLinks|drag|min|max)\b[^\n]*|[^\n]*(?:\.paid|\.isEmpty|\.canUse\([^\n]*|\.swapHint|\.flipped|\.thickLine|\.capturing|\.engine|\.offset|\.scale|\.magnification|\.edge|\.color|\.width|\.applying\([^\n]*)|context|drag\w*|pinch\w*|withAnimation|proxy|firstLinks|lastLinks|min|max|cell|height|controls|corners|words|working|start|moved|value|look|fill|ink|path|picture|shareWord|phone|app|busy|i|k|x|y|move|reading|\w+Row|\w+Rows|newPoses|openBanner|action|buy|model|swapping|managing|phase|picked|making|justPaid|tapped|deleting|data|nobody|\$0\.contains|\w+|(?:row|rowView|card|heart|dismiss|openURL|finish|bought|restore|done|make|choose|delete|stopMaking|startPicking)\([^\n]*|model\.(?:store|camera|placement)?\.?\w+\([^\n]*\)|[^\n]*\.toggle\(\))'
+VALUES = {'item', 'pose', 'file', 'files', 'row', 'rows', 'newest', 'offer', 'locked', 'note', 'hint', 'zoomName', 'tipsRead', 'planLine', 'seconds', 'left', 'word', 'g', 'hero', 'result', 'url', 'shot', 'spoken', 'title', 'icon', 'points'}
+LISTS = r'(?:poses|own|row|rows|sets|files|heartPoses|tips|points)\b(?!\.count|\[|\.first)'
 
 
 def places(file):
@@ -62,6 +67,12 @@ def places(file):
     # Actions: on a line of their own, or between brackets and semicolons.
     for m in re.finditer(r'(?:(?<=\n)[ \t]*|(?<=\{ )|(?<=; )|(?<=in )|(?<=else \{ ))(' + ACTION + r')(?= *(?:\n|;| \}))', code):
         if not re.match(r'(return|case|let|var|private|self\b|_\w+ =)', m[1]) and m[1].count('(') == m[1].count(')'): found.add((m.start(1), m.end(1), 'skip'))
+    # Every value that is handed on. See other.swift for what it becomes.
+    for a, b in values(text, code):
+        piece = text[a:b]
+        if re.fullmatch(NOT_VALUES, piece) and piece not in VALUES and not piece.startswith(('model.timerChoice', 'model.hint')): continue
+        found.add((a, b, 'other'))
+        if re.search(LISTS, piece): found.add((a, b, 'turned'))
     return text, sorted(found)
 
 
@@ -82,7 +93,8 @@ def write(todo, originals):
         here = [t for t in todo if t['file'] == file]
         marks = []
         for t in here:
-            before, after = {'not': (f'Broken.not("{t["name"]}", ', ')'), 'none': (f'Broken.none("{t["name"]}", ', ')'), 'skip': (f'if !Broken.on("{t["name"]}") {{ ', ' }')}[t['kind']]
+            if t['kind'] == 'turned': continue  # The switch beside it does both.
+            before, after = {'not': (f'Broken.not("{t["name"]}", ', ')'), 'none': (f'Broken.none("{t["name"]}", ', ')'), 'other': (f'Broken.other("{t["name"]}", ', ')'), 'skip': (f'if !Broken.on("{t["name"]}") {{ ', ' }')}[t['kind']]
             marks += [(t['start'], 1, -t['end'], before), (t['end'], 0, -t['start'], after)]
         for at, _, _, mark in sorted(marks, key=lambda m: (m[0], m[1], m[2]), reverse=True): out = out[:at] + mark + out[at:]
         open(file, 'w', encoding='utf-8').write(out)
@@ -102,6 +114,20 @@ enum Broken {
     }
     static func not(_ this: String, _ value: Bool) -> Bool { on(this) ? !value : value }
     static func none<T>(_ this: String, _ value: T?) -> T? { on(this) ? nil : value }
+    /// Another value of the same kind, or the same list the other way round.
+    static func other<T>(_ this: String, _ value: T) -> T {
+        for (word, turned) in [(this, false), (this.replacingOccurrences(of: ":other", with: ":turned"), true)] {
+            if name == word { return Other.value(value, turned: turned) ?? value }
+            if !folder.isEmpty, !seen.contains(word) {
+                if Other.value(value, turned: turned) != nil { _ = on(word) }
+                else if seen.insert(word + ".same").inserted {
+                    try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+                    FileManager.default.createFile(atPath: folder + "/" + word + ".same", contents: nil)
+                }
+            }
+        }
+        return value
+    }
 }
 '''
 
@@ -120,6 +146,7 @@ elif args[0] == 'apply':
     json.dump([todo, originals], open(STATE, 'w'))
     write(todo, originals)
     open('App/Broken.swift', 'w').write('import Foundation\n' + SWITCH)
+    open('App/Other.swift', 'w').write(open(HERE + '/other.swift').read().replace('static let sizes = true', 'static let sizes = false'))
     swap('UITests/Helpers.swift', 'app.launchEnvironment["SAMPLES"] = samples', '''app.launchEnvironment["SAMPLES"] = samples
         app.launchEnvironment["BROKEN"] = ProcessInfo.processInfo.environment["BROKEN"] ?? ""
         if let folder = ProcessInfo.processInfo.environment["REACHED"] { app.launchEnvironment["REACHED"] = folder + "/" + running }''')
@@ -155,4 +182,6 @@ elif args[0] in ('plan', 'first'):
         for name in sorted((n for n in took if os.path.exists(f'{args[1]}/{n.split()[1]}/{t["name"]}')), key=lambda n: (n.split()[1] != first.get(t['name']), took[n])):
             if tests and spent + took[name] > limit: break
             tests.append(name.replace('.', '/').replace(' ', '/')); spent += took[name]
+        # There was never another value to give, so there is nothing to notice.
+        if not tests and glob.glob(f'{args[1]}/*/{glob.escape(t["name"])}.same'): continue
         print(t['name'], *tests)

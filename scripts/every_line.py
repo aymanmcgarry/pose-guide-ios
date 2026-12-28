@@ -1,6 +1,6 @@
 """Breaks every line of the app's rules, one small change at a time, and lists the changes that no test notices.
 
-every_line.py [-j 8] [--only Store.swift ...] [--list]
+every_line.py [-j 8] [--only Store.swift ...] [--list] [--values]
 
 Nothing is chosen by hand: every line of every file that linux/App links to is used. Needs Swift (Linux or Mac), no simulator.
 SWIFT_ROOT=<folder> uses the Swift for Linux that was unpacked there (the official Docker image).
@@ -9,11 +9,24 @@ A change that makes no difference is written in scripts/makes_no_difference.txt 
 import glob, os, re, shutil, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = sorted(os.path.basename(f) for f in glob.glob(ROOT + '/linux/App/*.swift') if os.path.islink(f))
 FIRST = {'Store.swift': 'StoreTests', 'AppModel.swift': 'ModelTests', 'Camera.swift': 'ModelTests', 'Access.swift': 'ModelTests', 'PhotoSaver.swift': 'ModelTests', 'Says.swift': 'ModelTests'}
 SUITES = ['ModelTests', 'FileTests', 'StoreTests']
 SWAPS = [('&&', '||'), ('||', '&&'), ('==', '!='), ('!=', '=='), ('>=', '<'), ('<=', '>'), ('>', '<='), ('<', '>='), ('+', '-'), ('-', '+'), ('*', '/'), ('/', '*'), ('%', '/'), ('+=', '-=')]
+
+# Leaves a note saying whether there was another value to give.
+OF = '''
+extension Other {
+    nonisolated(unsafe) private static var noted: Set<String> = []
+    static func of<T>(_ value: T, turned: Bool = false) -> T {
+        let new = Other.value(value, turned: turned), word = new == nil ? "same" : "changed"
+        if noted.insert(word).inserted { FileManager.default.createFile(atPath: ProcessInfo.processInfo.environment["HOME"]! + "/" + word, contents: nil) }
+        return new ?? value
+    }
+}
+'''
 
 
 def masked(text):
@@ -31,6 +44,33 @@ def masked(text):
         if s.startswith('#endif'): stack.pop(); keep.append(' ' * len(line)); continue
         keep.append(line if all(stack) else ' ' * len(line))
     return '\n'.join(keep)
+
+
+def values(text, code):
+    """(start, end) of every value that is handed on: to a function, a text, a list, a name. Not yes and no, and not a plain number or word."""
+    # What stands inside a text, as in "Hearts, \\(count)", counts too.
+    code = list(code)
+    for m in re.finditer(r'\\\((?=[a-z$])', text):
+        end = closing(text, m.end() - 1)
+        if code[m.start()] == '~': code[m.end() - 1:end + 1] = text[m.end() - 1:end + 1]
+    code = ''.join(code)
+    word = r'(?:\$\d|[a-z]\w*)'
+    out = []
+    for m in re.finditer(r'(?:(?<=[(\[])|(?<=, )|(?<=: )|(?<= = )|(?<=\?\? )|(?<=return )|(?<= in )|(?<=\{ )|(?<=\? )|(?<=[-+*/] ))(?!(?:true|false|nil|self|if|let|var|case|return|guard|switch|await|try|throw|for|while|some|any|in|set|didSet|defaults\.set)\b)' + word, code):
+        at = m.end()
+        while at < len(code):
+            if code[at] in '([': at = closing(code, at) + 1
+            elif re.match(r'[?!]?\.\w', code[at:at + 3]): at += re.match(r'[?!]?\.\w+', code[at:])[0].__len__()
+            elif re.match(r' \{ [^{}\n]* \}', code[at:]) and code[at - 1] != ')' and re.search(r'\.(?:map|filter|flatMap|compactMap)$', code[m.start():at]): at += re.match(r' \{ [^{}\n]* \}', code[at:]).end()
+            else: break
+        line = code[code.rfind('\n', 0, m.start()) + 1:m.start()]
+        if re.match(r'\s*(?:enum .*\{ )?case [\w, ]+$', line): continue
+        if re.match(r'\)|\]|,|\n| \?\? | \}| : | \{| else|;| [-+*/] ', code[at:at + 6]) and '\n' not in code[m.start():at] and not re.match(r' [-+*/%]?= ', code[at:at + 4]):
+            if code[at:at + 5] == ') in ' or line.endswith('.onChange(of: '): continue
+            # The list itself, before it is counted or turned.
+            whole = re.fullmatch(r'(.+?)(?:\.(?:enumerated|reversed)\(\))+', code[m.start():at])
+            out.append((m.start(), m.start() + len(whole[1]) if whole else at))
+    return out
 
 
 def closing(code, at):
@@ -154,6 +194,9 @@ def changes(name):
     # 7. Every word that is shown or used as a name.
     for m in re.finditer(r'"~+"', code):
         if '\\(' not in text[m.start():m.end()]: add(m.start(), m.end(), '"other"')
+    # 8. Every value that is handed on: another one of the same kind. The type decides which, while the test runs (other.swift).
+    for a, b in values(text, code):
+        for turned in ('', ', turned: true') if re.search(r'(?i)poses|own|row|cards|sets|hearts|loved|all\b|outlines|files|found|loops|starts|bytes|points', text[a:b]) else ('',): add(a, b, f'Other.of({text[a:b]}{turned})')
     return text, code, sorted(found)
 
 
@@ -180,9 +223,11 @@ def main():
     for file in only:
         text, _, found = changes(file)
         todo += [(file, text, c) for c in found]
+    if '--values' in args: todo = [t for t in todo if t[2][2].startswith('Other.of(')]
     if '--list' in args:
         for file, text, c in todo: print(' | '.join(name_of(file, text, c)))
         return print(len(todo), 'changes')
+    if '--values' in args: todo = [t for t in todo if t[2][2].startswith('Other.of(')]
     skip, free, lock, count = known(), [], threading.Lock(), dict(noticed=0, impossible=0, missed=0, known=0, unsure=0)
     root = os.environ.get('SWIFT_ROOT', '')
     base = tempfile.mkdtemp(prefix='lines-', dir=root + '/tmp' if root else None)
@@ -208,6 +253,8 @@ def main():
         os.makedirs(folder + '/App')
         shutil.copytree(ROOT + '/App/Core', folder + '/App/Core'); shutil.copytree(ROOT + '/App/Resources', folder + '/App/Resources')
         shutil.copytree(ROOT + '/linux', folder + '/linux', symlinks=True, ignore=shutil.ignore_patterns('.build'))
+        shutil.copy(HERE + '/other.swift', folder + '/linux/App/Other.swift')
+        open(folder + '/linux/App/Other.swift', 'a').write(OF)
         with building: p = build(folder)
         if p.returncode: sys.exit(p.stdout[-3000:])
         return folder
@@ -230,6 +277,8 @@ def main():
         path = f'{folder}/App/Core/{file}'
         start, end, new = change
         try:
+            for word in ('same', 'changed'):
+                if os.path.exists(f'{folder}/{word}'): os.remove(f'{folder}/{word}')
             open(path, 'w', encoding='utf-8').write(text[:start] + new + text[end:])
             with building: made = build(folder)
             # Only what the compiler refuses is impossible. A build that was stopped, for example without memory, proves nothing.
@@ -239,6 +288,8 @@ def main():
                 first = FIRST.get(file, 'FileTests')
                 note = run(folder, [first] + [s for s in SUITES if s != first])
                 result = 'unsure' if note == 'killed' else 'noticed' if note else 'missed'
+                # There was no other value of this kind to give.
+                if result == 'missed' and os.path.exists(folder + '/same') and not os.path.exists(folder + '/changed'): result = 'impossible'
                 if result == 'unsure': sys.stderr.write('A TEST WAS STOPPED: ' + ' | '.join(name) + '\n')
         finally:
             open(path, 'w', encoding='utf-8').write(text)
