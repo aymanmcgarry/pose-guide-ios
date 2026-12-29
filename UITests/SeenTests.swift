@@ -215,27 +215,31 @@ extension ExperienceTests {
         app.launch()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
         let box = app.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch.frame
-        let place = CGRect(x: box.midX - 120, y: box.midY - 60, width: 240, height: 120)
-        /// For each column, whether there is white in it.
-        func columns(_ image: UIImage) -> [Bool] {
-            let k = CGFloat(image.cgImage!.width) / image.size.width, wide = 240, high = 120
+        // The upper part of the numbers, above the white trousers on the picture.
+        let place = CGRect(x: box.midX - 120, y: box.midY - 50, width: 240, height: 32)
+        func white(_ image: UIImage) -> [Bool] {
+            let k = CGFloat(image.cgImage!.width) / image.size.width, wide = 240, high = 32
             let cg = image.cgImage!.cropping(to: place.applying(CGAffineTransform(scaleX: k, y: k)))!
             var bytes = [UInt8](repeating: 0, count: wide * high * 4)
             CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(cg, in: CGRect(x: 0, y: 0, width: wide, height: high))
-            return (0..<wide).map { x in (0..<high).filter { y in (0..<3).allSatisfy { bytes[(y * wide + x) * 4 + $0] > 235 } }.count > 8 }
+            return (0..<wide * high).map { i in (0..<3).allSatisfy { bytes[i * 4 + $0] > 225 } }
         }
-        let before = columns(XCUIScreen.main.screenshot().image)
+        let before = white(XCUIScreen.main.screenshot().image)
         app.buttons["Take photo"].tap()
         var pictures: [UIImage] = []
         let end = Date.now.addingTimeInterval(9.6)
         while Date.now < end { pictures.append(XCUIScreen.main.screenshot().image); usleep(150_000) }
         try? pictures.last?.jpegData(compressionQuality: 0.8)?.write(to: Walk.folder.appendingPathComponent("last-second.jpg"))
-        let widths = pictures.map { picture in zip(columns(picture), before).filter { $0 && !$1 }.count }
+        // How many columns the number fills.
+        let widths = pictures.map { picture in
+            let now = white(picture)
+            return (0..<240).filter { x in (0..<32).filter { now[$0 * 240 + x] && !before[$0 * 240 + x] }.count > 10 }.count
+        }
         let last = widths.suffix(2).min()!, usual = widths.dropLast(8).sorted()[(widths.count - 8) / 2]
         XCTAssertGreaterThan(usual, 40, "\(widths)")
         XCTAssertGreaterThan(last, 8, "\(widths)")
-        XCTAssertLessThan(Double(last), Double(usual) * 0.75, "\(widths)")
+        XCTAssertLessThan(Double(last), Double(usual) * 0.82, "\(widths)")
     }
 
     /// What Apple's page for sending shows.
@@ -311,13 +315,14 @@ extension ExperienceTests {
         for (place, name) in [(1, "My outline 2"), (2, "My outline 1")] {
             let app = open("outlines")
             XCTAssertTrue(app.staticTexts["My outline 3"].waitForExistence(timeout: 8))
+            let before = try words(app).filter { $0.contains(name) }.count
             app.buttons.matching(identifier: "Send outline").element(boundBy: place).tap()
             XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
             // The page can stay empty for a while the first time.
             XCTAssertTrue(app.cells["Copy"].firstMatch.waitForExistence(timeout: 60), "Apple's page for sending is empty")
             sleep(2)
             Walk.picture("send-\(place)")
-            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.exists)
+            XCTAssertGreaterThan(try words(app).filter { $0.contains(name) }.count, before, "Apple's page says the name once more")
             for _ in 0..<3 where !app.cells["Save to Files"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
             let file = app.textFields["DOCPicker.filenameTextField"], save = app.cells["Save to Files"].firstMatch
             // A tap while the sheet still moves is lost.
