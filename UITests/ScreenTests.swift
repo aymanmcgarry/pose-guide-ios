@@ -278,7 +278,14 @@ extension ExperienceTests {
 
     @MainActor private func pickAPhoto(_ app: XCUIApplication) {
         let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info' OR label BEGINSWITH 'Photo, '")).firstMatch
-        XCTAssertTrue(photo.waitForExistence(timeout: 60), "Apple's photo picker")
+        if !photo.waitForExistence(timeout: 60) {
+            // Was the tap lost, or does the button do nothing any more? The second would be our fault.
+            Walk.picture("picker-missing")
+            app.buttons["Copy a pose from my photo"].tap()
+            let late = photo.waitForExistence(timeout: 60)
+            Walk.picture("picker-missing-again")
+            XCTFail(late ? "Apple's photo picker came only after a second tap" : "Apple's photo picker did not come, also not after a second tap")
+        }
         // The picker is another app inside ours. Its photos cannot be tapped as elements, only at their place on the screen.
         // The first time the photos still move while it loads, so try again when it stays open.
         for _ in 0..<4 where photo.exists {
