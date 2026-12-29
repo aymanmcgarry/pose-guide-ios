@@ -5,3 +5,10 @@ SettingsView:await-model-store-refresh:skip | A second look after Apple's own pa
 PoseListView:problem-model-takeProblem:skip | The page then leaves the message to the first screen of the app, which on iOS 26 shows the same words over the page (seen on December 28: the test still found them). Each page tells it itself so that this does not depend on iOS.
 PoseListView:problem-model-takeProblem:skip:2 | The same, for keeping a new outline.
 SettingsView:problem-model-takeProblem:skip | The same, for deleting in My outlines.
+CameraScreen:model-camera-switchWords-local:other:2 | The second name for Voice Control. No test can read it. The button's own name comes from the same words and is tested.
+PoseListView:rows-first-where-0-contains-0-pose-tapped:other | The row without its second card. Only its first card is used, to scroll there. That the tapped pose comes into view is tested with the row missing (the same line with none).
+PoseListView:model-catalog-sets-reversed-flatMap-PoseCard-rows:other | One row less at the end. On the New tab only the first row is used, to scroll to the top. The cards themselves are drawn from the sets (testEveryNewPose).
+PoseListView:0-poses:other | One pose more at the end of a set. The same.
+PoseListView:pose:other:7 | VoiceOver's own action for deleting. No test can choose it. It is the same call as in the menu one line above, which is tested.
+ResultView:shot-image:other:2 | There is no other photo to give.
+SettingsView:files:turned | The same files in another order. They are sent together.

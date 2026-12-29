@@ -249,7 +249,6 @@ struct CameraScreen: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(pose.title.local)
                         .accessibilityAddTraits(pose == model.pose ? .isSelected : [])
-                        .id(pose.id)
                     }
                 }.padding(.horizontal, 20)
             }

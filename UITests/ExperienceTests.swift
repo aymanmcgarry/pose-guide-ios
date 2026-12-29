@@ -452,6 +452,7 @@ final class ExperienceTests: XCTestCase {
         button.tap()
         XCTAssertTrue(app.staticTexts["The App Store could not be reached. Check your connection and try again."].waitForExistence(timeout: 8))
         Walk.picture("store-down")
+        XCTAssertTrue(app.descendants(matching: .any)["The price did not load"].firstMatch.exists)
         try await session.setSimulatedError(nil, forAPI: .loadProducts)
         app.buttons["Restore"].tap()
         XCTAssertTrue(app.staticTexts["No running plan was found for this Apple Account."].waitForExistence(timeout: 20))

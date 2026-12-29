@@ -1,4 +1,5 @@
 import StoreKitTest
+import Vision
 import XCTest
 
 /// Everything a person sees on every screen, compared with a record that was looked at by hand (UITests/Seen).
@@ -110,6 +111,132 @@ extension ExperienceTests {
     @MainActor func testSeeingPaidSettings() throws { try see("paidsettings") }
     @MainActor func testSeeingPrivacy() throws { try see("privacy") }
     @MainActor func testSeeingMyOutlines() throws { try see("outlines") }
+
+    @MainActor func testSeeingLargeSettings() throws { try see("settings-large", "settings", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-hearts", "(walk, back, cross)"]) }
+    /// Three own outlines on top of the list, each with its own drawing.
+    @MainActor func testSeeingOwnOutlinesInTheList() throws {
+        try onlyWhereItWasRecorded()
+        let first = open("outlines")
+        XCTAssertTrue(first.staticTexts["My outline 3"].waitForExistence(timeout: 8))
+        first.terminate()
+        let app = Walk.app(["-started", "YES", "-hintDone", "YES", "-screen", "list"])
+        app.launch()
+        XCTAssertTrue(app.buttons["My outline 3"].waitForExistence(timeout: 8))
+        sleep(3)
+        XCTAssertEqual(try compare(app, "ownlist"), [])
+    }
+
+    private struct Listed: Decodable { var title: String; var group: String; var free: Bool? }
+    private struct Month: Decodable { var poses: [Listed] }
+
+    /// Every card of the open list from top to bottom, two beside each other from left to right.
+    @MainActor private func cards(_ app: XCUIApplication, until count: Int) throws -> [String] {
+        var names: [String] = [], still = 0
+        while still < 2, names.count < count + 5 {
+            var found: [(CGRect, String)] = []
+            func walk(_ element: any XCUIElementSnapshot) {
+                if element.elementType == .button, abs(element.frame.height - 210) < 2 { found.append((element.frame, element.label)) }
+                element.children.forEach(walk)
+            }
+            walk(try app.snapshot())
+            let new = found.sorted { abs($0.0.minY - $1.0.minY) > 5 ? $0.0.minY < $1.0.minY : $0.0.minX < $1.0.minX }.map(\.1).filter { !names.contains($0) }
+            still = new.isEmpty ? still + 1 : 0
+            names += new
+            app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.9)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.3)), withVelocity: .fast, thenHoldForDuration: 0.15)
+        }
+        return names
+    }
+
+    /// The whole list, not only what is on the screen at first: nothing missing, nothing extra, and in the right order.
+    @MainActor func testEveryPoseInTheList() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let poses = try JSONDecoder().decode([Listed].self, from: Data(contentsOf: root.appendingPathComponent("App/Resources/poses.json")))
+        let label = { (pose: Listed) in pose.title + (pose.free == true ? "" : ", locked") }
+        let app = open("list")
+        XCTAssertEqual(try cards(app, until: 100), poses.map(label))
+        app.buttons["Two people"].tap()
+        sleep(1)
+        XCTAssertEqual(try cards(app, until: 12), poses.filter { $0.group == "two" }.map(label))
+    }
+
+    /// The same for the poses of the updates, the latest first.
+    @MainActor func testEveryNewPose() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("next-poses")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "json" }.sorted { $0.path > $1.path }
+        let expected = try files.flatMap { try JSONDecoder().decode(Month.self, from: Data(contentsOf: $0)).poses.map { $0.title + ", locked" } }
+        let app = open("new", updated: true)
+        XCTAssertEqual(try cards(app, until: expected.count), expected)
+    }
+
+    /// The words in a picture of the screen. What is only drawn, and not read aloud, can be checked no other way.
+    @MainActor private func drawn(_ element: XCUIElement, _ place: CGRect? = nil) throws -> [String] {
+        let image = element.screenshot().image
+        var cg = image.cgImage!
+        if let place {
+            let k = CGFloat(cg.width) / image.size.width
+            cg = cg.cropping(to: place.applying(CGAffineTransform(scaleX: k, y: k)))!
+        }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        request.recognitionLanguages = ["en-US"]
+        try VNImageRequestHandler(cgImage: cg).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+    }
+
+    /// The line about the outline, the lens and the seconds that are left stand on the camera picture, which is one single thing for VoiceOver.
+    @MainActor func testWhatIsDrawnOnTheCamera() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES"])
+        app.launch()
+        let camera = app.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch
+        XCTAssertTrue(camera.waitForExistence(timeout: 8))
+        XCTAssertEqual(camera.value as? String, "Drag or pinch the outline")
+        let words = try drawn(camera)
+        XCTAssertTrue(words.contains { $0.contains("Drag or pinch the outline") }, "\(words)")
+        app.buttons["Zoom, 1×"].tap()
+        XCTAssertTrue(app.buttons["Zoom, 2×"].waitForExistence(timeout: 3))
+        sleep(1)
+        let zoom = try drawn(app.buttons["Zoom, 2×"])
+        XCTAssertTrue(zoom.contains { $0.contains("2") }, "\(zoom)")
+        app.terminate()
+
+        let timer = Walk.app(fresh: true, ["-started", "YES", "-hintDone", "YES", "-timer", "10"])
+        timer.launch()
+        XCTAssertTrue(timer.buttons["Take photo"].waitForExistence(timeout: 8))
+        let picture = timer.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch, size = picture.frame.size
+        timer.buttons["Take photo"].tap()
+        var seen: [String] = []
+        for _ in 0..<60 where timer.buttons["Stop the timer"].exists {
+            seen += try drawn(picture, CGRect(x: size.width / 2 - 110, y: size.height / 2 - 100, width: 220, height: 200))
+        }
+        XCTAssertFalse(seen.contains("11"), "\(seen)")
+        XCTAssertTrue(seen.contains { ["1", "I", "l", "|"].contains($0) }, "The last second is a 1: \(seen)")
+    }
+
+    /// What Apple's page for sending shows.
+    @MainActor private func sheet(_ app: XCUIApplication, _ name: String) throws -> [String] {
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
+        sleep(2)
+        Walk.picture(name)
+        return try words(app)
+    }
+
+    @MainActor func testSendingTheHearts() throws {
+        let app = open("settings", ["-hearts", "(walk, cross, hip)"])
+        app.buttons["Hearts, 3"].tap()
+        XCTAssertTrue(app.buttons["Send the list"].waitForExistence(timeout: 5))
+        app.buttons["Send the list"].tap()
+        let shown = try sheet(app, "send-hearts")
+        XCTAssertTrue(shown.contains { $0.hasPrefix("Walking") }, "\(shown)")
+    }
+
+    @MainActor func testSendingEveryOutline() throws {
+        let app = open("outlines")
+        XCTAssertTrue(app.buttons["Send all of them"].waitForExistence(timeout: 8))
+        app.buttons["Send all of them"].tap()
+        let shown = try sheet(app, "send-all")
+        XCTAssertTrue(shown.contains { $0.hasPrefix("3 ") }, "\(shown)")
+    }
 
     /// All poses in the row under the camera, from left to right.
     @MainActor private func row(_ app: XCUIApplication) -> [String] {

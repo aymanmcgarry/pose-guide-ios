@@ -247,6 +247,7 @@ extension ExperienceTests {
         let tabs = app.buttons["Sitting"].frame.maxY
         let top = app.buttons.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.height > 200 }.map(\.frame.minY).min() ?? 0
         XCTAssertEqual(top, tabs, accuracy: 12, "Another tab begins at its top")
+        XCTAssertEqual(try app.top("On the floor").frame.minY, tabs, accuracy: 12, "And with its first pose")
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.buttons["Restore purchase"].waitForExistence(timeout: 5))
         try app.top("Close").tap()
