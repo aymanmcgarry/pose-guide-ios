@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the app, tests it, and takes a picture of every screen. Results go to out/.
-# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | arabic | store | release | screens | phones | sizes | older | texts
+# Usage: check.sh main | small | ios18 | ios27 | large | ipad | duo | languages | arabic | store | release | screens | planted | phones | sizes | older | texts
 #   main     iPhone 17 on iOS 26.2: every test and test purchase
 #   small    the smallest iPhone      ios18  iPhone 16 on iOS 18
 #   ios27    iPhone 17 on iOS 27      large, ipad, duo  the other sizes on iOS 27
@@ -10,6 +10,7 @@
 #   release  the build customers would get
 #   screens  breaks every decision and every action in the screens, one at a time, and lists what no test notices (see scripts/every_if.py).
 #            ONLY="40-90" takes only those of the list, ONLY="Paywall" only those with this in the name
+#   planted  puts back the three planted mistakes nobody noticed on December 28. Each now has a test, and all three must fail
 #   Together, with one build: phones = main small, sizes = ipad large duo, older = ios18 release, texts = store languages arabic
 # ONLY="<test> <test>" runs only these tests. RANDOM_TAPS=<seconds> adds three rounds of random tapping.
 set -uo pipefail
@@ -18,6 +19,7 @@ mkdir -p "$OUT"
 which xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
 SPEC=project.yml; [[ "$MODE" = languages || "$MODE" = arabic || "$MODE" = store || "$MODE" = texts ]] && SPEC=project-languages.yml
 xcodegen generate -q --spec $SPEC || exit 1
+if [ "$MODE" = planted ]; then python3 scripts/planted.py || exit 1; fi
 if [ "$MODE" = screens ]; then python3 scripts/every_if.py apply && xcodegen generate -q --spec $SPEC || exit 1; fi
 { xcodebuild -version; xcrun simctl list runtimes; } | tee "$OUT/versions.txt"
 
@@ -122,6 +124,15 @@ esac
 for MODE in $MODES; do
 case $MODE in
 main) run "iPhone 17" 26.2 ;;
+planted)
+  device planted "iPhone 17" 26.2 || exit 1
+  THREE="testHeartsOnPosesOfThePlan testThePriceWithItsCurrency testEachOutlineIsSentAsItself"
+  tests planted $(for t in $THREE; do echo "-only-testing:PoseStencilUITests/ExperienceTests/$t"; done); FAILED=0
+  for t in $THREE; do
+    if grep -qE "Test Case .*$t\]' failed" "$OUT/planted/test.txt"; then echo "noticed: $t"; else echo "NOT NOTICED: $t"; FAILED=1; fi | tee -a "$OUT/summary.txt"
+  done
+  grep -q "^NOT NOTICED" "$OUT/summary.txt" && FAILED=1
+  xcrun simctl shutdown "$DEV" ;;
 small) run "iPhone SE (3rd generation)" 26.2 ;;
 ios18) export TEST_RUNNER_NO_PURCHASES=1; run "iPhone 16" 18 $WALK ;;
 ios27)
