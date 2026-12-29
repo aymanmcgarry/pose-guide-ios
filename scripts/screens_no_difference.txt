@@ -12,3 +12,7 @@ PoseListView:0-poses:other | One pose more at the end of a set. The same.
 PoseListView:pose:other:7 | VoiceOver's own action for deleting. No test can choose it. It is the same call as in the menu one line above, which is tested.
 ResultView:shot-image:other:2 | There is no other photo to give.
 SettingsView:files:turned | The same files in another order. They are sent together.
+PaywallView:model-catalog-sets-last-poses:turned | The same ten poses in another order. The drawing only asks whether a pose is one of them.
+ResultView:url:other | The part after "app-settings:". iOS opens the page of this app either way. That the button opens Settings is tested (the same line with none).
+WelcomeView:url:other | The same.
+SettingsView:0-pose-title:other | A name for each file. For several files at once Apple's page shows no name (seen on December 29).

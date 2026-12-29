@@ -106,7 +106,16 @@ extension ExperienceTests {
     @MainActor func testSeeingThePaidList() throws { try see("paidlist") }
     @MainActor func testSeeingNewPoses() throws { try see("new", updated: true) }
     @MainActor func testSeeingThePrice() throws { try see("paywall") }
-    @MainActor func testSeeingThePriceLater() throws { try see("paywall-later", "paywall", updated: true) }
+    @MainActor func testSeeingThePriceLater() throws {
+        try see("paywall-later", "paywall", updated: true)
+        // Only the newest ten, in the last of 16 rows, are white.
+        let app = open("paywall", updated: true), poses = app.descendants(matching: .any)["Every pose. Ten of them are free."].firstMatch
+        XCTAssertTrue(poses.waitForExistence(timeout: 8))
+        sleep(3)
+        let look = Look(poses), size = poses.frame.size
+        XCTAssertEqual(look.share(CGRect(x: 0, y: 0, width: size.width, height: size.height * 15 / 16), \.isWhite), 0)
+        XCTAssertGreaterThan(look.share(CGRect(x: 0, y: size.height * 15 / 16, width: size.width, height: size.height / 16), \.isWhite), 0.03)
+    }
     @MainActor func testSeeingSettings() throws { try see("settings", nil, ["-hearts", "(walk, back, cross)"]) }
     @MainActor func testSeeingPaidSettings() throws { try see("paidsettings") }
     @MainActor func testSeeingPrivacy() throws { try see("privacy") }
@@ -198,24 +207,41 @@ extension ExperienceTests {
         sleep(1)
         let zoom = try drawn(app.buttons["Zoom, 2×"])
         XCTAssertTrue(zoom.contains { $0.contains("2") }, "\(zoom)")
-        app.terminate()
+    }
 
-        let timer = Walk.app(fresh: true, ["-started", "YES", "-hintDone", "YES", "-timer", "10"])
-        timer.launch()
-        XCTAssertTrue(timer.buttons["Take photo"].waitForExistence(timeout: 8))
-        let picture = timer.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch, size = picture.frame.size
-        timer.buttons["Take photo"].tap()
-        var seen: [String] = []
-        for _ in 0..<60 where timer.buttons["Stop the timer"].exists {
-            seen += try drawn(picture, CGRect(x: size.width / 2 - 110, y: size.height / 2 - 100, width: 220, height: 200))
+    /// The seconds count down to 1. A 1 is much narrower than the other numbers, so the last one that is drawn has to be narrow.
+    @MainActor func testTheSecondsThatAreLeft() throws {
+        let app = Walk.app(fresh: true, ["-started", "YES", "-hintDone", "YES", "-timer", "10"])
+        app.launch()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
+        let box = app.descendants(matching: .any)["Camera with the outline: Hand on hip"].firstMatch.frame
+        let place = CGRect(x: box.midX - 120, y: box.midY - 60, width: 240, height: 120)
+        /// For each column, whether there is white in it.
+        func columns(_ image: UIImage) -> [Bool] {
+            let k = CGFloat(image.cgImage!.width) / image.size.width, wide = 240, high = 120
+            let cg = image.cgImage!.cropping(to: place.applying(CGAffineTransform(scaleX: k, y: k)))!
+            var bytes = [UInt8](repeating: 0, count: wide * high * 4)
+            CGContext(data: &bytes, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(cg, in: CGRect(x: 0, y: 0, width: wide, height: high))
+            return (0..<wide).map { x in (0..<high).filter { y in (0..<3).allSatisfy { bytes[(y * wide + x) * 4 + $0] > 235 } }.count > 8 }
         }
-        XCTAssertFalse(seen.contains("11"), "\(seen)")
-        XCTAssertTrue(seen.contains { ["1", "I", "l", "|"].contains($0) }, "The last second is a 1: \(seen)")
+        let before = columns(XCUIScreen.main.screenshot().image)
+        app.buttons["Take photo"].tap()
+        var pictures: [UIImage] = []
+        let end = Date.now.addingTimeInterval(9.6)
+        while Date.now < end { pictures.append(XCUIScreen.main.screenshot().image); usleep(150_000) }
+        try? pictures.last?.jpegData(compressionQuality: 0.8)?.write(to: Walk.folder.appendingPathComponent("last-second.jpg"))
+        let widths = pictures.map { picture in zip(columns(picture), before).filter { $0 && !$1 }.count }
+        let last = widths.suffix(2).min()!, usual = widths.dropLast(8).sorted()[(widths.count - 8) / 2]
+        XCTAssertGreaterThan(usual, 40, "\(widths)")
+        XCTAssertGreaterThan(last, 8, "\(widths)")
+        XCTAssertLessThan(Double(last), Double(usual) * 0.75, "\(widths)")
     }
 
     /// What Apple's page for sending shows.
     @MainActor private func sheet(_ app: XCUIApplication, _ name: String) throws -> [String] {
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.cells["Copy"].firstMatch.waitForExistence(timeout: 60), "Apple's page for sending is empty")
         sleep(2)
         Walk.picture(name)
         return try words(app)
@@ -235,7 +261,7 @@ extension ExperienceTests {
         XCTAssertTrue(app.buttons["Send all of them"].waitForExistence(timeout: 8))
         app.buttons["Send all of them"].tap()
         let shown = try sheet(app, "send-all")
-        XCTAssertTrue(shown.contains { $0.hasPrefix("3 ") }, "\(shown)")
+        XCTAssertTrue(shown.contains { $0.hasPrefix("Save 3 Images") }, "\(shown)")
     }
 
     /// All poses in the row under the camera, from left to right.
@@ -287,6 +313,8 @@ extension ExperienceTests {
             XCTAssertTrue(app.staticTexts["My outline 3"].waitForExistence(timeout: 8))
             app.buttons.matching(identifier: "Send outline").element(boundBy: place).tap()
             XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
+            // The page can stay empty for a while the first time.
+            XCTAssertTrue(app.cells["Copy"].firstMatch.waitForExistence(timeout: 60), "Apple's page for sending is empty")
             sleep(2)
             Walk.picture("send-\(place)")
             XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.exists)

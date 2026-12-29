@@ -196,15 +196,14 @@ WelcomeView:URL-string-UIApplication-openSettingsURLString:none testTheWaysToSet
 WelcomeView:openURL-url:skip testTheWaysToSettings
 WelcomeView:browsing-true:skip testRefusedCameraIsNotADeadEnd
 CameraScreen:model-hint-tipsOpen-tipsOpen-over-hintOver-local:other testWhatIsDrawnOnTheCamera
-CameraScreen:model-countdown:other testWhatIsDrawnOnTheCamera
-CameraScreen:left:other testWhatIsDrawnOnTheCamera
+CameraScreen:model-countdown:other testTheSecondsThatAreLeft
+CameraScreen:left:other testTheSecondsThatAreLeft
 CameraScreen:hint:other testWhatIsDrawnOnTheCamera
 CameraScreen:hint:other:2 testWhatIsDrawnOnTheCamera
 CameraScreen:zoomName:other testWhatIsDrawnOnTheCamera
 CameraScreen:model-pose-id:other testTheRowFollowsThePose
 CameraScreen:now-id:other testTheRowFollowsThePose
 PaywallView:model-catalog-sets-last-poses:other testSeeingThePriceLater
-PaywallView:model-catalog-sets-last-poses:turned testSeeingThePriceLater
 PaywallView:pose:other testSeeingThePriceLater
 PaywallView:model-store-noPrice-local:other testStoreDownAndNothingToRestore
 PoseListView:rows-first-first:other testTheListOfPoses
@@ -254,3 +253,4 @@ SettingsView:point-1-local:other testSeeingPrivacy
 WelcomeView:hero:other testSeeingWelcome
 WelcomeView:hero:other:2 testSeeingARefusedCamera
 WelcomeView:url:other testTheWaysToSettings
+PoseListView:added-poses:other testEveryNewPose

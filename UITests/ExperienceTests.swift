@@ -501,6 +501,9 @@ final class ExperienceTests: XCTestCase {
         if !cancelled.waitForExistence(timeout: 15) { XCUIDevice.shared.press(.home); app.activate() }
         XCTAssertTrue(cancelled.waitForExistence(timeout: 15))
         Walk.picture("plan-cancelled")
+        let end = try XCTUnwrap(session.allTransactions().first?.expirationDate), day = DateFormatter()
+        day.locale = Locale(identifier: "en_US"); day.dateFormat = "MMMM d"
+        XCTAssertEqual(cancelled.label, "Cancelled. Open until " + day.string(from: end))
         try session.expireSubscription(productIdentifier: "app.posestencil.ios.monthly")
         XCUIDevice.shared.press(.home)
         app.activate()
