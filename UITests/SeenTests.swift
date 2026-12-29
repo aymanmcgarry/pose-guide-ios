@@ -165,11 +165,10 @@ extension ExperienceTests {
             XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.exists)
             for _ in 0..<3 where !app.cells["Save to Files"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
             app.cells["Save to Files"].firstMatch.tap()
-            sleep(5)
+            let file = app.textFields["DOCPicker.filenameTextField"]
+            XCTAssertTrue(file.waitForExistence(timeout: 30), "Apple's page for saving a file")
             Walk.picture("send-\(place)-file")
-            Walk.write("send-\(place)-file.txt", app.debugDescription)
-            let file = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", name, name)
-            XCTAssertTrue(app.textFields.matching(file).firstMatch.exists || app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", name + ".svg")).firstMatch.exists || app.cells.matching(file).firstMatch.exists, "The file is \(name)")
+            XCTAssertEqual(file.value as? String, name, "The file is that outline too")
             app.terminate()
         }
     }

@@ -129,12 +129,12 @@ struct PaywallView: View {
     }
 }
 
-/// The first hundred poses, very small. Gold ones are free. The white row is the newest ten.
+/// Every pose, very small. Gold ones are free. The newest ten are white.
 struct HundredPoses: View {
     var newest: [Pose] = []
     var body: some View {
         Canvas { context, size in
-            let all = PoseCatalog.shared.poses + newest
+            let all = PoseCatalog.shared.poses
             let cell = CGSize(width: size.width / 10, height: size.height / CGFloat((all.count + 9) / 10))
             for (i, pose) in all.enumerated() {
                 let k = min(cell.width * 0.82 / pose.w, cell.height * 0.84 / max(pose.h, OutlineLayout.standingHeight))
@@ -142,7 +142,7 @@ struct HundredPoses: View {
                 let y = CGFloat(i / 10 + 1) * cell.height - cell.height * 0.08 - pose.h * k
                 let move = CGAffineTransform(translationX: x, y: y).scaledBy(x: k, y: k)
                 context.fill(PathCache.shared.path(pose.outline).applying(move),
-                             with: .color(i >= 100 ? .white : pose.free ? .gold : Color(hex: 0xD9547F)), style: FillStyle(eoFill: true))
+                             with: .color(newest.contains(pose) ? .white : pose.free ? .gold : Color(hex: 0xD9547F)), style: FillStyle(eoFill: true))
             }
         }
         .accessibilityElement()
