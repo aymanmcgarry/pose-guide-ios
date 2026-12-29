@@ -164,9 +164,10 @@ extension ExperienceTests {
             Walk.picture("send-\(place)")
             XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.exists)
             for _ in 0..<3 where !app.cells["Save to Files"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
-            app.cells["Save to Files"].firstMatch.tap()
-            let file = app.textFields["DOCPicker.filenameTextField"]
-            XCTAssertTrue(file.waitForExistence(timeout: 30), "Apple's page for saving a file")
+            let file = app.textFields["DOCPicker.filenameTextField"], save = app.cells["Save to Files"].firstMatch
+            // A tap while the sheet still moves is lost.
+            for _ in 0..<3 where !file.exists { sleep(2); if save.isHittable { save.tap() }; _ = file.waitForExistence(timeout: 15) }
+            XCTAssertTrue(file.exists, "Apple's page for saving a file")
             Walk.picture("send-\(place)-file")
             XCTAssertEqual(file.value as? String, name, "The file is that outline too")
             app.terminate()

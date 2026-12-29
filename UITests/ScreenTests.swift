@@ -321,7 +321,10 @@ extension ExperienceTests {
         sleep(2)
         // By the edge above its buttons, which is higher up on a small iPhone.
         app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: app.frame.height < 700 ? 0.07 : 0.1)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.95)))
-        XCTAssertTrue(app.images.matching(identifier: "PXGGridLayout-Info").firstMatch.waitForNonExistence(timeout: 8))
+        let photos = app.images.matching(identifier: "PXGGridLayout-Info").firstMatch
+        // On iOS 27 the drag scrolls the photos instead, so press the round Close button at the top left.
+        if !photos.waitForNonExistence(timeout: 5) { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 38, dy: 100)).tap() }
+        XCTAssertTrue(photos.waitForNonExistence(timeout: 8))
         XCTAssertFalse(app.buttons["Pick another"].exists)
         app.buttons["Copy a pose from my photo"].tap()
         pickAPhoto(app)
