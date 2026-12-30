@@ -315,14 +315,14 @@ extension ExperienceTests {
         for (place, name) in [(1, "My outline 2"), (2, "My outline 1")] {
             let app = open("outlines")
             XCTAssertTrue(app.staticTexts["My outline 3"].waitForExistence(timeout: 8))
-            let before = try words(app).filter { $0.contains(name) }.count
             app.buttons.matching(identifier: "Send outline").element(boundBy: place).tap()
             XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
             // The page can stay empty for a while the first time.
             XCTAssertTrue(app.cells["Copy"].firstMatch.waitForExistence(timeout: 60), "Apple's page for sending is empty")
             sleep(2)
             Walk.picture("send-\(place)")
-            XCTAssertGreaterThan(try words(app).filter { $0.contains(name) }.count, before, "Apple's page says the name once more")
+            let shown = try words(app).filter { $0.contains("outline") }
+            XCTAssertEqual(shown, [name], "The name on Apple's page")
             for _ in 0..<3 where !app.cells["Save to Files"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
             let file = app.textFields["DOCPicker.filenameTextField"], save = app.cells["Save to Files"].firstMatch
             // A tap while the sheet still moves is lost.
