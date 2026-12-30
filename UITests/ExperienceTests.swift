@@ -525,6 +525,8 @@ final class ExperienceTests: XCTestCase {
         buy.tap()
         XCTAssertTrue(app.staticTexts["Every pose is open"].waitForExistence(timeout: 15))
         if cancelled { try session.disableAutoRenewForTransaction(identifier: numericCast(XCTUnwrap(session.allTransactions().first).identifier)) }
+        // The price page has left and the list has scrolled to the pose.
+        sleep(2)
         for _ in 0..<6 where (try? app.top("Elbows on knees")) == nil { app.swipeUp(velocity: .slow) }
         try app.top("Elbows on knees").tap()
         XCTAssertTrue(app.descendants(matching: .any)["Camera with the outline: Elbows on knees"].firstMatch.waitForExistence(timeout: 5))

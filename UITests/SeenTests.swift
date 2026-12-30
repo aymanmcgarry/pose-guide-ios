@@ -261,6 +261,8 @@ extension ExperienceTests {
     }
 
     @MainActor func testSendingEveryOutline() throws {
+        // Apple's page only offers to save pictures while the app has not been refused.
+        XCUIApplication().resetAuthorizationStatus(for: .photos)
         let app = open("outlines")
         XCTAssertTrue(app.buttons["Send all of them"].waitForExistence(timeout: 8))
         app.buttons["Send all of them"].tap()
