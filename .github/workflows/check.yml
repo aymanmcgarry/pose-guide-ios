@@ -31,12 +31,12 @@ jobs:
     name: ${{ needs.text.outputs.mode }}
     needs: text
     # xcode-27 is the standard machine, which is free for public code. The -xlarge one is not.
-    runs-on: ${{ contains(fromJSON('["ios27","large","ipad","duo","sizes","full27"]'), needs.text.outputs.mode) && 'xcode-27' || 'macos-15' }}
-    timeout-minutes: ${{ needs.text.outputs.mode != 'planted' && 350 || 120 }}
-    env:
+    runs-on: &machine ${{ contains(fromJSON('["ios27","large","ipad","duo","sizes","full27"]'), needs.text.outputs.mode) && 'xcode-27' || 'macos-15' }}
+    timeout-minutes: &limit ${{ needs.text.outputs.mode != 'planted' && 350 || 120 }}
+    env: &choices
       ONLY: ${{ inputs.only }}
       RANDOM_TAPS: ${{ inputs.random }}
-    steps:
+    steps: &work
       - uses: actions/checkout@v4
       - if: runner.os == 'macOS' && !contains(fromJSON('["ios27","large","ipad","duo","sizes","full27"]'), needs.text.outputs.mode)
         run: sudo xcode-select -s /Applications/Xcode_26.2.app
@@ -46,3 +46,28 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: results, path: out, retention-days: 7 }
+  # Some hours no xcode-27 machine is free and GitHub gives up after 15 minutes. Then the job asks again, up to three times.
+  mac2:
+    name: ${{ needs.text.outputs.mode }}, try 2
+    needs: [text, mac]
+    if: ${{ !cancelled() && needs.text.result == 'success' && needs.mac.result == 'cancelled' }}
+    runs-on: *machine
+    timeout-minutes: *limit
+    env: *choices
+    steps: *work
+  mac3:
+    name: ${{ needs.text.outputs.mode }}, try 3
+    needs: [text, mac, mac2]
+    if: ${{ !cancelled() && needs.text.result == 'success' && needs.mac2.result == 'cancelled' }}
+    runs-on: *machine
+    timeout-minutes: *limit
+    env: *choices
+    steps: *work
+  mac4:
+    name: ${{ needs.text.outputs.mode }}, try 4
+    needs: [text, mac, mac2, mac3]
+    if: ${{ !cancelled() && needs.text.result == 'success' && needs.mac3.result == 'cancelled' }}
+    runs-on: *machine
+    timeout-minutes: *limit
+    env: *choices
+    steps: *work

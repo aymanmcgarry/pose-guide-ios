@@ -193,7 +193,7 @@ screens)
   grep -qE "^(NOT NOTICED|NOT REACHED|NO RESULT|NO TIME)" "$OUT/summary.txt" && FAILED=1
   xcrun simctl shutdown "$DEV" ;;
 arabic)
-  export TEST_RUNNER_LANGUAGES=1; ONLY=PoseStencilUITests/ArabicTests
+  export TEST_RUNNER_LANGUAGES=1; ONLY=${ONLY:-PoseStencilUITests/ArabicTests}
   run "iPhone SE (3rd generation)" 26.2; mv "$OUT/arabic" "$OUT/arabic-small"
   run "iPhone 17" 26.2 ;;
 store)
