@@ -12,7 +12,8 @@ final class ArabicTests: XCTestCase {
         let app = Walk.app(fresh: true, ["-started", screen == "welcome" ? "NO" : "YES", "-screen", screen, "-AppleLanguages", "(ar)", "-AppleLocale", country] + more, updated: screen == "new")
         app.launch()
         XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8), screen)
-        sleep(1)
+        // The camera behind a page is still in the list of words until the page has stopped moving.
+        sleep(3)
         return app
     }
 
