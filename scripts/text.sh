@@ -4,6 +4,11 @@ set -uo pipefail
 FAILED=0
 if grep -rnE '[0-9]\.99' App --include=*.swift; then echo "A PRICE IS TYPED INTO THE APP"; FAILED=1; fi
 for url in $(grep -rhoE 'https?://[^"]+' App --include=*.swift | sort -u); do
+  # Apple's page with everybody's plans asks to sign in first, and that page refuses anything but a real browser.
+  if [ "$url" = "https://apps.apple.com/account/subscriptions" ]; then
+    case "$(curl -so /dev/null --retry 2 -w '%{redirect_url}' "$url")" in https://account.apple.com/*) echo "link works: $url" ;; *) echo "LINK FAILS: $url"; FAILED=1 ;; esac
+    continue
+  fi
   if curl -sfLo /dev/null --retry 2 "$url"; then echo "link works: $url"; else echo "LINK FAILS: $url"; FAILED=1; fi
 done
 python3 - <<'P' || FAILED=1
