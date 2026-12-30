@@ -635,6 +635,23 @@ import XCTest
         XCTAssertEqual(camera.engine.log.last, "flash")
     }
 
+    /// Apple's page first. Pressed again soon, or while it is still said to be open: the browser. Later: Apple's page once more.
+    func testThePlanPage() async {
+        var page = PlanPage()
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        XCTAssertFalse(page.press(at: start))
+        XCTAssertTrue(page.open)
+        XCTAssertTrue(page.press(at: start + 100), "Still open after a long time, so it never came")
+        XCTAssertFalse(page.open)
+        XCTAssertFalse(page.press(at: start + 101), "After the browser it begins anew")
+        page.open = false
+        XCTAssertTrue(page.press(at: start + 115))
+        XCTAssertFalse(page.press(at: start + 200))
+        page.open = false
+        XCTAssertFalse(page.press(at: start + 215), "Closed by hand and wanted once more")
+        XCTAssertTrue(page.open)
+    }
+
     func testPauses() async {
         _ = Phone()
         let wants: [(AVCaptureSession.InterruptionReason?, Camera.Pause?)] = [

@@ -6,7 +6,8 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var paywall = false
-    @State private var managing = false
+    @State private var plan = PlanPage()
+    @Environment(\.openURL) private var openURL
     @State private var privacy = false
     @State private var outlines = false
     @State private var clearing = false
@@ -60,7 +61,7 @@ struct SettingsView: View {
                         .accessibilityLabel("Hearts, \(model.heartPoses.count)")
                 }
                 if model.store.canManage {
-                    Button { managing = true } label: { row("Manage subscription") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
+                    Button { if plan.press() { openURL(Web.plans) } } label: { row("Manage subscription") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
                 }
                 Button { restore() } label: { row("Restore purchase") { Image(systemName: "arrow.clockwise") } }.buttonStyle(.plain)
                 Button { privacy = true } label: { row("Privacy") { Image(systemName: "chevron.forward") } }.buttonStyle(.plain)
@@ -77,9 +78,9 @@ struct SettingsView: View {
         .background(Color.white.ignoresSafeArea())
         .preferredColorScheme(.light)
         .fullScreenCover(isPresented: $paywall) { PaywallView {} }
-        .manageSubscriptionsSheet(isPresented: $managing)
+        .manageSubscriptionsSheet(isPresented: Self.noPlanPage ? .constant(false) : $plan.open)
         // Whoever cancelled on Apple's page sees it here at once, even when Apple's own news comes late.
-        .onChange(of: managing) { Task { await model.store.refresh() } }
+        .onChange(of: plan.open) { Task { await model.store.refresh() } }
         .sheet(isPresented: $privacy) { PrivacyView() }
         .sheet(isPresented: $outlines) { MyOutlinesView() }
         .alert("Remove all hearts? They cannot be brought back.", isPresented: $clearing) {
@@ -131,6 +132,13 @@ struct SettingsView: View {
     private var planLine: String {
         model.store.planLine { $0.formatted(Self.dates.month(.wide).day()) }
     }
+
+    #if DEBUG
+    /// `-noPlanPage YES`: Apple's page does not come.
+    private static let noPlanPage = UserDefaults.standard.bool(forKey: "noPlanPage")
+    #else
+    private static let noPlanPage = false
+    #endif
 
     private func restore() {
         Task { note = await model.store.restore() ? "Your plan is back. Every pose is open." : "No running plan was found for this Apple Account." }

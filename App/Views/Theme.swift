@@ -42,6 +42,8 @@ enum Web {
     static let help = URL(string: "https://jobcatcherapp.com/support/pose-stencil")!
     static let feedback = URL(string: "https://jobcatcherapp.com/contact?app=pose-stencil")!
     static let terms = URL(string: "https://jobcatcherapp.com/terms")!
+    /// Apple's own page with everybody's plans.
+    static let plans = URL(string: "https://apps.apple.com/account/subscriptions")!
 }
 
 extension View {

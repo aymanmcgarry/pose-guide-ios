@@ -93,6 +93,21 @@ extension Store {
     }
 }
 
+/// Apple's page for changing or cancelling the plan. Now and then it does not come, and Apple says nothing about it.
+/// Whoever presses again then gets the same page in the browser, so cancelling always works.
+struct PlanPage {
+    var open = false
+    private var asked = Date.distantPast
+
+    /// True when the page has to open in the browser.
+    mutating func press(at now: Date = .now) -> Bool {
+        let again = open || now.timeIntervalSince(asked) < 15
+        open = !again
+        asked = again ? .distantPast : now
+        return again
+    }
+}
+
 /// One wide card, then two rows of two, over and over.
 struct PoseCard: Equatable {
     let pose: Pose

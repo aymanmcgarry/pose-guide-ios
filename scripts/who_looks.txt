@@ -173,7 +173,8 @@ SettingsView:outlines-true:skip testDeletingEveryOutline
 SettingsView:model-heartPoses-isEmpty:not testHearts
 SettingsView:clearing-true:skip testHearts
 SettingsView:model-store-canManage:not testDeletingEveryOutline
-SettingsView:managing-true:skip testAFailedPaymentInSettings
+SettingsView:plan-press:not testThePlanPageThatDoesNotCome
+SettingsView:openURL-Web-plans:skip testThePlanPageThatDoesNotCome
 SettingsView:restore:skip testPlanEndsWhileTheAppIsOpen
 SettingsView:privacy-true:skip testTheButtonsInSettings
 SettingsView:model-removeHearts:skip testHearts
