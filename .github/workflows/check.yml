@@ -50,7 +50,7 @@ jobs:
   mac2:
     name: ${{ needs.text.outputs.mode }}, try 2
     needs: [text, mac]
-    if: ${{ !cancelled() && needs.text.result == 'success' && needs.mac.result == 'cancelled' }}
+    if: ${{ always() && needs.text.result == 'success' && needs.mac.result == 'cancelled' }}
     runs-on: *machine
     timeout-minutes: *limit
     env: *choices
@@ -58,7 +58,7 @@ jobs:
   mac3:
     name: ${{ needs.text.outputs.mode }}, try 3
     needs: [text, mac, mac2]
-    if: ${{ !cancelled() && needs.text.result == 'success' && needs.mac2.result == 'cancelled' }}
+    if: ${{ always() && needs.text.result == 'success' && needs.mac2.result == 'cancelled' }}
     runs-on: *machine
     timeout-minutes: *limit
     env: *choices
@@ -66,7 +66,7 @@ jobs:
   mac4:
     name: ${{ needs.text.outputs.mode }}, try 4
     needs: [text, mac, mac2, mac3]
-    if: ${{ !cancelled() && needs.text.result == 'success' && needs.mac3.result == 'cancelled' }}
+    if: ${{ always() && needs.text.result == 'success' && needs.mac3.result == 'cancelled' }}
     runs-on: *machine
     timeout-minutes: *limit
     env: *choices
