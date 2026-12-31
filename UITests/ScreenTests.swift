@@ -598,13 +598,17 @@ extension ExperienceTests {
     /// Apple's page for the plan can stay away without a word. Pressing again opens it in the browser.
     @MainActor func testThePlanPageThatDoesNotCome() throws {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        // On a new iPhone the very first start of the browser takes more than a minute on a slow Mac.
+        safari.launch()
         safari.terminate()
         let app = start(["-screen", "paidsettings", "-noPlanPage", "YES"])
         XCTAssertTrue(app.buttons["Manage subscription"].waitForExistence(timeout: 8))
         app.buttons["Manage subscription"].tap()
         XCTAssertFalse(safari.wait(for: .runningForeground, timeout: 4), "The first press asks Apple's own page")
         app.buttons["Manage subscription"].tap()
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 40))
+        let came = safari.wait(for: .runningForeground, timeout: 90)
+        if !came { Walk.picture("plan-page-in-browser") }
+        XCTAssertTrue(came, "The second press opens the browser")
         safari.terminate()
     }
 
