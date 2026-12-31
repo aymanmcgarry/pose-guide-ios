@@ -261,13 +261,14 @@ final class ExperienceTests: XCTestCase {
 
     /// Going to another app during the timer must not take a photo later.
     @MainActor func testLeavingStopsTheTimer() throws {
-        let app = Walk.app(fresh: true, ["-started", "YES", "-timer", "3"])
+        // Ten seconds: on a slow Mac three were over before iOS had left the app.
+        let app = Walk.app(fresh: true, ["-started", "YES", "-timer", "10"])
         app.launch()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 8))
         app.buttons["Take photo"].tap()
         XCTAssertTrue(app.buttons["Stop the timer"].waitForExistence(timeout: 2))
         XCUIDevice.shared.press(.home)
-        sleep(4)
+        sleep(11)
         app.activate()
         XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
         sleep(2)

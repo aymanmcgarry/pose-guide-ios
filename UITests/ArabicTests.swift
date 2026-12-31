@@ -13,7 +13,7 @@ final class ArabicTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 8), screen)
         // The camera behind a page is still in the list of words until the page has stopped moving.
-        sleep(3)
+        sleep(2)
         return app
     }
 
@@ -26,9 +26,15 @@ final class ArabicTests: XCTestCase {
 
     @MainActor private func check(_ app: XCUIApplication, _ name: String) {
         let screen = app.windows.firstMatch.frame
-        for item in app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex where item.exists {
-            // The row of poses runs past the edge, and iOS cannot say whether a button out there can be tapped.
-            guard !item.frame.isEmpty, screen.contains(CGPoint(x: item.frame.midX, y: item.frame.midY)), item.isHittable else { continue }
+        // All words of one moment: asked one by one, a line that goes away by itself, like the hint on the camera, stops the test.
+        var words: [XCUIElementSnapshot] = [], rest: [XCUIElementSnapshot] = (try? app.snapshot()).map { [$0] } ?? []
+        while let item = rest.popLast() {
+            if item.elementType == .staticText || item.elementType == .button { words.append(item) }
+            rest += item.children
+        }
+        words = words.filter { !$0.frame.isEmpty && screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+        XCTAssertFalse(words.isEmpty, "\(name): nothing to read")
+        for item in words {
             XCTAssertFalse(english(in: item.label), "\(name): English text left: \(item.label)")
             // Rows that scroll sideways may run past the edge.
             if item.elementType == .staticText {
